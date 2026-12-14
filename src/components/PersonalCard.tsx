@@ -1,14 +1,44 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Code2, Link2, Mail, MapPin, Phone, Send } from 'lucide-react';
 import { localize, profile as user } from '@/content/profile';
+import { firstHiddenIndex } from '@/lib/lines';
 
 const sectionTitle =
   'mb-3 flex items-center gap-2 text-xs font-bold tracking-wider text-muted-foreground uppercase';
 
+// On phones the skills fold to this many lines behind a "+N" button.
+const SKILL_LINES = 2;
+
 const SkillsCard: React.FC = () => {
   const { t } = useTranslation();
+  const listRef = useRef<HTMLUListElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [hidden, setHidden] = useState(0);
+  // Top of the first folded skill, relative to the list: the folded list's height.
+  const [cutoff, setCutoff] = useState(0);
+
+  // Wrapping depends on the width, so measure again whenever the list resizes.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const measure = () => {
+      const items = [...list.children] as HTMLElement[];
+      const index = firstHiddenIndex(
+        items.map((item) => item.offsetTop),
+        SKILL_LINES,
+      );
+      setHidden(items.length - index);
+      setCutoff(items[index]?.offsetTop ?? 0);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, []);
+
+  const folded = !expanded && hidden > 0;
 
   return (
     <section className="rounded-xl border bg-card p-4 shadow-sm">
@@ -16,7 +46,12 @@ const SkillsCard: React.FC = () => {
         <Code2 className="size-4 text-primary" aria-hidden="true" />
         {t('bio.skills')}
       </h2>
-      <ul className="flex flex-wrap gap-1.5">
+      <ul
+        id="skills-list"
+        ref={listRef}
+        style={{ '--skills-cutoff': `${cutoff}px` } as React.CSSProperties}
+        className={`relative flex flex-wrap gap-1.5 ${folded ? 'max-sm:max-h-(--skills-cutoff) max-sm:overflow-hidden' : ''}`}
+      >
         {user.skills.map((skill) => (
           <li
             key={skill.name}
@@ -34,6 +69,24 @@ const SkillsCard: React.FC = () => {
           </li>
         ))}
       </ul>
+      {hidden > 0 && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls="skills-list"
+          onClick={() => setExpanded((open) => !open)}
+          className="mt-2 min-h-11 rounded-md bg-secondary px-3 text-sm font-semibold outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring sm:hidden"
+        >
+          {expanded ? (
+            t('bio.showLess')
+          ) : (
+            <>
+              {t('contact.card.more', { count: hidden })}
+              <span className="sr-only"> {t('bio.skills')}</span>
+            </>
+          )}
+        </button>
+      )}
     </section>
   );
 };

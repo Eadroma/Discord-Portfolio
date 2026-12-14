@@ -1,11 +1,12 @@
 {
   "bio": {
     "skills": "Skills",
+    "showLess": "Show less",
     "linkedin": "LinkedIn"
   },
   "header": {
     "CTA": {
-      "login": "Login",
+      "login": "Sign in with Discord",
       "logout": "Logout",
       "switchLanguage": "Switch to French",
       "theme": {

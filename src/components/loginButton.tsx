@@ -72,7 +72,8 @@ const DiscordLogin: React.FC<DiscordLoginProps> = ({ clientId, redirectUri }) =>
       <Button
         onClick={login}
         aria-label={t('header.CTA.login')}
-        className="h-9 gap-1.5 bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+        variant="secondary"
+        className="h-9 gap-1.5 px-3 text-sm font-semibold hover:bg-accent"
       >
         <svg viewBox="0 0 71 55" fill="currentColor" aria-hidden="true" className="size-4">
           <path d="M60.1 4.9A58.5 58.5 0 0 0 45.6.4a40 40 0 0 0-1.9 4A54.1 54.1 0 0 0 27.4 4.2 40 40 0 0 0 25.5.4 58.4 58.4 0 0 0 10.9 4.9C1.6 18.7-.9 32.1.3 45.4a58.9 58.9 0 0 0 17.8 9.1 43.6 43.6 0 0 0 3.9-6.3 38.3 38.3 0 0 1-6-2.9l1.5-1.2a42 42 0 0 0 36.1 0l1.5 1.2a38.3 38.3 0 0 1-6 2.9 43.3 43.3 0 0 0 3.8 6.3 58.7 58.7 0 0 0 17.8-9.1c1.5-15.3-2.5-28.6-10.5-40.4ZM23.7 37.3c-3.5 0-6.4-3.2-6.4-7.1s2.8-7.2 6.4-7.2 6.4 3.3 6.4 7.2-2.8 7.1-6.4 7.1Zm23.6 0c-3.5 0-6.4-3.2-6.4-7.1s2.8-7.2 6.4-7.2 6.4 3.3 6.4 7.2-2.8 7.1-6.4 7.1Z" />

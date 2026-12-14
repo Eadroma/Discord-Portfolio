@@ -117,7 +117,7 @@ const Contact: React.FC = () => {
   return (
     <div className="mx-auto max-w-6xl px-3 py-4 sm:px-4 lg:py-6">
       {/* Capped at 760px: on tall screens a full-height chat is mostly empty space. */}
-      <div className="grid overflow-hidden rounded-xl border bg-secondary shadow-sm lg:h-[min(calc(100dvh-7rem),760px)] lg:min-h-[560px] lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid overflow-hidden lg:grid-rows-1 rounded-xl border bg-secondary shadow-sm lg:h-[min(calc(100dvh-7rem),760px)] lg:min-h-[560px] lg:grid-cols-[minmax(0,1fr)_340px]">
         {/* The conversation */}
         <section aria-labelledby="dm-title" className="flex min-h-0 flex-col">
           <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">

@@ -94,7 +94,14 @@ const ProfilePanel: React.FC = () => {
                 key={skill.name}
                 className="flex items-center gap-1.5 rounded border border-border px-1.5 py-0.5 text-xs font-medium"
               >
-                <span className="size-2.5 shrink-0 rounded-full bg-profile-primary" />
+                {skill.icon && (
+                  // Same tile as PersonalCard: most logos are dark.
+                  <img
+                    src={skill.icon}
+                    alt=""
+                    className="size-3.5 shrink-0 dark:rounded-[3px] dark:bg-white/90 dark:p-px"
+                  />
+                )}
                 {skill.name}
               </li>
             ))}

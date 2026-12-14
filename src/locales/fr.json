@@ -1,11 +1,12 @@
 {
   "bio": {
     "skills": "Compétences",
+    "showLess": "Voir moins",
     "linkedin": "LinkedIn"
   },
   "header": {
     "CTA": {
-      "login": "Se connecter",
+      "login": "Se connecter avec Discord",
       "logout": "Se déconnecter",
       "switchLanguage": "Passer en anglais",
       "theme": {

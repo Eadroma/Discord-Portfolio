@@ -114,11 +114,10 @@ const GitHubRepos: React.FC = () => {
     });
 
   return (
-    // Content is absolute so loading more repos scrolls inside the card instead of growing it:
-    // on desktop the card takes the profile column's height, on phones a fixed 640px.
+    // Content is absolute so loading more repos scrolls inside a fixed 640px card instead of growing it.
     <section
       aria-label={t('github.profile')}
-      className="relative h-[640px] w-full rounded-xl border bg-card shadow-sm lg:h-auto lg:w-[60%]"
+      className="relative h-[640px] w-full rounded-xl border bg-card shadow-sm"
     >
       <div className="absolute inset-0 overflow-y-auto rounded-xl p-3 sm:p-4">
         {repos.length > 0 && (
@@ -184,11 +183,14 @@ const GitHubRepos: React.FC = () => {
                 rel="noopener noreferrer"
                 className="group flex h-full flex-col gap-2 rounded-lg border bg-secondary p-3 transition-[background-color,transform] duration-200 ease-out hover:bg-accent active:scale-[0.98] motion-safe:hover:-translate-y-0.5"
               >
-                <span className="flex items-start justify-between gap-2">
-                  <span className="truncate text-body font-semibold group-hover:underline">
+                <span className="flex min-w-0 flex-col">
+                  <span
+                    title={repo.name}
+                    className="truncate text-body font-semibold group-hover:underline"
+                  >
                     {repo.name}
                   </span>
-                  <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {formatDate(repo.updated_at)}
                   </span>
                 </span>
