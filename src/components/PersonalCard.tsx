@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Code2, Link2, Mail, MapPin, Phone, Send } from 'lucide-react';
 import { localize, profile as user } from '@/content/profile';
+import { languageColor } from '@/lib/languageColors';
 import { firstHiddenIndex } from '@/lib/lines';
 
 const sectionTitle =
@@ -57,14 +58,11 @@ const SkillsCard: React.FC = () => {
             key={skill.name}
             className="flex items-center gap-1.5 rounded-md bg-secondary px-2 py-1 text-sm font-medium"
           >
-            {skill.icon && (
-              // Most logos are dark: a light tile keeps them visible on the dark theme.
-              <img
-                src={skill.icon}
-                alt=""
-                className="size-4 shrink-0 dark:rounded-[3px] dark:bg-white/90 dark:p-px"
-              />
-            )}
+            <span
+              className="size-2.5 shrink-0 rounded-full"
+              style={{ backgroundColor: languageColor(skill.name) }}
+              aria-hidden="true"
+            />
             {skill.name}
           </li>
         ))}

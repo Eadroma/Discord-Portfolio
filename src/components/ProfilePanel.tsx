@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ExternalLink, FolderGit2, Link2, Mail, MapPin, Phone } from 'lucide-react';
 import { localize, profile } from '@/content/profile';
 import { formatMonthYear } from '@/lib/dates';
+import { languageColor } from '@/lib/languageColors';
 
 const ROLES_SHOWN = 12;
 
@@ -94,14 +95,11 @@ const ProfilePanel: React.FC = () => {
                 key={skill.name}
                 className="flex items-center gap-1.5 rounded border border-border px-1.5 py-0.5 text-xs font-medium"
               >
-                {skill.icon && (
-                  // Same tile as PersonalCard: most logos are dark.
-                  <img
-                    src={skill.icon}
-                    alt=""
-                    className="size-3.5 shrink-0 dark:rounded-[3px] dark:bg-white/90 dark:p-px"
-                  />
-                )}
+                <span
+                  className="size-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: languageColor(skill.name) }}
+                  aria-hidden="true"
+                />
                 {skill.name}
               </li>
             ))}
