@@ -20,7 +20,8 @@
   },
   "socials": {
     "linkedin": "https://www.linkedin.com/in/saif-boukottaya",
-    "github": "Eadroma"
+    "github": "Eadroma",
+    "discord": "eadroma"
   },
   "skills": [
     {
@@ -162,6 +163,51 @@
         "en": "Development of SaaS solutions for knowledge base and selfcare management, creation of different products (FAQ, Bot, Node-Builder, Chrome/Mozilla extension, and front-end microservices).",
         "fr": "Développement de solution SaaS pour la gestion de base de connaissances et de selfcare, création de différents produits (FAQ, Bot, Node-Builder, Extension chrome/Mozilla, et de microservices front-end.)"
       }
+    }
+  ],
+  "projects": [
+    {
+      "slug": "arkan",
+      "repo": "Arkan",
+      "title": "Arkan",
+      "summary": {
+        "en": "Rust/Tauri League of Legends companion app for Riot ID lookup, local match-history cache, champion statistics, and progression insights.",
+        "fr": "Compagnon League of Legends en Rust et Tauri : recherche de Riot ID, historique des parties en cache local, statistiques de champions et suivi de progression."
+      },
+      "stack": [
+        "Rust",
+        "Tauri",
+        "TypeScript",
+        "SCSS"
+      ]
+    },
+    {
+      "slug": "riot-account-manager",
+      "repo": "RiotAccountManager",
+      "title": "RiotAccountManager",
+      "summary": {
+        "en": "Lightweight Windows desktop app to save and switch between Riot Games accounts in one click.",
+        "fr": "Application Windows légère pour enregistrer ses comptes Riot Games et passer de l’un à l’autre en un clic."
+      },
+      "stack": [
+        "Python"
+      ]
+    },
+    {
+      "slug": "budget-planner",
+      "repo": "BudgetPlanner",
+      "title": "BudgetPlanner",
+      "summary": {
+        "en": "Ledger and budget tracker built with Next.js 15, Supabase, and custom Recharts visualizations.",
+        "fr": "Registre et suivi de budget en Next.js 15 et Supabase, avec des graphiques Recharts sur mesure."
+      },
+      "stack": [
+        "Next.js",
+        "Supabase",
+        "TypeScript",
+        "Recharts"
+      ],
+      "demo": "https://budget-planner-six-rho.vercel.app"
     }
   ]
 }

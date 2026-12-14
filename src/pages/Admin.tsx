@@ -149,6 +149,7 @@ const Admin: React.FC = () => {
     const issue = issues.find((i) => i.path === path);
     return issue && t(`admin.issues.${issue.code}`);
   };
+  const hasErrorsUnder = (prefix: string) => issues.some((i) => i.path.startsWith(prefix));
 
   const patch = (edit: (d: Profile) => void) =>
     setDraft((current) => {
@@ -260,7 +261,12 @@ const Admin: React.FC = () => {
         </p>
       )}
 
-      <ProfileEditor draft={draft} patch={patch} errorAt={errorAt} />
+      <ProfileEditor
+        draft={draft}
+        patch={patch}
+        errorAt={errorAt}
+        hasErrorsUnder={hasErrorsUnder}
+      />
 
       {/* Stays at the bottom of the screen while scrolling through the long form. */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 px-3 py-3 backdrop-blur sm:px-4">

@@ -1,4 +1,11 @@
-import type { Experience, Localized, Profile, Skill } from '../content/types.js';
+import type {
+  Experience,
+  Localized,
+  Profile,
+  Project,
+  ProjectImage,
+  Skill,
+} from '../content/types.js';
 
 // Checks a profile sent by the admin page before the server commits it, and the same rules
 // run in the browser to show errors next to the fields. It rebuilds the object, so unknown keys
@@ -15,6 +22,7 @@ export type IssueCode =
   | 'invalidColor'
   | 'invalidUsername'
   | 'duplicate'
+  | 'invalidSlug'
   | 'invalidType';
 
 /** `path` names the field, e.g. "experiences.1.endDate" or "jobTitle.fr". */
@@ -33,12 +41,19 @@ export const PROFILE_LIMITS = {
   skillName: 40,
   skills: 60,
   experiences: 30,
+  projects: 12,
+  longText: 2000,
 } as const;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const COLOR = /^#[0-9a-fA-F]{6}$/;
 const GITHUB_USER = /^[A-Za-z0-9-]{1,39}$/;
+// Discord's current usernames: lowercase letters, digits, "_" and ".".
+const DISCORD_USER = /^[a-z0-9_.]{2,32}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const REPO = /^[A-Za-z0-9._-]{1,100}$/;
+const LOCAL_IMAGE = /^\/projects\/[A-Za-z0-9._-]+$/;
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -104,6 +119,8 @@ export function validateProfile(input: unknown): ProfileValidation {
   if (linkedin && !isHttpsUrl(linkedin)) fail('socials.linkedin', 'invalidUrl');
   const github = text(socials.github, 'socials.github', 39);
   if (github && !GITHUB_USER.test(github)) fail('socials.github', 'invalidUsername');
+  const discord = text(socials.discord, 'socials.discord', 32, false).replace(/^@/, '');
+  if (discord && !DISCORD_USER.test(discord)) fail('socials.discord', 'invalidUsername');
 
   const theme = isObject(p.theme) ? p.theme : {};
   const primary = text(theme.primary, 'theme.primary', 7);
@@ -158,6 +175,92 @@ export function validateProfile(input: unknown): ProfileValidation {
     });
   }
 
+  const projects: Project[] = [];
+  if (p.projects !== undefined && !Array.isArray(p.projects)) fail('projects', 'invalidType');
+  else if (Array.isArray(p.projects)) {
+    if (p.projects.length > PROFILE_LIMITS.projects) fail('projects', 'tooMany');
+    const slugs = new Set<string>();
+    p.projects.forEach((raw: unknown, i) => {
+      const r = isObject(raw) ? raw : {};
+      const at = `projects.${i}`;
+      const slug = text(r.slug, `${at}.slug`, 60);
+      if (slug && !SLUG.test(slug)) fail(`${at}.slug`, 'invalidSlug');
+      else if (slugs.has(slug)) fail(`${at}.slug`, 'duplicate');
+      slugs.add(slug);
+      const repo = text(r.repo, `${at}.repo`, 100);
+      if (repo && !REPO.test(repo)) fail(`${at}.repo`, 'invalidUsername');
+
+      const stack: string[] = [];
+      if (!Array.isArray(r.stack)) fail(`${at}.stack`, 'invalidType');
+      else {
+        if (r.stack.length > 10) fail(`${at}.stack`, 'tooMany');
+        r.stack.forEach((s: unknown, j) => {
+          // A trailing comma in the admin's "Rust, Tauri," field leaves an empty item: skip it.
+          if (typeof s === 'string' && !s.trim()) return;
+          stack.push(text(s, `${at}.stack.${j}`, 30));
+        });
+      }
+
+      const demo = text(r.demo, `${at}.demo`, 300, false);
+      if (demo && !isHttpsUrl(demo)) fail(`${at}.demo`, 'invalidUrl');
+
+      const images: ProjectImage[] = [];
+      if (r.images !== undefined && !Array.isArray(r.images)) fail(`${at}.images`, 'invalidType');
+      else if (Array.isArray(r.images)) {
+        if (r.images.length > 6) fail(`${at}.images`, 'tooMany');
+        r.images.forEach((img: unknown, j) => {
+          const m = isObject(img) ? img : {};
+          const src = text(m.src, `${at}.images.${j}.src`, 300);
+          // Our own files, or https: never a javascript: or data: URL in an <img src>.
+          if (src && !(LOCAL_IMAGE.test(src) || isHttpsUrl(src))) {
+            fail(`${at}.images.${j}.src`, 'invalidUrl');
+          }
+          images.push({
+            src,
+            alt: localized(m.alt, `${at}.images.${j}.alt`, PROFILE_LIMITS.short * 2),
+          });
+        });
+      }
+
+      const choices: NonNullable<Project['choices']> = [];
+      if (r.choices !== undefined && !Array.isArray(r.choices))
+        fail(`${at}.choices`, 'invalidType');
+      else if (Array.isArray(r.choices)) {
+        if (r.choices.length > 6) fail(`${at}.choices`, 'tooMany');
+        r.choices.forEach((c: unknown, j) => {
+          const m = isObject(c) ? c : {};
+          choices.push({
+            title: localized(m.title, `${at}.choices.${j}.title`, PROFILE_LIMITS.short),
+            text: localized(m.text, `${at}.choices.${j}.text`, PROFILE_LIMITS.text),
+          });
+        });
+      }
+
+      const role = optionalLocalized(r.role, `${at}.role`, PROFILE_LIMITS.short);
+      const period = optionalLocalized(r.period, `${at}.period`, PROFILE_LIMITS.short);
+      const problem = optionalLocalized(r.problem, `${at}.problem`, PROFILE_LIMITS.longText);
+      const result = optionalLocalized(r.result, `${at}.result`, PROFILE_LIMITS.longText);
+      const lessons = optionalLocalized(r.lessons, `${at}.lessons`, PROFILE_LIMITS.longText);
+
+      // Same key order as the file; empty optional parts are left out.
+      projects.push({
+        slug,
+        repo,
+        title: text(r.title, `${at}.title`, PROFILE_LIMITS.short),
+        summary: localized(r.summary, `${at}.summary`, PROFILE_LIMITS.status * 2),
+        stack,
+        ...(role ? { role } : {}),
+        ...(period ? { period } : {}),
+        ...(demo ? { demo } : {}),
+        ...(images.length ? { images } : {}),
+        ...(problem ? { problem } : {}),
+        ...(choices.length ? { choices } : {}),
+        ...(result ? { result } : {}),
+        ...(lessons ? { lessons } : {}),
+      });
+    });
+  }
+
   if (issues.length) return { ok: false, issues };
 
   // Key order matches profile.json, so a commit diff only shows what changed.
@@ -170,9 +273,10 @@ export function validateProfile(input: unknown): ProfileValidation {
     email,
     phone,
     theme: { primary, accent },
-    socials: { linkedin, github },
+    socials: { linkedin, github, ...(discord ? { discord } : {}) },
     skills,
     experiences,
+    ...(projects.length ? { projects } : {}),
   };
   return { ok: true, profile };
 }

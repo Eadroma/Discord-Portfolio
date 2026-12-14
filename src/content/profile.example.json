@@ -24,7 +24,8 @@
   },
   "socials": {
     "linkedin": "https://linkedin.com/in/example",
-    "github": "octocat"
+    "github": "octocat",
+    "discord": "johndoe"
   },
   "skills": [
     {
@@ -73,6 +74,63 @@
       "description": {
         "en": "Focused on full-stack development using React.js and Node.js to deliver high-quality software solutions.",
         "fr": "Focalisé sur le développement full-stack en utilisant React.js et Node.js pour fournir des solutions logicielles de haute qualité."
+      }
+    }
+  ],
+  "projects": [
+    {
+      "slug": "weather-app",
+      "repo": "weather-app",
+      "title": "Weather App",
+      "summary": {
+        "en": "A small weather dashboard with a 7-day forecast.",
+        "fr": "Un petit tableau de bord météo avec les prévisions sur 7 jours."
+      },
+      "stack": [
+        "React",
+        "TypeScript"
+      ],
+      "role": {
+        "en": "Solo project",
+        "fr": "Projet solo"
+      },
+      "period": {
+        "en": "2024, 3 weeks",
+        "fr": "2024, 3 semaines"
+      },
+      "demo": "https://example.com",
+      "images": [
+        {
+          "src": "/projects/weather-app.webp",
+          "alt": {
+            "en": "The forecast screen",
+            "fr": "L’écran des prévisions"
+          }
+        }
+      ],
+      "problem": {
+        "en": "Weather sites bury the forecast under ads.",
+        "fr": "Les sites météo cachent les prévisions sous la publicité."
+      },
+      "choices": [
+        {
+          "title": {
+            "en": "No backend",
+            "fr": "Pas de serveur"
+          },
+          "text": {
+            "en": "The forecast API is called from the browser and cached for an hour.",
+            "fr": "L’API de prévisions est appelée depuis le navigateur et mise en cache une heure."
+          }
+        }
+      ],
+      "result": {
+        "en": "Loads in under a second on a phone.",
+        "fr": "Se charge en moins d’une seconde sur téléphone."
+      },
+      "lessons": {
+        "en": "Caching mattered more than the framework.",
+        "fr": "Le cache a compté plus que le framework."
       }
     }
   ]

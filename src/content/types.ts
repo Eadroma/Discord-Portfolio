@@ -30,10 +30,38 @@ export interface Profile {
   status?: Localized;
   email: string;
   phone: string;
-  /** `github` is a username, used for the repos panel. */
-  socials: { linkedin: string; github: string };
+  /** `github` is a username, used for the repos panel; `discord` is shown as @handle on the contact card. */
+  socials: { linkedin: string; github: string; discord?: string };
   /** Profile banner gradient, as #RRGGBB colors. */
   theme: { primary: string; accent: string };
   skills: Skill[];
   experiences: Experience[];
+  /** Case studies at /projets/:slug; the first three are pinned on the home page. */
+  projects?: Project[];
+}
+
+export interface ProjectImage {
+  /** "/projects/<file>" (in public/) or an https URL */
+  src: string;
+  alt: Localized;
+}
+
+/** Everything but the facts is optional: a section shows only once it is written. */
+export interface Project {
+  /** URL segment: lowercase letters, digits and dashes */
+  slug: string;
+  /** Repository name under socials.github */
+  repo: string;
+  title: string;
+  summary: Localized;
+  stack: string[];
+  role?: Localized;
+  period?: Localized;
+  /** https link to try it */
+  demo?: string;
+  images?: ProjectImage[];
+  problem?: Localized;
+  choices?: { title: Localized; text: Localized }[];
+  result?: Localized;
+  lessons?: Localized;
 }

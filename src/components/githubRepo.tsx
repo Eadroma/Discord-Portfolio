@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { AlertCircle, FolderGit2, GitBranch, Search, SearchX, Star } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Button, Input } from '@/components';
+import { Input } from '@/components';
 import { profile } from '@/content/profile';
 
 interface Repository {
@@ -43,8 +43,6 @@ const LANGUAGE_COLORS: Record<string, string> = {
 };
 const languageColor = (language: string) => LANGUAGE_COLORS[language] ?? '#8257e5';
 
-const PAGE_SIZE = 12;
-
 // GitHub allows 60 unauthenticated requests per hour per IP, shared by everyone behind that IP.
 // shortcut: cached for the tab's lifetime only (a reload refetches); use sessionStorage if visitors still hit the limit.
 let reposRequest: Promise<Repository[]> | null = null;
@@ -75,7 +73,6 @@ const GitHubRepos: React.FC = () => {
   const [error, setError] = useState<'rateLimit' | 'loadError' | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedLanguage, setSelectedLanguage] = useState('');
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   useEffect(() => {
     if (!username.trim()) return;
@@ -108,13 +105,6 @@ const GitHubRepos: React.FC = () => {
         (!selectedLanguage || repo.language === selectedLanguage),
     );
   }, [repos, searchTerm, selectedLanguage]);
-
-  // A new search or filter starts again from the first page.
-  useEffect(() => {
-    setVisibleCount(PAGE_SIZE);
-  }, [searchTerm, selectedLanguage]);
-
-  const displayedRepos = filteredRepos.slice(0, visibleCount);
 
   const formatDate = (date: string) =>
     new Date(date).toLocaleDateString(i18n.resolvedLanguage, {
@@ -185,7 +175,8 @@ const GitHubRepos: React.FC = () => {
         )}
 
         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-3">
-          {displayedRepos.map((repo) => (
+          {/* All of them: the card scrolls inside the height of the profile column. */}
+          {filteredRepos.map((repo) => (
             <li key={repo.id}>
               <a
                 href={repo.html_url}
@@ -249,14 +240,6 @@ const GitHubRepos: React.FC = () => {
             </li>
           ))}
         </ul>
-
-        {displayedRepos.length < filteredRepos.length && (
-          <div className="py-3 text-center">
-            <Button variant="secondary" onClick={() => setVisibleCount((n) => n + 6)}>
-              {t('github.loadMore')}
-            </Button>
-          </div>
-        )}
 
         {repos.length === 0 && !loading && !error && (
           <div className="flex flex-col items-center gap-2 rounded-lg bg-secondary p-6 text-center">

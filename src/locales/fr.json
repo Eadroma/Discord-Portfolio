@@ -24,7 +24,6 @@
     "updatedAt": "Màj le :",
     "filter": "Filtrer par langage",
     "language": "Langage",
-    "loadMore": "Charger plus de dépôts",
     "noRepositories": "Aucun dépôt GitHub configuré",
     "noRepositoriesConfigured": "Aucun dépôt GitHub configuré",
     "noDescription": "Aucune description disponible",
@@ -63,7 +62,44 @@
       "submit": "Envoyer",
       "sending": "Envoi en cours..."
     },
-    "subtitle": "Envoyez-moi un message, je vous répondrai rapidement !"
+    "card": {
+      "about": "À propos de moi",
+      "since": "Dans le métier depuis",
+      "roles": "Compétences",
+      "connections": "Comptes connectés",
+      "more": "+{{count}}",
+      "email": "Email",
+      "phone": "Téléphone",
+      "status": "Statut"
+    },
+    "sender": {
+      "as": "Tu écris en tant que",
+      "signIn": "Connecte-toi avec Discord pour préremplir ton nom."
+    },
+    "dm": {
+      "start": "C’est le début de ta conversation avec {{name}}. Ton message arrive directement sur son Discord, pas dans une boîte mail oubliée.",
+      "today": "Aujourd’hui",
+      "auto": "Message automatique",
+      "greeting": "Salut ! Dis-moi qui tu es et ce que tu cherches. Laisse un email ou un téléphone pour que je puisse te répondre.",
+      "sentTitle": "Message envoyé",
+      "sentReply": "Je te répondrai à {{contact}}.",
+      "placeholder": "Envoyer un message à @{{name}}",
+      "hint": "Entrée pour envoyer, Maj + Entrée pour aller à la ligne.",
+      "quick": {
+        "job": {
+          "label": "Proposer un poste",
+          "text": "Bonjour Saif, je recrute un développeur frontend pour "
+        },
+        "mission": {
+          "label": "Proposer une mission",
+          "text": "Bonjour Saif, j’ai une mission freelance à te proposer : "
+        },
+        "hello": {
+          "label": "Juste dire bonjour",
+          "text": "Salut Saif ! "
+        }
+      }
+    }
   },
   "notification": {
     "contact": {
@@ -73,7 +109,8 @@
       "missingContact": "Laissez un email ou un numéro de téléphone pour que je puisse vous répondre.",
       "missingMessage": "Veuillez écrire un message.",
       "invalidEmail": "Cette adresse email ne semble pas valide.",
-      "tooLong": "Un des champs est trop long. Merci de le raccourcir."
+      "tooLong": "Un des champs est trop long. Merci de le raccourcir.",
+      "tooManyRequests": "Trop de messages envoyés depuis ton réseau. Réessaie dans 10 minutes."
     }
   },
   "experience": {
@@ -121,7 +158,8 @@
       "contact": "Coordonnées",
       "theme": "Couleurs de la bannière",
       "skills": "Compétences",
-      "experiences": "Parcours"
+      "experiences": "Parcours",
+      "projects": "Projets"
     },
     "fields": {
       "name": "Nom",
@@ -141,13 +179,32 @@
       "position": "Poste",
       "startDate": "Date de début",
       "endDate": "Date de fin",
-      "expDescription": "Description"
+      "expDescription": "Description",
+      "discord": "Pseudo Discord",
+      "projectTitle": "Titre",
+      "slug": "Adresse (slug)",
+      "repo": "Dépôt GitHub",
+      "summary": "Résumé",
+      "stack": "Pile",
+      "demo": "Lien de démo (https)",
+      "role": "Rôle",
+      "period": "Période",
+      "choiceTitle": "Décision",
+      "choiceText": "Pourquoi",
+      "images": "Captures",
+      "imageSrc": "Fichier ou lien",
+      "imageAlt": "Ce que montre la capture"
     },
     "hints": {
       "status": "Affiché sous ton nom. Laisse les deux langues vides pour le masquer.",
       "github": "Sert à lister tes dépôts publics.",
       "experiences": "Affichées de la plus récente à la plus ancienne, quel que soit l’ordre ici.",
-      "endDate": "Laisse vide pour ton poste actuel."
+      "endDate": "Laisse vide pour ton poste actuel.",
+      "discord": "Affiché en @pseudo sur la page contact. Facultatif.",
+      "projects": "Les trois premiers sont épinglés sur l’accueil. Chaque section de l’étude de cas apparaît une fois écrite, dans les deux langues.",
+      "slug": "Adresse de la page : /projets/{{slug}}",
+      "stack": "Séparées par des virgules.",
+      "images": "Mets le fichier dans public/projects/ et écris /projects/<fichier>, ou colle un lien https. La première sert de couverture."
     },
     "lang": {
       "en": "Anglais",
@@ -161,7 +218,10 @@
       "moveDown": "Descendre {{name}}",
       "publish": "Publier",
       "publishing": "Publication…",
-      "retry": "Réessayer"
+      "retry": "Réessayer",
+      "addProject": "Ajouter un projet",
+      "addChoice": "Ajouter une décision",
+      "addImage": "Ajouter une capture"
     },
     "message": {
       "label": "Résumé du changement (message du commit)",
@@ -189,7 +249,40 @@
       "invalidColor": "Doit être une couleur #RRGGBB.",
       "invalidUsername": "Lettres, chiffres et tirets uniquement.",
       "duplicate": "Déjà dans la liste.",
-      "invalidType": "Valeur invalide."
+      "invalidType": "Valeur invalide.",
+      "invalidSlug": "Minuscules, chiffres et tirets uniquement."
+    },
+    "pinned": "Épinglé",
+    "hasErrors": "À corriger",
+    "newProject": "Nouveau projet"
+  },
+  "projects": {
+    "pinned": "Projets épinglés",
+    "read": "Lire l’étude de cas",
+    "breadcrumb": "Projets",
+    "viewCode": "Voir le code",
+    "demo": "Essayer",
+    "facts": {
+      "role": "Rôle",
+      "period": "Période",
+      "stack": "Pile"
+    },
+    "toc": "Sur cette page",
+    "sections": {
+      "problem": "Le problème",
+      "choices": "Mes choix",
+      "result": "Le résultat",
+      "lessons": "Ce que j’en retiens"
+    },
+    "choice": "Choix {{n}}",
+    "soon": "L’étude de cas détaillée est en cours d’écriture. En attendant, le code est sur GitHub.",
+    "previous": "Projet précédent",
+    "next": "Projet suivant",
+    "others": "Autres projets",
+    "cta": {
+      "title": "Un projet du même genre ?",
+      "text": "Écris-moi : le message arrive directement sur Discord.",
+      "button": "Envoyer un message"
     }
   }
 }

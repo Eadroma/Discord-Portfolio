@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Home from '@/pages/Home.tsx';
 import DiscordAuthCallback from '@/pages/DiscordAuthCallback';
 import Contact from '@/pages/Contact.tsx';
+import ProjectPage from '@/pages/Project.tsx';
 import NotFound from '@/pages/NotFound.tsx';
 import { Toaster } from 'sonner';
 import { useTheme } from '@/components/theme-context';
@@ -29,6 +30,7 @@ const App: React.FC = () => {
               <Route path="/" element={<Home />} />
               <Route path="/auth/discord/callback" element={<DiscordAuthCallback />} />
               <Route path="/contact" element={<Contact />} />
+              <Route path="/projets/:slug" element={<ProjectPage />} />
               <Route
                 path="/admin"
                 element={

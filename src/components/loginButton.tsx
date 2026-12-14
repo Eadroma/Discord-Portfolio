@@ -3,7 +3,13 @@ import { Button } from '@/components';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { LogOut, ShieldCheck } from 'lucide-react';
-import { avatarUrl, DISCORD_STATE_KEY, DISCORD_USER_KEY, readDiscordUser } from '@/lib/discord';
+import {
+  avatarUrl,
+  DISCORD_STATE_KEY,
+  DISCORD_TOKEN_KEY,
+  DISCORD_USER_KEY,
+  readDiscordUser,
+} from '@/lib/discord';
 import type { DiscordUser } from '@/types/user';
 
 interface DiscordLoginProps {
@@ -53,6 +59,7 @@ const DiscordLogin: React.FC<DiscordLoginProps> = ({ clientId, redirectUri }) =>
 
   const logout = () => {
     localStorage.removeItem(DISCORD_USER_KEY);
+    sessionStorage.removeItem(DISCORD_TOKEN_KEY);
     setUser(null);
     window.dispatchEvent(new Event('discord-auth-change'));
     void navigate('/');

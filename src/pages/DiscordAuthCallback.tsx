@@ -2,7 +2,12 @@ import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { DISCORD_STATE_KEY, DISCORD_USER_KEY, parseDiscordCallback } from '@/lib/discord';
+import {
+  DISCORD_STATE_KEY,
+  DISCORD_TOKEN_KEY,
+  DISCORD_USER_KEY,
+  parseDiscordCallback,
+} from '@/lib/discord';
 import type { DiscordUser } from '@/types/user';
 
 /** The fields of Discord's GET /users/@me that the profile card uses. */
@@ -58,6 +63,7 @@ const DiscordAuthCallback: React.FC = () => {
         };
 
         localStorage.setItem(DISCORD_USER_KEY, JSON.stringify(userData));
+        sessionStorage.setItem(DISCORD_TOKEN_KEY, `${callback.tokenType} ${callback.accessToken}`);
         // Cleared only on success: StrictMode runs this effect twice in dev.
         sessionStorage.removeItem(DISCORD_STATE_KEY);
 

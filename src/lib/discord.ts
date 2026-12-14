@@ -2,6 +2,11 @@ import type { DiscordUser } from '@/types/user';
 
 export const DISCORD_STATE_KEY = 'discordOAuthState';
 export const DISCORD_USER_KEY = 'discordUser';
+/**
+ * sessionStorage: "Bearer <token>", scope `identify` only. Sent with a contact message so the server
+ * can ask Discord who wrote it; lives as long as the tab.
+ */
+export const DISCORD_TOKEN_KEY = 'discordToken';
 
 // localStorage is user-editable: anything unreadable counts as logged out and is cleared.
 export function readDiscordUser(raw = localStorage.getItem(DISCORD_USER_KEY)): DiscordUser | null {

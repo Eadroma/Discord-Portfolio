@@ -5,6 +5,7 @@ import { ModeToggle } from './mode-toggle';
 import GithubRepo from './githubRepo';
 import PersonalCard from './PersonalCard';
 import ExperienceCard from './ExperienceCard';
+import PinnedProjects from './PinnedProjects';
 
 // --------------------- COMPONENTS ----------------------
 import { Button } from './ui/button';
@@ -19,6 +20,7 @@ export {
   GithubRepo,
   PersonalCard,
   ExperienceCard,
+  PinnedProjects,
   // --------------------- COMPONENTS ----------------------
   Button,
   Badge,

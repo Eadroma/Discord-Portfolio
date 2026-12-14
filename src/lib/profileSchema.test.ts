@@ -71,6 +71,35 @@ describe('validateProfile', () => {
     ]);
   });
 
+  it('checks project slugs and only lets safe image sources through', () => {
+    const p = structuredClone(example);
+    const base = p.projects[0];
+    p.projects = [
+      { ...base, slug: 'Bad Slug' },
+      { ...base, images: [{ src: 'javascript:alert(1)', alt: { en: 'x', fr: 'x' } }] },
+      { ...base },
+    ];
+    expect(issuesOf(p)).toEqual([
+      { path: 'projects.0.slug', code: 'invalidSlug' },
+      { path: 'projects.1.images.0.src', code: 'invalidUrl' },
+      { path: 'projects.2.slug', code: 'duplicate' },
+    ]);
+  });
+
+  it('drops the empty item a trailing comma leaves in a project stack', () => {
+    const p = structuredClone(example);
+    p.projects[0] = { ...p.projects[0], stack: ['React', ' ', ''] };
+    const result = validateProfile(p);
+    expect(result.ok && result.profile.projects?.[0]?.stack).toEqual(['React']);
+  });
+
+  it('leaves out case-study sections written in neither language', () => {
+    const p = structuredClone(example);
+    p.projects[0] = { ...p.projects[0], problem: { en: '', fr: '' } };
+    const result = validateProfile(p);
+    expect(result.ok && 'problem' in (result.profile.projects?.[0] ?? {})).toBe(false);
+  });
+
   it('rejects something that is not a profile at all', () => {
     expect(issuesOf('nope')).toEqual([{ path: '', code: 'invalidType' }]);
     expect(issuesOf({})).toContainEqual({ path: 'name', code: 'required' });

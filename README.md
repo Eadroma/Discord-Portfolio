@@ -73,7 +73,8 @@ Without `VITE_DISCORD_CLIENT_ID` the login button is hidden; the rest of the sit
 ### Admin area
 
 `/admin` lets the owner edit the profile (texts in both languages, availability status, contact
-details, banner colors, skills, experience) from the browser. Publishing commits
+details, banner colors, skills, experience, projects and their case studies) from the browser.
+Publishing commits
 `src/content/profile.json` to `GITHUB_BRANCH`, and Vercel rebuilds that branch.
 
 How access works: the admin signs in with Discord's code grant, handled by the server
@@ -109,6 +110,29 @@ Edit `src/content/profile.json`, including `socials.github` (your GitHub usernam
 changes with the language is written as `{ "en": "...", "fr": "..." }`. The build fails if a
 field is missing or has the wrong type, so mistakes show up before deploy.
 
+The file is written with `JSON.stringify(…, null, 2)` (that is what the admin produces) and is left
+out of Prettier, which would fold short arrays differently.
+
+### Projects and case studies
+
+`projects` in `profile.json` lists your projects. The first three are pinned on the home page, and
+each one gets a case study at `/projets/<slug>`. Only `slug`, `repo` (a repository of
+`socials.github`), `title`, `summary` and `stack` are required. The case-study sections (`role`,
+`period`, `demo`, `images`, `problem`, `choices`, `result`, `lessons`) appear once written; until
+then the page says the case study is being written. Screenshots go in `public/projects/` and are
+referenced as `/projects/<file>`; `profile.example.json` has a complete project to copy. Write and
+reorder projects in `/admin`; screenshot files themselves still have to be committed by hand.
+
+### Contact form
+
+Messages are limited to 5 per 10 minutes per IP. Set `UPSTASH_REDIS_REST_URL` and
+`UPSTASH_REDIS_REST_TOKEN` (free Upstash Redis, from the Vercel Marketplace) so that limit is shared
+by every serverless instance; without them each instance counts on its own.
+
+A visitor signed in with Discord sends their token along with the message. The server asks Discord
+who owns it and signs the message with that account (`<@id>`, clickable to answer by DM). Anyone
+else is marked "name not verified" in the Discord message.
+
 ### Translations
 
 Interface text lives in `src/locales/en.json` and `src/locales/fr.json`. A test checks that both
@@ -117,16 +141,16 @@ files have the same keys.
 ## Project structure
 
 ```
-api/contact.ts        Vercel function: validates the form, posts to the Discord webhook
+api/contact.ts        Vercel function: rate limit, verifies the Discord sender, posts to the webhook
 api/auth/             Admin sign-in with Discord: login, callback, logout
 api/admin/profile.ts  Reads and commits profile.json (admin session required)
-api/_lib/             Server helpers: session cookie, GitHub client (not routes)
+api/_lib/             Server helpers: session cookie, GitHub client, rate limit (not routes)
 src/
   components/         UI components (shadcn-style primitives in components/ui/, admin/ for /admin)
   content/            profile.json and its type
   lib/                Pure logic shared by UI and api/: validation, Discord login, dates
   locales/            en.json, fr.json
-  pages/              One file per route: Home, Contact, Admin, DiscordAuthCallback, NotFound
+  pages/              One file per route: Home, Contact, Project, Admin, DiscordAuthCallback, NotFound
   types/              Shared TypeScript types
 vercel.json           Sends every non-API path to index.html
 ```

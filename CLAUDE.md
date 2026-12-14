@@ -23,18 +23,20 @@ Path alias `@/` → `src/` (browser code only: `api/` and anything it imports us
 
 ## Layout
 
-- `api/contact.ts` — posts the contact form to the Discord webhook
+- `api/contact.ts` — contact form: rate limit (5 / 10 min / IP), verifies a signed-in visitor with Discord, posts to the webhook
 - `api/auth/{login,callback,logout}.ts` — admin sign-in: Discord code grant on the server, then a signed session cookie
 - `api/admin/profile.ts` — GET/PUT `profile.json` on GitHub (Contents API, sha as lock), admin session required
-- `api/_lib/` — server helpers, not routes (Vercel skips `_`): `session.ts` (HMAC cookie, `requireAdmin`, `sameOrigin`), `github.ts`
+- `api/_lib/` — server helpers, not routes (Vercel skips `_`): `session.ts` (HMAC cookie, `requireAdmin`, `sameOrigin`), `github.ts`, `rateLimit.ts` (Upstash if set, else per instance)
 - Every function is a named export per HTTP method taking a Web `Request` and returning a `Response`
 - `src/lib/` — pure logic shared by UI and `api/` (`contact.ts`, `profileSchema.ts` validation, `discord.ts` visitor login, `dates.ts`)
-- `src/App.tsx` — routes: `/`, `/contact`, `/admin` (lazy), `/auth/discord/callback`, `*` (404)
-- `src/pages/` — one file per route; `src/components/admin/` — the admin form
+- `src/App.tsx` — routes: `/`, `/contact`, `/projets/:slug` (case study), `/admin` (lazy), `/auth/discord/callback`, `*` (404)
+- `src/pages/` — one file per route; `src/components/admin/` — the admin form (`ProfileEditor`, `ProjectsEditor`, `fields`)
 - `src/components/` — feature components, re-exported from `src/components/index.ts`; import from `@/components`
 - `src/content/types.ts` — `Profile` and friends (no JSON import, so `api/` can use them)
 - `src/content/profile.json` — profile data; import it through `src/content/profile.ts` (typed `profile` + `localize()`), never directly
-- `src/content/profile.example.json` — template for forks, type-checked against `Profile`
+- `src/content/profile.example.json` — template for forks, type-checked against `Profile`; has a complete example project
+- `profile.projects` — case studies; the first three are pinned on the home page (`PinnedProjects`). Only slug, repo, title,
+  summary and stack are required; each case-study section renders only when written. Screenshots: `public/projects/`
 - `src/locales/{en,fr}.json` — translations, bundled at build time; keep both files' keys in sync
 - `vercel.json` — SPA rewrite of every path except `/api/` to `index.html`
 
@@ -56,7 +58,8 @@ Path alias `@/` → `src/` (browser code only: `api/` and anything it imports us
 ## Env (`.env`, see `.env.example` and README "Admin area")
 
 Public (`VITE_`, in the bundle): `VITE_DISCORD_CLIENT_ID`, `VITE_DISCORD_REDIRECT_URI`, `VITE_ADMIN_DISCORD_ID` (also read by the server).
-Server-only: `DISCORD_WEBHOOK_URL`, `DISCORD_CLIENT_SECRET`, `SESSION_SECRET`, `GITHUB_TOKEN`, `GITHUB_REPO`, `GITHUB_BRANCH`.
+Server-only: `DISCORD_WEBHOOK_URL`, `DISCORD_CLIENT_SECRET`, `SESSION_SECRET`, `GITHUB_TOKEN`, `GITHUB_REPO`, `GITHUB_BRANCH`,
+optional `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` (shared contact rate limit).
 Never put a secret in a `VITE_` var. Any missing admin variable makes `/admin` fail closed (`notConfigured`).
 
 ## Gotchas
@@ -65,11 +68,13 @@ Never put a secret in a `VITE_` var. Any missing admin variable makes `/admin` f
 - Two Discord logins: visitors use the implicit grant in the browser (prefills Contact; `state` in sessionStorage
   `discordOAuthState`, user cached in localStorage `discordUser`, `discord-auth-change` event); the admin uses the
   server code grant (`/api/auth/*`, cookies `__Host-admin_session` and `__Host-admin_oauth_state`). Never trust
-  `discordUser` for authorization: only `requireAdmin()` does that
+  `discordUser` for authorization: only `requireAdmin()` does that. The visitor's token (identify scope) stays in
+  sessionStorage `discordToken` and is sent with a contact message; the server checks it with Discord
 - Discord redirects must be registered exactly: `/auth/discord/callback` (visitor) and `/api/auth/callback` (admin), per origin
 - Read the stored Discord user with `readDiscordUser()` (it validates and clears bad data), never `JSON.parse(localStorage...)`; `badge`, `avatar`, `globalName` can be `null`
 - `profile.json` must stay byte-identical to `JSON.stringify(validateProfile(it).profile, null, 2) + "\n"` (key order
-  matters; a test checks it), or the first admin save rewrites the whole file
+  matters; a test checks it), or the first admin save rewrites the whole file. Both profile JSON files are in
+  `.prettierignore` for that reason
 - Admin commits land on `GITHUB_BRANCH` on GitHub, not locally: pull before editing `profile.json` by hand
 - Profile dates are `YYYY-MM-DD` (parsed as UTC): use `src/lib/dates.ts`, never local `getFullYear()`/`getMonth()`
 - Plurals use i18next suffixes (`years_one`/`years_other`) with `t(key, { count })`

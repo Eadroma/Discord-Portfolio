@@ -1,5 +1,5 @@
 import React from 'react';
-import { ExperienceCard, GithubRepo, PersonalCard } from '@/components';
+import { ExperienceCard, GithubRepo, PersonalCard, PinnedProjects } from '@/components';
 
 const Home: React.FC = () => {
   return (
@@ -8,6 +8,7 @@ const Home: React.FC = () => {
         <PersonalCard />
         <GithubRepo />
       </div>
+      <PinnedProjects />
       <div className="w-full">
         <ExperienceCard />
       </div>

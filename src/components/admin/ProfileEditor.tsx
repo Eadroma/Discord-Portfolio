@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Experience, Profile } from '@/content/profile';
 import { Field, LocalizedField, Section } from './fields';
+import ProjectsEditor from './ProjectsEditor';
 
 interface ProfileEditorProps {
   draft: Profile;
@@ -11,6 +12,8 @@ interface ProfileEditorProps {
   patch: (edit: (draft: Profile) => void) => void;
   /** Translated error for a field path ("experiences.1.endDate"), if any. */
   errorAt: (path: string) => string | undefined;
+  /** True when a field under this path prefix has an error. */
+  hasErrorsUnder: (prefix: string) => boolean;
 }
 
 const iconButton = 'size-11 shrink-0 text-muted-foreground hover:text-foreground';
@@ -19,7 +22,7 @@ function move(list: unknown[], from: number, to: number) {
   list.splice(to, 0, ...list.splice(from, 1));
 }
 
-const ProfileEditor: React.FC<ProfileEditorProps> = ({ draft, patch, errorAt }) => {
+const ProfileEditor: React.FC<ProfileEditorProps> = ({ draft, patch, errorAt, hasErrorsUnder }) => {
   const { t } = useTranslation();
   const localizedErrors = (path: string) => ({
     en: errorAt(`${path}.en`) ?? errorAt(path),
@@ -101,6 +104,14 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ draft, patch, errorAt }) 
             value={draft.socials.github}
             onChange={(v) => patch((d) => (d.socials.github = v))}
             error={errorAt('socials.github')}
+          />
+          <Field
+            id="discord"
+            label={t('admin.fields.discord')}
+            hint={t('admin.hints.discord')}
+            value={draft.socials.discord ?? ''}
+            onChange={(v) => patch((d) => (d.socials.discord = v))}
+            error={errorAt('socials.discord')}
           />
         </div>
       </Section>
@@ -294,6 +305,13 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ draft, patch, errorAt }) 
           {t('admin.actions.addExperience')}
         </Button>
       </Section>
+
+      <ProjectsEditor
+        projects={draft.projects ?? []}
+        patch={patch}
+        errorAt={errorAt}
+        hasErrorsUnder={hasErrorsUnder}
+      />
     </div>
   );
 };

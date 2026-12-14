@@ -1,15 +1,30 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { POST } from './contact.js';
+import { CONTACT_RATE, POST } from './contact.js';
+import { resetMemoryLimits } from './_lib/rateLimit.js';
 
-const post = (body: unknown) =>
-  POST(new Request('http://localhost/api/contact', { method: 'POST', body: JSON.stringify(body) }));
+const post = (body: unknown, headers: Record<string, string> = {}) =>
+  POST(
+    new Request('http://localhost/api/contact', {
+      method: 'POST',
+      headers: { 'x-real-ip': '203.0.113.7', ...headers },
+      body: JSON.stringify(body),
+    }),
+  );
 const valid = { name: 'Ada', email: 'ada@example.com', phone: '', message: 'Hi @everyone' };
 
 describe('POST /api/contact', () => {
   const fetchMock = vi.fn();
+  const webhookCalls = () =>
+    fetchMock.mock.calls.filter(([url]) => url === 'https://discord.test/webhook');
+  const sentContent = () =>
+    (JSON.parse((webhookCalls()[0] as [string, { body: string }])[1].body) as { content: string })
+      .content;
 
   beforeEach(() => {
+    resetMemoryLimits();
     vi.stubEnv('DISCORD_WEBHOOK_URL', 'https://discord.test/webhook');
+    vi.stubEnv('UPSTASH_REDIS_REST_URL', '');
+    vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', '');
     fetchMock.mockReset().mockResolvedValue(new Response(null, { status: 204 }));
     vi.stubGlobal('fetch', fetchMock);
   });
@@ -21,26 +36,76 @@ describe('POST /api/contact', () => {
   it('forwards a valid message without allowing mentions', async () => {
     const res = await post(valid);
     expect(res.status).toBe(204);
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe('https://discord.test/webhook');
-    const sent = JSON.parse(init.body);
+    const sent = JSON.parse((webhookCalls()[0] as [string, { body: string }])[1].body) as {
+      allowed_mentions: unknown;
+      content: string;
+    };
     expect(sent.allowed_mentions).toEqual({ parse: [] });
     expect(sent.content).toContain('ada@example.com');
+    expect(sent.content).toContain('name not verified');
   });
 
   it('keeps name and phone on one line so they cannot fake other fields', async () => {
     await post({ ...valid, name: 'Bob\n**Email:** boss@corp.com', phone: '1\r\n**Phone:** 2' });
-    const sent = JSON.parse(fetchMock.mock.calls[0][1].body) as { content: string };
-    const lines = sent.content.split('\n');
+    const lines = sentContent().split('\n');
     expect(lines.filter((l) => l.startsWith('**Email:**'))).toEqual(['**Email:** ada@example.com']);
     expect(lines.filter((l) => l.startsWith('**Phone:**'))).toEqual(['**Phone:** 1 **Phone:** 2']);
+  });
+
+  it('signs a message with the Discord account that owns the token, not the typed name', async () => {
+    fetchMock.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === 'https://discord.com/api/users/@me'
+          ? Response.json({ id: '42', username: 'ada', global_name: 'Ada Lovelace' })
+          : new Response(null, { status: 204 }),
+      ),
+    );
+    await post({ ...valid, name: 'Someone Else' }, { authorization: 'Bearer real-token' });
+    const content = sentContent();
+    expect(content).toContain('**Name:** Ada Lovelace');
+    expect(content).toContain('<@42> (@ada, verified)');
+    expect(content).not.toContain('Someone Else');
+  });
+
+  it('treats a token Discord refuses as not signed in', async () => {
+    fetchMock.mockImplementation((url: string) =>
+      Promise.resolve(new Response(null, { status: url.includes('@me') ? 401 : 204 })),
+    );
+    const res = await post(valid, { authorization: 'Bearer expired' });
+    expect(res.status).toBe(204);
+    expect(sentContent()).toContain('**Name:** Ada');
+    expect(sentContent()).toContain('name not verified');
+  });
+
+  it('refuses the sixth message from one IP within the window', async () => {
+    for (let i = 0; i < CONTACT_RATE.limit; i++) expect((await post(valid)).status).toBe(204);
+    const res = await post(valid);
+    expect(res.status).toBe(429);
+    expect(res.headers.get('retry-after')).toBe('600');
+    expect(webhookCalls()).toHaveLength(CONTACT_RATE.limit);
+    // Another visitor is not affected.
+    expect((await post(valid, { 'x-real-ip': '198.51.100.1' })).status).toBe(204);
+  });
+
+  it('uses the shared Upstash count when it is configured', async () => {
+    vi.stubEnv('UPSTASH_REDIS_REST_URL', 'https://redis.test');
+    vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', 'token');
+    fetchMock.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === 'https://redis.test/pipeline'
+          ? Response.json([{ result: CONTACT_RATE.limit + 1 }, { result: 0 }])
+          : new Response(null, { status: 204 }),
+      ),
+    );
+    expect((await post(valid)).status).toBe(429);
+    expect(webhookCalls()).toHaveLength(0);
   });
 
   it('rejects invalid input without calling Discord', async () => {
     const res = await post({ ...valid, email: '', phone: '' });
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: 'missingContact' });
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(webhookCalls()).toHaveLength(0);
   });
 
   it('rejects a body that is not a JSON object', async () => {
@@ -51,7 +116,7 @@ describe('POST /api/contact', () => {
   it('silently drops bot submissions that fill the honeypot', async () => {
     const res = await post({ ...valid, website: 'http://spam.example' });
     expect(res.status).toBe(204);
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(webhookCalls()).toHaveLength(0);
   });
 
   it('reports a Discord failure as 502', async () => {

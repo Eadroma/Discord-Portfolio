@@ -1,7 +1,7 @@
 import data from './profile.json';
 import type { Localized, Profile } from './types';
 
-export type { Experience, Localized, Profile, Skill } from './types';
+export type { Experience, Localized, Profile, Project, ProjectImage, Skill } from './types';
 
 // Typing the import makes `tsc -b` fail the build when profile.json drifts from Profile.
 export const profile: Profile = data;
