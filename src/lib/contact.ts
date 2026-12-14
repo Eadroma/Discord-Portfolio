@@ -9,11 +9,7 @@ export interface ContactInput {
 export const CONTACT_LIMITS = { name: 100, email: 200, phone: 40, message: 1500 } as const;
 
 export type ContactError =
-  | 'missingName'
-  | 'missingContact'
-  | 'missingMessage'
-  | 'invalidEmail'
-  | 'tooLong';
+  'missingName' | 'missingContact' | 'missingMessage' | 'invalidEmail' | 'tooLong';
 
 export function validateContact(input: ContactInput): ContactError | null {
   if (!input.name.trim()) return 'missingName';

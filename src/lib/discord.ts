@@ -31,8 +31,7 @@ export function avatarUrl(user: Pick<DiscordUser, 'id' | 'avatar'>, size = 64): 
 }
 
 export type DiscordCallback =
-  | { ok: true; tokenType: string; accessToken: string }
-  | { ok: false; error: string };
+  { ok: true; tokenType: string; accessToken: string } | { ok: false; error: string };
 
 // Reads the implicit-grant redirect hash and checks it answers the login this tab started.
 export function parseDiscordCallback(hash: string, expectedState: string | null): DiscordCallback {
