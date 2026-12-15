@@ -146,7 +146,7 @@ const Contact: React.FC = () => {
 
               <div className="my-2 flex items-center gap-3" role="separator">
                 <span className="h-px flex-1 bg-border" />
-                <span className="text-xs font-semibold text-muted-foreground">
+                <span className="text-sm font-semibold text-muted-foreground">
                   {t('contact.dm.today')}
                 </span>
                 <span className="h-px flex-1 bg-border" />
@@ -158,7 +158,7 @@ const Contact: React.FC = () => {
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-baseline gap-x-2">
                       <span className="font-semibold">{profile.name}</span>
-                      <span className="text-xs text-muted-foreground">{t('contact.dm.auto')}</span>
+                      <span className="text-sm text-muted-foreground">{t('contact.dm.auto')}</span>
                     </p>
                     <p className="text-base">{t('contact.dm.greeting')}</p>
                     {/* Like a bot's buttons in Discord: each one starts the message for the visitor. */}
@@ -196,7 +196,7 @@ const Contact: React.FC = () => {
                     <div className="flex min-w-0 flex-col gap-2">
                       <p className="flex flex-wrap items-baseline gap-x-2">
                         <span className="font-semibold">{m.name}</span>
-                        <span className="text-xs text-muted-foreground">{time(m.at)}</span>
+                        <span className="text-sm text-muted-foreground">{time(m.at)}</span>
                       </p>
                       <p className="text-base break-words whitespace-pre-wrap">{m.text}</p>
                       {/* Discord-style embed: the receipt sits under the message it confirms. */}
@@ -331,7 +331,7 @@ const Contact: React.FC = () => {
                     )}
                   </button>
                 </div>
-                <p className="px-1 text-xs text-muted-foreground">
+                <p className="px-1 text-sm text-muted-foreground">
                   {user || !import.meta.env.VITE_DISCORD_CLIENT_ID
                     ? t('contact.dm.hint')
                     : `${t('contact.dm.hint')} ${t('contact.sender.signIn')}`}
