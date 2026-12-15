@@ -95,11 +95,6 @@
     @apply border-border outline-ring/50;
   }
 
-  html,
-  body {
-    @apply h-full overflow-auto;
-  }
-
   body {
     @apply bg-background text-foreground font-sans;
     -webkit-tap-highlight-color: transparent;

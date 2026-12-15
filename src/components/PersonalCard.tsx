@@ -20,11 +20,14 @@ const SkillsCard: React.FC = () => {
   // Top of the first folded skill, relative to the list: the folded list's height.
   const [cutoff, setCutoff] = useState(0);
 
-  // Wrapping depends on the width, so measure again whenever the list resizes.
+  // Wrapping depends on the width and the font, so measure again on resize and once Figtree has loaded
+  // (a folded list keeps its height when the font swaps, so the observer alone would miss it).
   useLayoutEffect(() => {
     const list = listRef.current;
     if (!list) return;
+    let mounted = true;
     const measure = () => {
+      if (!mounted) return;
       const items = [...list.children] as HTMLElement[];
       const index = firstHiddenIndex(
         items.map((item) => item.offsetTop),
@@ -36,7 +39,11 @@ const SkillsCard: React.FC = () => {
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(list);
-    return () => observer.disconnect();
+    void document.fonts.ready.then(measure);
+    return () => {
+      mounted = false;
+      observer.disconnect();
+    };
   }, []);
 
   const folded = !expanded && hidden > 0;
