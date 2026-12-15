@@ -238,6 +238,9 @@ export function validateProfile(input: unknown): ProfileValidation {
 
       const role = optionalLocalized(r.role, `${at}.role`, PROFILE_LIMITS.short);
       const period = optionalLocalized(r.period, `${at}.period`, PROFILE_LIMITS.short);
+      const projectStatus = (['ongoing', 'done'] as const).find((s) => s === r.projectStatus);
+      if (r.projectStatus !== undefined && r.projectStatus !== '' && !projectStatus)
+        fail(`${at}.projectStatus`, 'invalidType');
       const problem = optionalLocalized(r.problem, `${at}.problem`, PROFILE_LIMITS.longText);
       const result = optionalLocalized(r.result, `${at}.result`, PROFILE_LIMITS.longText);
       const lessons = optionalLocalized(r.lessons, `${at}.lessons`, PROFILE_LIMITS.longText);
@@ -251,6 +254,7 @@ export function validateProfile(input: unknown): ProfileValidation {
         stack,
         ...(role ? { role } : {}),
         ...(period ? { period } : {}),
+        ...(projectStatus ? { projectStatus } : {}),
         ...(demo ? { demo } : {}),
         ...(images.length ? { images } : {}),
         ...(problem ? { problem } : {}),

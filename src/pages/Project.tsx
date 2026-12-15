@@ -105,6 +105,12 @@ const ProjectPage: React.FC = () => {
               <dd>{text(project.period)}</dd>
             </>
           )}
+          {project.projectStatus && (
+            <>
+              <dt className="text-muted-foreground">{t('projects.projectStatus.label')}</dt>
+              <dd>{t(`projects.projectStatus.${project.projectStatus}`)}</dd>
+            </>
+          )}
           <dt className="text-muted-foreground">{t('projects.facts.stack')}</dt>
           <dd className="flex flex-wrap gap-1.5">
             {project.stack.map((tech) => (

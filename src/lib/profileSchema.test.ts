@@ -104,4 +104,21 @@ describe('validateProfile', () => {
     expect(issuesOf('nope')).toEqual([{ path: '', code: 'invalidType' }]);
     expect(issuesOf({})).toContainEqual({ path: 'name', code: 'required' });
   });
+
+  it('keeps a valid project status, drops an empty one and rejects anything else', () => {
+    const withStatus = (projectStatus: unknown) => {
+      const p = clone();
+      p.projects = [{ ...p.projects[0], projectStatus } as unknown as (typeof p.projects)[0]];
+      return p;
+    };
+    const kept = validateProfile(withStatus('ongoing'));
+    expect(kept.ok && kept.profile.projects?.[0].projectStatus).toBe('ongoing');
+    for (const missing of [undefined, '']) {
+      const result = validateProfile(withStatus(missing));
+      expect(result.ok && 'projectStatus' in (result.profile.projects?.[0] ?? {})).toBe(false);
+    }
+    expect(issuesOf(withStatus('foo'))).toEqual([
+      { path: 'projects.0.projectStatus', code: 'invalidType' },
+    ]);
+  });
 });

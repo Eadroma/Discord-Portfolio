@@ -285,6 +285,13 @@
       "title": "Un projet du même genre ?",
       "text": "Écris-moi : le message arrive directement sur Discord.",
       "button": "Envoyer un message"
+    },
+    "newTab": "(nouvel onglet)",
+    "projectStatus": {
+      "label": "Statut",
+      "none": "Non affiché",
+      "ongoing": "En cours",
+      "done": "Terminé"
     }
   }
 }

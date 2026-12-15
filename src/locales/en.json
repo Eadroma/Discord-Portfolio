@@ -285,6 +285,13 @@
       "title": "A similar project in mind?",
       "text": "Write to me: the message lands straight in Discord.",
       "button": "Send a message"
+    },
+    "newTab": "(opens in a new tab)",
+    "projectStatus": {
+      "label": "Status",
+      "none": "Not shown",
+      "ongoing": "Ongoing",
+      "done": "Finished"
     }
   }
 }

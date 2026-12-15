@@ -177,6 +177,29 @@ const ProjectsEditor: React.FC<ProjectsEditorProps> = ({
                     />
                   </div>
 
+                  <div className="flex max-w-xs flex-col gap-1.5">
+                    <label htmlFor={`${at}-projectStatus`} className="text-sm font-semibold">
+                      {t('projects.projectStatus.label')}
+                    </label>
+                    <select
+                      id={`${at}-projectStatus`}
+                      value={project.projectStatus ?? ''}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        edit((p) => {
+                          if (value === 'ongoing' || value === 'done') p.projectStatus = value;
+                          else delete p.projectStatus;
+                        });
+                      }}
+                      aria-invalid={errorAt(`${at}.projectStatus`) ? true : undefined}
+                      className="h-11 rounded-md border border-input bg-secondary px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive"
+                    >
+                      <option value="">{t('projects.projectStatus.none')}</option>
+                      <option value="ongoing">{t('projects.projectStatus.ongoing')}</option>
+                      <option value="done">{t('projects.projectStatus.done')}</option>
+                    </select>
+                  </div>
+
                   <LocalizedField
                     id={`${at}-problem`}
                     label={t('projects.sections.problem')}
