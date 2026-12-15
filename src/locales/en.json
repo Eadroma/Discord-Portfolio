@@ -17,7 +17,9 @@
     },
     "navigation": {
       "home": "Home",
-      "contact": "Contact"
+      "contact": "Contact",
+      "projects": "Projects",
+      "experience": "Experience"
     }
   },
   "github": {
