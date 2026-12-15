@@ -158,7 +158,7 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ draft, patch, errorAt, ha
             <li
               // Rows have no id; an index key is fine for a short list edited in place.
               key={i}
-              className="grid grid-cols-1 items-end gap-3 rounded-lg bg-secondary/50 p-3 sm:grid-cols-[1fr_2fr_auto]"
+              className="grid grid-cols-1 items-end gap-3 rounded-lg bg-secondary/50 p-3 sm:grid-cols-[1fr_auto]"
             >
               <Field
                 id={`skill-${i}-name`}
@@ -166,16 +166,6 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ draft, patch, errorAt, ha
                 value={skill.name}
                 onChange={(v) => patch((d) => (d.skills[i] = { ...d.skills[i], name: v }))}
                 error={errorAt(`skills.${i}.name`)}
-              />
-              <Field
-                id={`skill-${i}-icon`}
-                type="url"
-                label={t('admin.fields.skillIcon')}
-                value={skill.icon ?? ''}
-                onChange={(v) =>
-                  patch((d) => (d.skills[i] = { name: d.skills[i]?.name ?? '', icon: v }))
-                }
-                error={errorAt(`skills.${i}.icon`)}
               />
               <div className="flex gap-1">
                 <Button
