@@ -3,9 +3,13 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Pin } from 'lucide-react';
 import { localize, profile } from '@/content/profile';
+import { hasCaseStudy } from '@/lib/projects';
 
 // The first three projects of profile.json, in that order.
 const pinned = (profile.projects ?? []).slice(0, 3);
+
+const card =
+  'group flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-sm outline-none transition-[border-color,transform] duration-200 ease-out hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring motion-safe:hover:-translate-y-0.5';
 
 const PinnedProjects: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -22,18 +26,17 @@ const PinnedProjects: React.FC = () => {
         {t('projects.pinned')}
       </h2>
       <ul className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        {pinned.map((project) => (
-          <li key={project.slug}>
-            <Link
-              to={`/projets/${project.slug}`}
-              className="group flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-sm outline-none transition-[border-color,transform] duration-200 ease-out hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring motion-safe:hover:-translate-y-0.5"
-            >
+        {pinned.map((project) => {
+          // Without a written case study, the page would be empty: send the visitor to the code.
+          const study = hasCaseStudy(project);
+          const content = (
+            <>
               {project.images?.[0] && (
                 <img
                   src={project.images[0].src}
                   alt=""
                   loading="lazy"
-                  className="aspect-video w-full border-b object-cover"
+                  className="aspect-video w-full border-b bg-secondary object-cover"
                 />
               )}
               <div className="flex flex-1 flex-col gap-2 p-4">
@@ -52,16 +55,36 @@ const PinnedProjects: React.FC = () => {
                   ))}
                 </ul>
                 <span className="mt-auto flex items-center gap-1 pt-2 text-sm font-semibold text-link">
-                  {t('projects.read')}
+                  {t(study ? 'projects.read' : 'projects.viewCode')}
                   <ArrowRight
                     className="size-4 transition-transform group-hover:translate-x-0.5"
                     aria-hidden="true"
                   />
+                  {!study && <span className="sr-only">{t('projects.newTab')}</span>}
                 </span>
               </div>
-            </Link>
-          </li>
-        ))}
+            </>
+          );
+
+          return (
+            <li key={project.slug}>
+              {study ? (
+                <Link to={`/projets/${project.slug}`} className={card}>
+                  {content}
+                </Link>
+              ) : (
+                <a
+                  href={`https://github.com/${profile.socials.github}/${project.repo}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={card}
+                >
+                  {content}
+                </a>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

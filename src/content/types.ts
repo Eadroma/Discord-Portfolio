@@ -57,6 +57,11 @@ export interface Project {
   stack: string[];
   role?: Localized;
   period?: Localized;
+  /**
+   * "ongoing" or "done", enforced by profileSchema. Named so it is not mistaken for the
+   * availability `status`; typed string because JSON imports widen literals.
+   */
+  projectStatus?: string;
   /** https link to try it */
   demo?: string;
   images?: ProjectImage[];
