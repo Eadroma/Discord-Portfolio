@@ -21,8 +21,8 @@ const scriptSrc =
 
 // Bodies of every <script> without a src attribute, whatever its other attributes.
 const inlineScripts = [...read('index.html').matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
-  .filter(([, attributes]) => !/\bsrc\s*=/i.test(attributes ?? ''))
-  .map(([, , body]) => body ?? '');
+  .filter(([, attributes]) => !/\bsrc\s*=/i.test(attributes))
+  .map(([, , body]) => body);
 
 describe('Content-Security-Policy', () => {
   it('finds the inline scripts of index.html', () => {
