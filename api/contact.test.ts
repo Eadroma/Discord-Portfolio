@@ -81,10 +81,22 @@ describe('POST /api/contact', () => {
     for (let i = 0; i < CONTACT_RATE.limit; i++) expect((await post(valid)).status).toBe(204);
     const res = await post(valid);
     expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({ error: 'tooManyRequests' });
     expect(res.headers.get('retry-after')).toBe('600');
     expect(webhookCalls()).toHaveLength(CONTACT_RATE.limit);
     // Another visitor is not affected.
     expect((await post(valid, { 'x-real-ip': '198.51.100.1' })).status).toBe(204);
+  });
+
+  it('does not count refused or honeypot requests against the limit', async () => {
+    for (let i = 0; i <= CONTACT_RATE.limit; i++) {
+      expect((await post({ ...valid, email: 'not-an-email' })).status).toBe(400);
+    }
+    expect((await post(null)).status).toBe(400);
+    expect((await post({ ...valid, website: 'http://spam.example' })).status).toBe(204);
+    expect(webhookCalls()).toHaveLength(0);
+    expect((await post(valid)).status).toBe(204);
+    expect(webhookCalls()).toHaveLength(1);
   });
 
   it('uses the shared Upstash count when it is configured', async () => {

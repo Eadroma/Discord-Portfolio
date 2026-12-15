@@ -43,15 +43,6 @@ export async function POST(request: Request): Promise<Response> {
   const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
   if (!webhookUrl) return Response.json({ error: 'notConfigured' }, { status: 500 });
 
-  if (
-    !(await allow(`contact:${clientIp(request)}`, CONTACT_RATE.limit, CONTACT_RATE.windowSeconds))
-  ) {
-    return Response.json(
-      { error: 'tooManyRequests' },
-      { status: 429, headers: { 'Retry-After': String(CONTACT_RATE.windowSeconds) } },
-    );
-  }
-
   let body: Record<string, unknown>;
   try {
     const parsed: unknown = await request.json();
@@ -72,6 +63,17 @@ export async function POST(request: Request): Promise<Response> {
   };
   const error = validateContact(input);
   if (error) return Response.json({ error }, { status: 400 });
+
+  // Counted only here: a refused request posts nothing to Discord, so it costs no send (#33).
+  // Before the identity lookup too, so a flood of valid requests can't hammer Discord's /users/@me.
+  if (
+    !(await allow(`contact:${clientIp(request)}`, CONTACT_RATE.limit, CONTACT_RATE.windowSeconds))
+  ) {
+    return Response.json(
+      { error: 'tooManyRequests' },
+      { status: 429, headers: { 'Retry-After': String(CONTACT_RATE.windowSeconds) } },
+    );
+  }
 
   const identity = await verifiedIdentity(request);
   // A verified sender's name comes from Discord, not from the form.
