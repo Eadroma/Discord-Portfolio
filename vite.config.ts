@@ -11,6 +11,21 @@ const readBody = async (req: IncomingMessage) => {
   return Buffer.concat(chunks);
 };
 
+// Vite re-imports this file on every restart, so the start-up environment is kept on globalThis.
+const devGlobals = globalThis as { shellEnv?: NodeJS.ProcessEnv };
+
+/**
+ * Copies .env into process.env for the api functions. loadEnv lets process.env win over the file,
+ * so the keys an earlier call copied in are dropped first: without that, editing .env (which
+ * restarts Vite) kept the old values. Variables set in the shell still win, as in Vite.
+ */
+export function loadServerEnv(mode: string, envDir: string) {
+  const shell = (devGlobals.shellEnv ??= { ...process.env });
+  for (const key of Object.keys(process.env))
+    if (!(key in shell)) Reflect.deleteProperty(process.env, key);
+  Object.assign(process.env, loadEnv(mode, envDir, ''));
+}
+
 /**
  * Serves api/<path>.ts in `npm run dev` the way Vercel does in production: the file's export
  * named after the HTTP method gets a Web Request and returns a Response. Dev only.
@@ -22,7 +37,7 @@ function apiRoutes(): Plugin {
     configureServer(server) {
       if (process.env.VITEST) return;
       // Server-only variables (no VITE_ prefix) are not exposed by Vite; the functions read process.env.
-      Object.assign(process.env, loadEnv(server.config.mode, process.cwd(), ''));
+      loadServerEnv(server.config.mode, process.cwd());
 
       server.middlewares.use((req, res, next) => {
         const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);

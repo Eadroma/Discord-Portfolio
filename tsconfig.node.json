@@ -20,6 +20,6 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["vite.config.ts", "api"],
+  "include": ["vite.config.ts", "vite.config.test.ts", "api"],
   "exclude": ["firebase"]
 }
