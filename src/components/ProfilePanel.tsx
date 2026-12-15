@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ExternalLink, FolderGit2, Link2, Mail, MapPin, Phone } from 'lucide-react';
 import { localize, profile } from '@/content/profile';
 import { formatMonthYear } from '@/lib/dates';
+import { languageColor } from '@/lib/languageColors';
 
 const ROLES_SHOWN = 12;
 
@@ -94,7 +95,11 @@ const ProfilePanel: React.FC = () => {
                 key={skill.name}
                 className="flex items-center gap-1.5 rounded border border-border px-1.5 py-0.5 text-xs font-medium"
               >
-                <span className="size-2.5 shrink-0 rounded-full bg-profile-primary" />
+                <span
+                  className="size-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: languageColor(skill.name) }}
+                  aria-hidden="true"
+                />
                 {skill.name}
               </li>
             ))}

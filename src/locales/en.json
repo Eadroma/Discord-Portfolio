@@ -1,11 +1,12 @@
 {
   "bio": {
     "skills": "Skills",
+    "showLess": "Show less",
     "linkedin": "LinkedIn"
   },
   "header": {
     "CTA": {
-      "login": "Login",
+      "login": "Sign in with Discord",
       "logout": "Logout",
       "switchLanguage": "Switch to French",
       "theme": {
@@ -30,7 +31,9 @@
     "profile": "GitHub profile",
     "rateLimit": "GitHub is limiting requests from your network. Please try again in a few minutes.",
     "loadError": "Could not load the GitHub repositories.",
-    "loading": "Loading repositories"
+    "loading": "Loading repositories",
+    "showMore_one": "Show {{count}} more repository",
+    "showMore_other": "Show {{count}} more repositories"
   },
   "discord": {
     "success": "You are successfully logged in to Discord!",
