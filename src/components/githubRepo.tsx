@@ -169,7 +169,7 @@ const GitHubRepos: React.FC = () => {
                 >
                   {repo.name}
                 </span>
-                <span className="shrink-0 text-xs text-muted-foreground">
+                <span className="shrink-0 text-sm text-muted-foreground">
                   {formatDate(repo.updated_at)}
                 </span>
               </span>
@@ -180,7 +180,7 @@ const GitHubRepos: React.FC = () => {
                 >
                   {repo.description ?? t('github.noDescription')}
                 </span>
-                <span className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground">
+                <span className="flex shrink-0 items-center gap-3 text-sm text-muted-foreground">
                   {repo.language && (
                     <span className="flex items-center gap-1.5">
                       <span

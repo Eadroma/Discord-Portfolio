@@ -105,7 +105,7 @@ const DiscordLogin: React.FC<DiscordLoginProps> = ({ clientId, redirectUri }) =>
             {user.globalName ?? user.username}
           </span>
           {user.globalName && (
-            <span className="text-xs leading-tight text-muted-foreground">@{user.username}</span>
+            <span className="text-sm leading-tight text-muted-foreground">@{user.username}</span>
           )}
         </span>
       </button>

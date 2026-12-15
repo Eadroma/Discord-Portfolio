@@ -128,7 +128,7 @@ const ProfilePanel: React.FC = () => {
                     <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate text-sm font-semibold">{label}</span>
-                      <span className="text-xs text-muted-foreground">{service}</span>
+                      <span className="text-sm text-muted-foreground">{service}</span>
                     </span>
                     {external && (
                       <ExternalLink
