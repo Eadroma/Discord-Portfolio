@@ -18,7 +18,7 @@ interface SentMessage {
 
 // Discord's composer fields: no border, a slightly lighter surface than the chat.
 const input =
-  'h-10 w-full min-w-0 rounded-md bg-accent px-3 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/60';
+  'h-10 max-sm:min-h-11 w-full min-w-0 rounded-md bg-accent px-3 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/60';
 
 const QUICK_STARTS = [
   { key: 'job', icon: Briefcase },

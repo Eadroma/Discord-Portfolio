@@ -107,7 +107,7 @@ const ContactCard: React.FC = () => {
       </h2>
       <Link
         to="/contact"
-        className="block rounded-md bg-primary px-4 py-2.5 text-center text-body font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
+        className="flex items-center justify-center max-sm:min-h-11 rounded-md bg-primary px-4 py-2.5 text-center text-body font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
       >
         {t('contact.title')}
       </Link>
