@@ -28,24 +28,22 @@ const ConnectedAccounts: React.FC = () => {
       icon: Mail,
       value: profile.email,
       label: t('accounts.email'),
-      action: t('accounts.copyEmail'),
+      action: t('accounts.copyEmail', { value: profile.email }),
       done: t('accounts.emailCopied'),
     },
     {
       icon: Phone,
       value: profile.phone,
       label: t('accounts.phone'),
-      action: t('accounts.copyPhone'),
+      action: t('accounts.copyPhone', { value: profile.phone }),
       done: t('accounts.phoneCopied'),
     },
   ];
 
   const copy = async (value: string, done: string) => {
     // Same id: a second click replaces the toast and restarts its timer instead of stacking.
-    if (await copyText(value)) toast.success(done, { id: 'copy' });
-    // The value stays shown long enough to select it by hand.
-    else
-      toast.error(t('accounts.copyFailed'), { id: 'copy', description: value, duration: 10_000 });
+    if (await copyText(value)) toast.success(done, { id: 'copy', duration: 2000 });
+    else toast.error(t('accounts.copyFailed'), { id: 'copy', description: value, duration: 2000 });
   };
 
   return (
@@ -73,11 +71,17 @@ const ConnectedAccounts: React.FC = () => {
         ))}
         {copies.map(({ icon: Icon, value, label, action, done }) => (
           <li key={label}>
-            <button type="button" onClick={() => void copy(value, done)} className={row}>
+            <button
+              type="button"
+              aria-label={action}
+              onClick={() => void copy(value, done)}
+              className={row}
+            >
               <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-sm font-semibold">{label}</span>
-                <span className="text-sm text-muted-foreground">{action}</span>
+                {/* break-all: a long address wraps at 360 px instead of overflowing. */}
+                <span className="text-sm break-all text-muted-foreground">{value}</span>
               </span>
               <Copy className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             </button>

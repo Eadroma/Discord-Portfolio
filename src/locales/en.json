@@ -300,11 +300,11 @@
     "title": "Connected accounts",
     "email": "Email",
     "phone": "Phone",
-    "copyEmail": "Copy the address",
-    "copyPhone": "Copy the number",
+    "copyEmail": "Copy email address, {{value}}",
+    "copyPhone": "Copy phone number, {{value}}",
     "emailCopied": "Address copied",
     "phoneCopied": "Number copied",
-    "copyFailed": "Copy failed. Select it by hand:",
+    "copyFailed": "Copy failed, copy it by hand:",
     "newTab": "(opens in a new tab)"
   }
 }
