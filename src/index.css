@@ -3,12 +3,11 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Discord's 2023 palette, exposed through the shadcn variable names so ui/ components pick it up.
-   Components use these utilities (bg-card, text-muted-foreground, bg-primary…), never hex: lint enforces it. */
-@theme inline {
+/* Motion tokens (refonte motion.md). `static` keeps them all in :root, unused or not, so JS can read var(--…).
+   Exits are shorter than entrances; hovers stay at or under --dur-fast. */
+@theme static {
   /* Stronger than the default ease-out: every `ease-out` utility uses it. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  /* Motion tokens (refonte motion.md). Exits are shorter than entrances; hovers stay at or under --dur-fast. */
   --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-press: 100ms;
@@ -19,6 +18,11 @@
   --dist-sm: 4px;
   --dist-md: 8px;
   --dist-lg: 12px;
+}
+
+/* Discord's 2023 palette, exposed through the shadcn variable names so ui/ components pick it up.
+   Components use these utilities (bg-card, text-muted-foreground, bg-primary…), never hex: lint enforces it. */
+@theme inline {
   --font-sans: 'Figtree Variable', 'Segoe UI', system-ui, sans-serif;
   /* Running text; text-xs stays for uppercase labels and badges. */
   --text-body: 0.9375rem;
