@@ -54,3 +54,31 @@ describe('status text colors', () => {
     }
   }
 });
+
+// Same math as the browser's color-mix(in srgb, a p%, b), rounded per channel.
+function mix(a: string, b: string, p: number): string {
+  return `#${[1, 3, 5]
+    .map((i) => {
+      const [x, y] = [a, b].map((hex) => parseInt(hex.slice(i, i + 2), 16));
+      return Math.round(x * p + y * (1 - p))
+        .toString(16)
+        .padStart(2, '0');
+    })
+    .join('')}`;
+}
+
+describe('toast text colors (Sonner richColors)', () => {
+  // Texts in light come from the Toaster style in App.tsx; backgrounds and dark texts are Sonner 2 defaults, as Chromium renders them.
+  const pairs = [
+    ['light error', mix(token(light, 'destructive'), token(light, 'foreground'), 0.8), '#fff0f0'],
+    ['light success', token(light, 'online-text'), '#ecfdf3'],
+    ['dark error', '#ff9ea1', '#2d0607'],
+    ['dark success', '#59f3a6', '#001f0f'],
+  ] as const;
+
+  for (const [name, text, background] of pairs) {
+    it(`${name} reaches 4.5:1`, () => {
+      expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+});
