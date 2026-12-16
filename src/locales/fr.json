@@ -295,5 +295,16 @@
       "ongoing": "En cours",
       "done": "Terminé"
     }
+  },
+  "accounts": {
+    "title": "Comptes connectés",
+    "email": "E-mail",
+    "phone": "Téléphone",
+    "copyEmail": "Copier l’adresse",
+    "copyPhone": "Copier le numéro",
+    "emailCopied": "Adresse copiée",
+    "phoneCopied": "Numéro copié",
+    "copyFailed": "Copie impossible. Sélectionne-la à la main :",
+    "newTab": "(s’ouvre dans un nouvel onglet)"
   }
 }
