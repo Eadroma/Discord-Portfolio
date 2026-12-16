@@ -3,7 +3,7 @@ import i18next from 'i18next';
 import en from '@/locales/en.json';
 import fr from '@/locales/fr.json';
 import { profile } from '@/content/profile';
-import { pageTitle } from './PageTransition';
+import { pageTitle } from './pageTitle';
 
 const i18n = i18next.createInstance();
 await i18n.init({

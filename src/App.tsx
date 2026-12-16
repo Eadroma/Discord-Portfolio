@@ -20,15 +20,15 @@ const ThemedToaster: React.FC = () => {
     <Toaster
       richColors
       position="bottom-center"
-      duration={2000}
       theme={theme}
       // Sonner ignores reduced motion: keep only its fade there.
       toastOptions={{ className: 'motion-reduce:transition-opacity!' }}
-      // Sonner's light error red gives 4.35:1 on its pink; darkened it reaches 5.8:1. Dark is 9.3:1 as is.
+      // Sonner's light texts miss 4.5:1 (error 4.35, success 4.26); darkened: 5.8 and 4.9. Dark passes as is.
       style={
         theme === 'light'
           ? ({
               '--error-text': 'color-mix(in srgb, var(--destructive) 80%, var(--foreground))',
+              '--success-text': 'color-mix(in srgb, var(--online) 75%, var(--foreground))',
             } as React.CSSProperties)
           : undefined
       }

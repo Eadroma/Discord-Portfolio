@@ -1,30 +1,13 @@
 import React, { startTransition, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { matchPath, useLocation, type Location } from 'react-router-dom';
+import { useLocation, type Location } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
-import { localize, profile } from '@/content/profile';
+import { CALLBACK, pageTitle } from '@/lib/pageTitle';
 
 // Values from motion.md ("Transitions entre pages").
 const EASE_IN = 'cubic-bezier(0.55, 0, 1, 0.45)';
 const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
 const FAST = 150;
 const BASE = 240;
-// Redirects at once: leaving it is the site's first real display, not a page change.
-const CALLBACK = '/auth/discord/callback';
-
-/** The tab title of a path, in the current language. */
-// eslint-disable-next-line react-refresh/only-export-components -- pure helper, exported for its test
-export const pageTitle = (pathname: string, t: TFunction, language: string | undefined) => {
-  const name = profile.name;
-  const page = (title: string) => t('pageTitle.page', { page: title, name });
-  if (pathname === '/' || pathname === CALLBACK)
-    return t('pageTitle.home', { name, job: localize(profile.jobTitle, language) });
-  if (pathname === '/contact') return page(t('header.navigation.contact'));
-  if (pathname === '/admin') return page(t('admin.title'));
-  const slug = matchPath('/projets/:slug', pathname)?.params.slug;
-  const project = slug ? profile.projects?.find((p) => p.slug === slug) : undefined;
-  return page(project ? project.title : t('pageTitle.notFound'));
-};
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -93,7 +76,7 @@ const PageTransition: React.FC<{ children: (location: Location) => React.ReactNo
     changed.current = false;
     exit.current?.cancel();
     exit.current = null;
-    // Home handles its own #hash scroll and focus.
+    // A page reached with a #hash keeps its scroll and focus: only Home has anchors, and it handles them.
     if (!shown.hash) {
       window.scrollTo({ top: 0, behavior: 'instant' });
       el.focus({ preventScroll: true });
