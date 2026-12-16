@@ -43,7 +43,9 @@ const ConnectedAccounts: React.FC = () => {
   const copy = async (value: string, done: string) => {
     // Same id: a second click replaces the toast and restarts its timer instead of stacking.
     if (await copyText(value)) toast.success(done, { id: 'copy', duration: 2000 });
-    else toast.error(t('accounts.copyFailed'), { id: 'copy', description: value, duration: 2000 });
+    // Long enough to select the value by hand.
+    else
+      toast.error(t('accounts.copyFailed'), { id: 'copy', description: value, duration: 10_000 });
   };
 
   return (
