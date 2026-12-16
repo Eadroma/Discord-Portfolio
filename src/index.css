@@ -3,11 +3,26 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Motion tokens (refonte motion.md). `static` keeps them all in :root, unused or not, so JS can read var(--…).
+   Exits are shorter than entrances; hovers stay at or under --dur-fast. */
+@theme static {
+  /* Stronger than the default ease-out: every `ease-out` utility uses it. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-press: 100ms;
+  --dur-fast: 150ms;
+  --dur-base: 240ms;
+  --dur-slow: 320ms;
+  --dist-xs: 2px;
+  --dist-sm: 4px;
+  --dist-md: 8px;
+  --dist-lg: 12px;
+}
+
 /* Discord's 2023 palette, exposed through the shadcn variable names so ui/ components pick it up.
    Components use these utilities (bg-card, text-muted-foreground, bg-primary…), never hex: lint enforces it. */
 @theme inline {
-  /* Stronger than the default ease-out: every `ease-out` utility uses it. */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --font-sans: 'Figtree Variable', 'Segoe UI', system-ui, sans-serif;
   /* Running text; text-xs stays for uppercase labels and badges. */
   --text-body: 0.9375rem;
@@ -37,6 +52,9 @@
   --color-ring: var(--ring);
   --color-link: var(--link);
   --color-online: var(--online);
+  --color-online-text: var(--online-text);
+  --color-idle: var(--idle);
+  --color-idle-text: var(--idle-text);
   --color-profile-primary: var(--profile-primary);
   --color-profile-accent: var(--profile-accent);
 }
@@ -65,6 +83,10 @@
   --ring: #5865f2;
   --link: #006ce7;
   --online: #23a55a;
+  --idle: #f0b232;
+  /* --online and --idle are for status dots; text needs these darker shades to reach 4.5:1 on --card. */
+  --online-text: #1a7f44;
+  --idle-text: #8a6200;
   /* Overridden at runtime from profile.json `theme`. */
   --profile-primary: #5865f2;
   --profile-accent: #eb459e;
@@ -88,6 +110,8 @@
   --border: #3f4147;
   --input: #3f4147;
   --link: #00a8fc;
+  --online-text: #34c46f;
+  --idle-text: #f0b232;
 }
 
 @layer base {
