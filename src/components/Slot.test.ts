@@ -30,6 +30,10 @@ describe('Slot.isFilled', () => {
     expect(isFilled('React')).toBe(true);
     expect(isFilled(0)).toBe(true);
   });
+
+  it('treats NaN as empty', () => {
+    expect(isFilled(NaN)).toBe(false);
+  });
 });
 
 describe('Slot', () => {
@@ -54,5 +58,28 @@ describe('Slot', () => {
     vi.stubEnv('DEV', false);
     expect(render({ label: 'todo' })).toBe('');
     expect(render({ label: 'todo', children: '  ' })).toBe('');
+  });
+
+  it('checks both languages of value, whatever children shows', () => {
+    vi.stubEnv('DEV', false);
+    const value = { en: 'Lead', fr: '' };
+    expect(render({ label: 'todo', value, children: value.en })).toBe('');
+    expect(render({ label: 'todo', value, children: value.fr })).toBe('');
+    expect(
+      render({ label: 'todo', value: { en: 'Lead', fr: 'Responsable' }, children: 'Lead' }),
+    ).toBe('Lead');
+  });
+
+  it('counts any element as filled, even around an empty value', () => {
+    vi.stubEnv('DEV', false);
+    const empty = createElement('strong', null, '');
+    expect(render({ label: 'todo', children: empty })).toBe('<strong></strong>');
+    expect(render({ label: 'todo', value: '', children: empty })).toBe('');
+  });
+
+  it('refuses a Localized as children at the type level', () => {
+    // @ts-expect-error a { en, fr } object is not a ReactNode
+    const props: Parameters<typeof Slot>[0] = { label: 'todo', children: { en: 'a', fr: 'b' } };
+    expect(props.label).toBe('todo');
   });
 });
