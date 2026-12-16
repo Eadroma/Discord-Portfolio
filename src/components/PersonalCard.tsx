@@ -107,7 +107,7 @@ const ContactCard: React.FC = () => {
       </h2>
       <Link
         to="/contact"
-        className="block rounded-md bg-primary px-4 py-2.5 text-center text-body font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
+        className="flex items-center justify-center max-sm:min-h-11 rounded-md bg-primary px-4 py-2.5 text-center text-body font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
       >
         {t('contact.title')}
       </Link>
@@ -145,7 +145,8 @@ const PersonalCard: React.FC = () => {
             )}
           </div>
 
-          <ul className="flex flex-col gap-2 text-body text-muted-foreground">
+          {/* On phones each link is a 44 px tall line, so the rows need no extra gap. */}
+          <ul className="flex flex-col gap-2 text-body text-muted-foreground max-sm:gap-0">
             <li className="flex items-center gap-2">
               <MapPin className="size-4 shrink-0" aria-hidden="true" />
               {localize(user.location, language)}
@@ -154,7 +155,7 @@ const PersonalCard: React.FC = () => {
               <Phone className="size-4 shrink-0" aria-hidden="true" />
               <a
                 href={`tel:${user.phone.replace(/\s/g, '')}`}
-                className="transition-colors hover:text-foreground"
+                className="transition-colors hover:text-foreground max-sm:leading-11"
               >
                 {user.phone}
               </a>
@@ -163,7 +164,7 @@ const PersonalCard: React.FC = () => {
               <Mail className="size-4 shrink-0" aria-hidden="true" />
               <a
                 href={`mailto:${user.email}`}
-                className="truncate transition-colors hover:text-foreground"
+                className="truncate transition-colors hover:text-foreground max-sm:leading-11"
               >
                 {user.email}
               </a>
@@ -174,7 +175,7 @@ const PersonalCard: React.FC = () => {
                 href={user.socials.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="transition-colors hover:text-foreground"
+                className="transition-colors hover:text-foreground max-sm:leading-11"
               >
                 {t('bio.linkedin')}
               </a>
