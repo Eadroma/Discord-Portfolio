@@ -6,6 +6,7 @@ import GithubRepo from './githubRepo';
 import PersonalCard from './PersonalCard';
 import ExperienceCard from './ExperienceCard';
 import PinnedProjects from './PinnedProjects';
+import Slot from './Slot';
 
 // --------------------- COMPONENTS ----------------------
 import { Button } from './ui/button';
@@ -21,6 +22,7 @@ export {
   PersonalCard,
   ExperienceCard,
   PinnedProjects,
+  Slot,
   // --------------------- COMPONENTS ----------------------
   Button,
   Badge,
