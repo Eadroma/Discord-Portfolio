@@ -16,15 +16,16 @@ interface SlotProps {
   /** Shown in development only, already translated with t(). */
   label: string;
   block?: boolean;
-  /** Raw field checked instead of children, e.g. the whole { en, fr } behind localize(). */
+  /** Raw field checked instead of children, e.g. the whole { en, fr } behind localize(). Once passed, it alone decides, even undefined or null (fields the schema dropped). */
   value?: unknown;
   /** ReactNode refuses a { en, fr } object (React would throw): render it with localize() and pass it as `value`. */
   children?: ReactNode;
 }
 
 /** Place for content still to write: renders its children, a dashed hint in development, nothing in production. */
-const Slot = ({ label, block = false, value, children }: SlotProps) => {
-  if (isFilled(value ?? children)) return <>{children}</>;
+const Slot = (props: SlotProps) => {
+  const { label, block = false, children } = props;
+  if (isFilled('value' in props ? props.value : children)) return <>{children}</>;
   if (!import.meta.env.DEV) return null;
   const Tag = block ? 'p' : 'span';
   return (

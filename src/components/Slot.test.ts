@@ -82,4 +82,12 @@ describe('Slot', () => {
     const props: Parameters<typeof Slot>[0] = { label: 'todo', children: { en: 'a', fr: 'b' } };
     expect(props.label).toBe('todo');
   });
+
+  it('lets a passed value decide alone, even undefined or null', () => {
+    vi.stubEnv('DEV', false);
+    const strong = createElement('strong');
+    expect(render({ label: 'x', value: undefined, children: strong })).toBe('');
+    expect(render({ label: 'x', value: null, children: strong })).toBe('');
+    expect(render({ label: 'x', children: strong })).toBe('<strong></strong>');
+  });
 });
