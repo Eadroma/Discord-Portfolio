@@ -295,5 +295,16 @@
       "ongoing": "Ongoing",
       "done": "Finished"
     }
+  },
+  "accounts": {
+    "title": "Connected accounts",
+    "email": "Email",
+    "phone": "Phone",
+    "copyEmail": "Copy email address, {{value}}",
+    "copyPhone": "Copy phone number, {{value}}",
+    "emailCopied": "Address copied",
+    "phoneCopied": "Number copied",
+    "copyFailed": "Copy failed, copy it by hand:",
+    "newTab": "(opens in a new tab)"
   }
 }
