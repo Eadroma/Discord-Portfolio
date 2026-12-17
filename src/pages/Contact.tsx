@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { AtSign, Briefcase, CheckCircle2, Hand, Rocket, SendHorizontal } from 'lucide-react';
-import ProfilePanel from '@/components/ProfilePanel';
-import { localize, profile } from '@/content/profile';
+import { CheckCircle2, SendHorizontal } from 'lucide-react';
+import { profile } from '@/content/profile';
 import { avatarUrl, DISCORD_TOKEN_KEY, readDiscordUser } from '@/lib/discord';
-import { validateContact } from '@/lib/contact';
+import type { ContactError } from '@/lib/contact';
 import type { DiscordUser } from '@/types/user';
+import { prepareContact } from './contactForm';
+import type { ContactField } from './contactForm';
 
 interface SentMessage {
   id: number;
@@ -16,19 +17,26 @@ interface SentMessage {
   at: Date;
 }
 
-// Discord's composer fields: no border, a slightly lighter surface than the chat.
-const input =
-  'h-10 max-sm:min-h-11 w-full min-w-0 rounded-md bg-accent px-3 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/60';
+const SUBJECTS = ['job', 'mission', 'hello'] as const;
+type Subject = (typeof SUBJECTS)[number];
 
-const QUICK_STARTS = [
-  { key: 'job', icon: Briefcase },
-  { key: 'mission', icon: Rocket },
-  { key: 'hello', icon: Hand },
-] as const;
+const label = 'text-sm font-semibold text-muted-foreground';
+const field =
+  'min-h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2.5 text-base transition-[border-color] duration-(--dur-fast) ease-linear placeholder:text-muted-foreground focus-visible:border-transparent focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-link aria-invalid:border-destructive dark:bg-popover';
 
 const OwnerAvatar: React.FC<{ className: string }> = ({ className }) => (
   // icon.png is transparent: the fill gives it the round shape Discord avatars have.
   <img src="/icon.png" alt="" className={`rounded-full bg-muted object-cover ${className}`} />
+);
+
+// Mounted with the error, so @starting-style plays the entrance: fade, plus 4px down without reduced motion.
+const FieldError: React.FC<{ id: string; text: string }> = ({ id, text }) => (
+  <p
+    id={id}
+    className="text-sm text-destructive transition-[opacity,translate] duration-(--dur-fast) ease-(--ease-out) starting:opacity-0 motion-safe:starting:-translate-y-(--dist-sm)"
+  >
+    {text}
+  </p>
 );
 
 const Contact: React.FC = () => {
@@ -37,22 +45,13 @@ const Contact: React.FC = () => {
   const [user, setUser] = useState<DiscordUser | null>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
   const [message, setMessage] = useState('');
+  const [subject, setSubject] = useState<Subject | null>(null);
+  const [error, setError] = useState<{ field: ContactField; code: ContactError } | null>(null);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState<SentMessage[]>([]);
   const endRef = useRef<HTMLDivElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
-
-  // Fills the message with a quick start and puts the cursor at its end, ready to finish the sentence.
-  const startWith = (text: string) => {
-    setMessage(text);
-    requestAnimationFrame(() => {
-      const field = messageRef.current;
-      field?.focus();
-      field?.setSelectionRange(text.length, text.length);
-    });
-  };
 
   useEffect(() => {
     const stored = readDiscordUser();
@@ -70,13 +69,31 @@ const Contact: React.FC = () => {
   const time = (date: Date) =>
     date.toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' });
 
+  // The error goes away as soon as its field changes.
+  const clear = (target: ContactField) => {
+    if (error?.field === target) setError(null);
+  };
+
+  // Props that tie a field to its error message.
+  const invalid = (target: ContactField) =>
+    error?.field === target
+      ? { 'aria-invalid': true, 'aria-describedby': `contact-${target}-error` }
+      : {};
+
   const send = async (form: HTMLFormElement) => {
-    const input = { name, email, phone, message };
-    const invalid = validateContact(input);
-    if (invalid) {
-      toast.error(t(`notification.contact.${invalid}`));
+    const subjectLine = subject
+      ? t('contact.conversation.subjectLine', {
+          subject: t(`contact.conversation.subject.${subject}.subject`),
+        })
+      : '';
+    // The phone field is gone; the server still takes the key, empty.
+    const checked = prepareContact({ name, email, phone: '', message }, subjectLine);
+    if ('error' in checked) {
+      setError({ field: checked.field, code: checked.error });
+      document.getElementById(`contact-${checked.field}`)?.focus();
       return;
     }
+    setError(null);
 
     setSending(true);
     try {
@@ -89,7 +106,7 @@ const Contact: React.FC = () => {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: token } : {}),
         },
-        body: JSON.stringify({ ...input, website }),
+        body: JSON.stringify({ ...checked.input, website }),
       });
       if (!response.ok) {
         toast.error(
@@ -103,7 +120,7 @@ const Contact: React.FC = () => {
       }
       setSent((list) => [
         ...list,
-        { id: Date.now(), name, text: message, replyTo: email || phone, at: new Date() },
+        { id: Date.now(), name, text: checked.input.message, replyTo: email, at: new Date() },
       ]);
       setMessage('');
     } catch (error) {
@@ -114,237 +131,232 @@ const Contact: React.FC = () => {
     }
   };
 
+  const errorText = (target: ContactField) =>
+    error?.field === target && (
+      <FieldError
+        id={`contact-${target}-error`}
+        text={t(`contact.conversation.errors.${error.code}`)}
+      />
+    );
+
   return (
-    <div className="mx-auto max-w-6xl px-3 py-4 sm:px-4 lg:py-6">
-      {/* The profile panel sets the card's height (at least 560px); the chat fills it and scrolls inside. */}
-      <div className="grid overflow-hidden rounded-xl border bg-secondary shadow-sm lg:min-h-[560px] lg:grid-cols-[minmax(0,1fr)_340px]">
-        {/* The conversation: absolute on desktop so its messages never grow the card. */}
-        <section aria-labelledby="dm-title" className="relative min-h-0">
-          <div className="flex min-h-0 flex-col lg:absolute lg:inset-0">
-            <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
-              <AtSign className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <h1 id="dm-title" className="truncate text-base font-bold">
-                {profile.name}
-              </h1>
-              {profile.status && (
-                <span className="size-2.5 shrink-0 rounded-full bg-online" aria-hidden="true" />
-              )}
-              <span className="hidden truncate text-sm text-muted-foreground sm:inline">
-                · {localize(profile.jobTitle, language)}
-              </span>
-            </header>
-
-            <div className="flex min-h-0 flex-1 flex-col justify-end overflow-y-auto px-4 pt-8">
-              <div className="flex flex-col gap-2 pb-4">
-                <OwnerAvatar className="size-20" />
-                <p className="text-3xl leading-tight font-extrabold">{profile.name}</p>
-                {handle && <p className="text-lg text-muted-foreground">{handle}</p>}
-                <p className="max-w-prose text-body text-muted-foreground">
-                  {t('contact.dm.start', { name: profile.name.split(' ')[0] })}
-                </p>
-              </div>
-
-              <div className="my-2 flex items-center gap-3" role="separator">
-                <span className="h-px flex-1 bg-border" />
-                <span className="text-sm font-semibold text-muted-foreground">
-                  {t('contact.dm.today')}
-                </span>
-                <span className="h-px flex-1 bg-border" />
-              </div>
-
-              <ol className="flex flex-col gap-4 py-3">
-                <li className="flex gap-4">
-                  <OwnerAvatar className="mt-0.5 size-10 shrink-0" />
-                  <div className="min-w-0">
-                    <p className="flex flex-wrap items-baseline gap-x-2">
-                      <span className="font-semibold">{profile.name}</span>
-                      <span className="text-sm text-muted-foreground">{t('contact.dm.auto')}</span>
-                    </p>
-                    <p className="text-base">{t('contact.dm.greeting')}</p>
-                    {/* Like a bot's buttons in Discord: each one starts the message for the visitor. */}
-                    {sent.length === 0 && (
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {QUICK_STARTS.map(({ key, icon: Icon }) => (
-                          <button
-                            key={key}
-                            type="button"
-                            onClick={() => startWith(t(`contact.dm.quick.${key}.text`))}
-                            className="flex min-h-11 items-center gap-2 rounded-md bg-accent px-3 text-sm font-semibold outline-none transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                          >
-                            <Icon className="size-4" aria-hidden="true" />
-                            {t(`contact.dm.quick.${key}.label`)}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </li>
-
-                {sent.map((m) => (
-                  <li key={m.id} className="flex gap-4">
-                    {user ? (
-                      <img
-                        src={avatarUrl(user, 80)}
-                        alt=""
-                        className="mt-0.5 size-10 shrink-0 rounded-full"
-                      />
-                    ) : (
-                      <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground uppercase">
-                        {m.name.trim().charAt(0)}
-                      </span>
-                    )}
-                    <div className="flex min-w-0 flex-col gap-2">
-                      <p className="flex flex-wrap items-baseline gap-x-2">
-                        <span className="font-semibold">{m.name}</span>
-                        <span className="text-sm text-muted-foreground">{time(m.at)}</span>
-                      </p>
-                      <p className="text-base break-words whitespace-pre-wrap">{m.text}</p>
-                      {/* Discord-style embed: the receipt sits under the message it confirms. */}
-                      <div
-                        role="status"
-                        className="max-w-md rounded border-l-4 border-online bg-card px-3 py-2"
-                      >
-                        <p className="flex items-center gap-1.5 text-sm font-semibold">
-                          <CheckCircle2 className="size-4 text-online" aria-hidden="true" />
-                          {t('contact.dm.sentTitle')}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          {t('contact.dm.sentReply', { contact: m.replyTo })}
-                        </p>
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-              <div ref={endRef} />
-            </div>
-
-            {/* The composer */}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void send(e.currentTarget);
-              }}
-              className="shrink-0 px-4 pb-4"
-            >
-              {/* Honeypot: hidden from people and screen readers, bots fill it in */}
-              <input
-                type="text"
-                name="website"
-                tabIndex={-1}
-                autoComplete="off"
+    <div className="mx-auto max-w-[760px] px-3 py-4 sm:px-4 lg:py-6">
+      <section
+        aria-labelledby="dm-title"
+        className="grid min-h-[min(760px,calc(100dvh-104px))] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-2xl border bg-card dark:border-transparent"
+      >
+        <header className="flex items-center gap-3 border-b px-4 py-3">
+          <span className="relative shrink-0">
+            <OwnerAvatar className="size-10" />
+            {profile.status && (
+              <span
+                className="absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full border-3 border-card bg-online"
                 aria-hidden="true"
-                className="hidden"
               />
+            )}
+          </span>
+          <div className="min-w-0">
+            <h1 id="dm-title" className="text-lg leading-tight font-bold">
+              {profile.name}
+            </h1>
+            <p className="text-sm text-muted-foreground">{t('contact.conversation.online')}</p>
+          </div>
+        </header>
 
-              <div className="flex flex-col gap-2 rounded-lg bg-card p-3">
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  {user ? (
-                    <p className="flex h-10 min-w-0 items-center gap-2 px-1 text-sm text-muted-foreground">
-                      <img src={avatarUrl(user, 48)} alt="" className="size-6 rounded-full" />
-                      <span className="truncate">
-                        {t('contact.sender.as')}{' '}
-                        <span className="font-semibold text-foreground">{name}</span>
-                      </span>
-                    </p>
-                  ) : (
-                    <div>
-                      <label htmlFor="contact-name" className="sr-only">
-                        {t('contact.form.name.label')}
-                      </label>
-                      <input
-                        id="contact-name"
-                        name="name"
-                        autoComplete="name"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder={t('contact.form.name.label')}
-                        className={input}
-                        required
-                      />
-                    </div>
-                  )}
-                  <div>
-                    <label htmlFor="contact-email" className="sr-only">
-                      {t('contact.form.email.label')}
-                    </label>
-                    <input
-                      id="contact-email"
-                      type="email"
-                      name="email"
-                      autoComplete="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder={t('contact.form.email.label')}
-                      className={input}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="contact-phone" className="sr-only">
-                      {t('contact.form.phone.label')}
-                    </label>
-                    <input
-                      id="contact-phone"
-                      type="tel"
-                      name="phone"
-                      autoComplete="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder={t('contact.form.phone.label')}
-                      className={input}
-                    />
-                  </div>
+        <div role="log" aria-live="polite" aria-relevant="additions" className="min-h-0 py-4">
+          <div className="mx-4 mb-3 flex items-center gap-3" role="separator">
+            <span className="h-px flex-1 bg-border" />
+            <span className="text-sm font-semibold text-muted-foreground">
+              {t('contact.dm.today')}
+            </span>
+            <span className="h-px flex-1 bg-border" />
+          </div>
+
+          <ol className="flex flex-col gap-3">
+            <li className="flex gap-3 px-4 py-1.5">
+              <OwnerAvatar className="size-10 shrink-0" />
+              <div className="min-w-0">
+                <p className="flex flex-wrap items-center gap-x-1.5">
+                  <span className="font-bold">{profile.name}</span>
+                  <span className="rounded bg-secondary px-1.5 text-xs font-bold text-muted-foreground">
+                    {t('contact.conversation.auto')}
+                  </span>
+                </p>
+                <p className="text-body">{t('contact.conversation.greeting')}</p>
+                <div
+                  role="group"
+                  aria-label={t('contact.conversation.subjects')}
+                  className="mt-2.5 flex flex-wrap gap-2"
+                >
+                  {SUBJECTS.map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={subject === key}
+                      onClick={() => {
+                        setSubject(subject === key ? null : key);
+                        messageRef.current?.focus();
+                      }}
+                      className="min-h-11 rounded-full border border-transparent bg-secondary px-3.5 font-semibold outline-none transition-[background-color,scale] duration-(--dur-fast) ease-(--ease-out) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring active:duration-(--dur-press) motion-safe:active:scale-96 aria-pressed:border-primary aria-pressed:bg-primary/18"
+                    >
+                      {t(`contact.conversation.subject.${key}.label`)}
+                    </button>
+                  ))}
                 </div>
+              </div>
+            </li>
 
-                <div className="flex items-end gap-2 rounded-md bg-accent pr-1.5 focus-within:ring-2 focus-within:ring-ring/60">
-                  <label htmlFor="contact-message" className="sr-only">
-                    {t('contact.form.message.label')}
-                  </label>
-                  <textarea
-                    ref={messageRef}
-                    id="contact-message"
-                    name="message"
-                    rows={2}
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    // Enter sends, Shift+Enter starts a new line, as in Discord.
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                        e.preventDefault();
-                        e.currentTarget.form?.requestSubmit();
-                      }
-                    }}
-                    placeholder={t('contact.dm.placeholder', { name: handle ?? profile.name })}
-                    className="max-h-48 min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 text-base outline-none placeholder:text-muted-foreground"
-                    required
-                  />
-                  <button
-                    type="submit"
-                    disabled={sending}
-                    aria-label={t('contact.form.submit')}
-                    className="mb-1 flex size-11 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground outline-none transition-[background-color,transform] duration-150 ease-out hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-accent active:scale-95 disabled:opacity-50"
+            {sent.map((m) => (
+              <li key={m.id} className="flex gap-3 px-4 py-1.5">
+                {user ? (
+                  <img src={avatarUrl(user, 80)} alt="" className="size-10 shrink-0 rounded-full" />
+                ) : (
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground uppercase">
+                    {m.name.trim().charAt(0)}
+                  </span>
+                )}
+                <div className="flex min-w-0 flex-col gap-2">
+                  <p className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="font-bold">{m.name}</span>
+                    <span className="text-sm text-muted-foreground">{time(m.at)}</span>
+                  </p>
+                  <p className="text-body break-words whitespace-pre-wrap">{m.text}</p>
+                  {/* Discord-style embed: the receipt sits under the message it confirms. */}
+                  <div
+                    role="status"
+                    className="max-w-md rounded border-l-4 border-online bg-secondary px-3 py-2"
                   >
-                    {sending ? (
-                      <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                    ) : (
-                      <SendHorizontal className="size-5" aria-hidden="true" />
-                    )}
-                  </button>
+                    <p className="flex items-center gap-1.5 text-sm font-semibold">
+                      <CheckCircle2 className="size-4 text-online" aria-hidden="true" />
+                      {t('contact.dm.sentTitle')}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {t('contact.dm.sentReply', { contact: m.replyTo })}
+                    </p>
+                  </div>
                 </div>
-                <p className="px-1 text-sm text-muted-foreground">
-                  {user || !import.meta.env.VITE_DISCORD_CLIENT_ID
-                    ? t('contact.dm.hint')
-                    : `${t('contact.dm.hint')} ${t('contact.sender.signIn')}`}
+              </li>
+            ))}
+          </ol>
+          <div ref={endRef} />
+        </div>
+
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send(e.currentTarget);
+          }}
+          className="grid gap-2.5 border-t px-4 pt-3 pb-4"
+        >
+          {/* Honeypot: hidden from people and screen readers, bots fill it in */}
+          <input
+            type="text"
+            name="website"
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            className="hidden"
+          />
+
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {user ? (
+              <div className="grid content-start gap-1">
+                <p className={label}>{t('contact.sender.as')}</p>
+                <p className="flex min-h-11 min-w-0 items-center gap-2">
+                  <img src={avatarUrl(user, 48)} alt="" className="size-6 rounded-full" />
+                  <span className="truncate font-semibold">{name}</span>
                 </p>
               </div>
-            </form>
+            ) : (
+              <div className="grid content-start gap-1">
+                <label htmlFor="contact-name" className={label}>
+                  {t('contact.conversation.name')}
+                </label>
+                <input
+                  id="contact-name"
+                  name="name"
+                  autoComplete="name"
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    clear('name');
+                  }}
+                  className={field}
+                  {...invalid('name')}
+                />
+                {errorText('name')}
+              </div>
+            )}
+            <div className="grid content-start gap-1">
+              <label htmlFor="contact-email" className={label}>
+                {t('contact.conversation.email')}
+              </label>
+              <input
+                id="contact-email"
+                type="email"
+                name="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  clear('email');
+                }}
+                className={field}
+                {...invalid('email')}
+              />
+              {errorText('email')}
+            </div>
           </div>
-        </section>
 
-        <div className="border-t lg:border-t-0 lg:border-l">
-          <ProfilePanel />
-        </div>
-      </div>
+          <div className="grid gap-1">
+            <label htmlFor="contact-message" className="sr-only">
+              {t('contact.form.message.label')}
+            </label>
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
+              <textarea
+                ref={messageRef}
+                id="contact-message"
+                name="message"
+                rows={1}
+                value={message}
+                onChange={(e) => {
+                  setMessage(e.target.value);
+                  clear('message');
+                }}
+                // Enter sends, Shift+Enter starts a new line, as in Discord.
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    e.currentTarget.form?.requestSubmit();
+                  }
+                }}
+                placeholder={t('contact.dm.placeholder', { name: handle ?? profile.name })}
+                className={`${field} field-sizing-content max-h-40 resize-none`}
+                {...invalid('message')}
+              />
+              <button
+                type="submit"
+                disabled={sending}
+                aria-label={t('contact.form.submit')}
+                className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground outline-none transition-[background-color,scale] duration-(--dur-fast) ease-(--ease-out) hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card active:duration-(--dur-press) motion-safe:active:scale-95 disabled:opacity-50"
+              >
+                {sending ? (
+                  <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
+                ) : (
+                  <SendHorizontal className="size-5" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+            {errorText('message')}
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {user || !import.meta.env.VITE_DISCORD_CLIENT_ID
+              ? t('contact.dm.hint')
+              : `${t('contact.dm.hint')} ${t('contact.sender.signIn')}`}
+          </p>
+        </form>
+      </section>
     </div>
   );
 };

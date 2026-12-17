@@ -104,6 +104,36 @@
           "text": "Hi Saif! "
         }
       }
+    },
+    "conversation": {
+      "online": "Online · your message lands on my Discord",
+      "auto": "auto",
+      "greeting": "Hi! Tell me who you are and what you are looking for. Pick a subject to go faster:",
+      "subjects": "Message subject",
+      "subjectLine": "Subject: {{subject}}",
+      "subject": {
+        "job": {
+          "label": "Offer a job",
+          "subject": "Job offer"
+        },
+        "mission": {
+          "label": "Propose a freelance project",
+          "subject": "Freelance project"
+        },
+        "hello": {
+          "label": "Just say hi",
+          "subject": "Hello"
+        }
+      },
+      "name": "Your name",
+      "email": "Your email",
+      "errors": {
+        "missingName": "Enter your name.",
+        "missingContact": "Enter your email so I can reply.",
+        "invalidEmail": "Enter a valid email.",
+        "missingMessage": "Write your message.",
+        "tooLong": "This field is too long."
+      }
     }
   },
   "notification": {
