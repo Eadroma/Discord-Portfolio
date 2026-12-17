@@ -56,15 +56,12 @@ const PageTransition: React.FC<{ children: (location: Location) => React.ReactNo
     el.getAnimations().forEach((a) => {
       a.cancel();
     });
-    const animation = el.animate(
-      reduced()
-        ? [{ opacity: 1 }, { opacity: 0 }]
-        : [
-            { opacity: 1, transform: 'none' },
-            { opacity: 0, transform: 'translateY(-4px)' },
-          ],
-      { duration: FAST, easing: EASE_IN, fill: 'forwards' },
-    );
+    // Opacity only: a transform on this wrapper would make it the box of the page's position: fixed bars.
+    const animation = el.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: FAST,
+      easing: EASE_IN,
+      fill: 'forwards',
+    });
     exit.current = animation;
     animation.onfinish = swap;
   }, [location, shown]);
@@ -81,15 +78,10 @@ const PageTransition: React.FC<{ children: (location: Location) => React.ReactNo
       window.scrollTo({ top: 0, behavior: 'instant' });
       el.focus({ preventScroll: true });
     }
-    el.animate(
-      reduced()
-        ? [{ opacity: 0 }, { opacity: 1 }]
-        : [
-            { opacity: 0, transform: 'translateY(8px)' },
-            { opacity: 1, transform: 'none' },
-          ],
-      { duration: reduced() ? FAST : BASE, easing: EASE_OUT },
-    );
+    el.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: reduced() ? FAST : BASE,
+      easing: EASE_OUT,
+    });
   }, [shown]);
 
   const title = pageTitle(shown.pathname, t, i18n.resolvedLanguage);

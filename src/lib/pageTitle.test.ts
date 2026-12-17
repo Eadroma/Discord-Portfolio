@@ -17,6 +17,7 @@ const project = profile.projects?.[0];
 describe('pageTitle', () => {
   it('names each route in the current language', () => {
     expect(title('/')).toBe(`${profile.name} · ${profile.jobTitle.fr}`);
+    expect(title('/auth/discord/callback')).toBe(title('/'));
     expect(title('/contact')).toBe(`Contact · ${profile.name}`);
     expect(title('/admin')).toBe(`Administration · ${profile.name}`);
     expect(title('/nulle-part')).toBe(`Page introuvable · ${profile.name}`);
