@@ -13,6 +13,10 @@ export interface Experience {
   /** null while the job is current */
   endDate: string | null;
   description?: Localized;
+  /** Up to 10 names of 30 characters at most, shown as language chips. */
+  stack?: string[];
+  /** Key result in one sentence, 160 characters at most. */
+  highlight?: Localized;
 }
 
 export interface Skill {

@@ -273,6 +273,30 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ draft, patch, errorAt, ha
                   errors={localizedErrors(`experiences.${i}.description`)}
                   multiline
                 />
+                <Field
+                  id={`exp-${i}-stack`}
+                  label={t('admin.fields.stack')}
+                  hint={t('admin.hints.stack')}
+                  // An item left empty while typing ("Rust, ") is dropped by validateProfile.
+                  value={(experience.stack ?? []).join(', ')}
+                  onChange={(v) =>
+                    editExperience((e) => (e.stack = v.split(',').map((s) => s.trimStart())))
+                  }
+                  error={
+                    errorAt(`experiences.${i}.stack`) ??
+                    experience.stack
+                      ?.map((_, j) => errorAt(`experiences.${i}.stack.${String(j)}`))
+                      .find(Boolean)
+                  }
+                />
+                <LocalizedField
+                  id={`exp-${i}-highlight`}
+                  label={t('admin.fields.highlight')}
+                  hint={t('admin.hints.highlight')}
+                  value={experience.highlight ?? { en: '', fr: '' }}
+                  onChange={(v) => editExperience((e) => (e.highlight = v))}
+                  errors={localizedErrors(`experiences.${i}.highlight`)}
+                />
               </li>
             );
           })}
