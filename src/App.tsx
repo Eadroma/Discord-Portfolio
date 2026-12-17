@@ -8,6 +8,7 @@ import ProjectPage from '@/pages/Project.tsx';
 import NotFound from '@/pages/NotFound.tsx';
 import { Toaster } from 'sonner';
 import { useTheme } from '@/components/theme-context';
+import PageTransition from '@/components/PageTransition';
 
 // Loaded on demand: visitors never download the admin code.
 const Admin = lazy(() => import('@/pages/Admin.tsx'));
@@ -15,7 +16,24 @@ const Admin = lazy(() => import('@/pages/Admin.tsx'));
 // Sonner keeps its own theme; this keeps its toasts in step with the site's.
 const ThemedToaster: React.FC = () => {
   const { theme } = useTheme();
-  return <Toaster richColors position="top-right" theme={theme} />;
+  return (
+    <Toaster
+      richColors
+      position="bottom-center"
+      theme={theme}
+      // Sonner ignores reduced motion: keep only its fade there.
+      toastOptions={{ className: 'motion-reduce:transition-opacity!' }}
+      // Sonner's light texts miss 4.5:1 (error 4.35, success 4.26); contrast.test.ts checks these. Dark passes as is.
+      style={
+        theme === 'light'
+          ? ({
+              '--error-text': 'color-mix(in srgb, var(--destructive) 80%, var(--foreground))',
+              '--success-text': 'var(--online-text)',
+            } as React.CSSProperties)
+          : undefined
+      }
+    />
+  );
 };
 
 const App: React.FC = () => {
@@ -26,21 +44,21 @@ const App: React.FC = () => {
         <div className="min-h-dvh bg-background text-foreground">
           <Navbar />
           <main className="pb-8">
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/auth/discord/callback" element={<DiscordAuthCallback />} />
-              <Route path="/contact" element={<Contact />} />
-              <Route path="/projets/:slug" element={<ProjectPage />} />
-              <Route
-                path="/admin"
-                element={
-                  <Suspense fallback={null}>
-                    <Admin />
-                  </Suspense>
-                }
-              />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
+            <PageTransition>
+              {(location) => (
+                // One boundary around every page: a lazy page waits behind the faded-out one.
+                <Suspense fallback={null}>
+                  <Routes location={location}>
+                    <Route path="/" element={<Home />} />
+                    <Route path="/auth/discord/callback" element={<DiscordAuthCallback />} />
+                    <Route path="/contact" element={<Contact />} />
+                    <Route path="/projets/:slug" element={<ProjectPage />} />
+                    <Route path="/admin" element={<Admin />} />
+                    <Route path="*" element={<NotFound />} />
+                  </Routes>
+                </Suspense>
+              )}
+            </PageTransition>
           </main>
         </div>
       </BrowserRouter>

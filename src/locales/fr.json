@@ -306,5 +306,10 @@
     "phoneCopied": "Numéro copié",
     "copyFailed": "Copie impossible, à copier à la main :",
     "newTab": "(s’ouvre dans un nouvel onglet)"
+  },
+  "pageTitle": {
+    "home": "{{name}} · {{job}}",
+    "page": "{{page}} · {{name}}",
+    "notFound": "Page introuvable"
   }
 }
