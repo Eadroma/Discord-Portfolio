@@ -368,5 +368,14 @@
     "yearsSlot": "années de métier",
     "stackSlot": "stack principale",
     "locationSlot": "ville"
+  },
+  "projectPage": {
+    "back": "Retour au profil",
+    "talk": "En parler avec moi",
+    "slot": {
+      "summary": "Titre-promesse à écrire (ce que le projet apporte, en une ligne)",
+      "cover": "Capture pleine largeur à venir",
+      "fact": "à renseigner"
+    }
   }
 }

@@ -368,5 +368,14 @@
     "yearsSlot": "years of experience",
     "stackSlot": "main stack",
     "locationSlot": "city"
+  },
+  "projectPage": {
+    "back": "Back to profile",
+    "talk": "Talk to me about it",
+    "slot": {
+      "summary": "One-line promise to write (what the project brings)",
+      "cover": "Full-width screenshot to come",
+      "fact": "to fill in"
+    }
   }
 }
