@@ -71,4 +71,11 @@ describe('ProjectPage', () => {
     expect(html).toContain('Rust');
     expect(html).toContain('href="/contact"');
   });
+
+  it('renders no empty cover wrapper in production', () => {
+    vi.stubEnv('DEV', false);
+    const html = render(bare);
+    expect(html).not.toContain(fr.projectPage.slot.cover);
+    expect(html).toMatch(/<div class="flex min-w-0 flex-col gap-7"><p/);
+  });
 });

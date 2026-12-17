@@ -87,7 +87,7 @@ const CaseStudy: React.FC<{ project: Project; index: number }> = ({ project, ind
           {t('projectPage.back')}
         </Link>
 
-        <article className="overflow-hidden rounded-2xl border bg-popover dark:border-transparent">
+        <article className="overflow-clip rounded-2xl border bg-popover dark:border-transparent">
           <header
             className="flex min-h-50 flex-col justify-end gap-2 px-4 py-5 text-white sm:min-h-65 sm:px-8 sm:py-7"
             style={{ background: heroBackground }}
@@ -120,9 +120,10 @@ const CaseStudy: React.FC<{ project: Project; index: number }> = ({ project, ind
 
           <div className="grid grid-cols-1 gap-8 p-4 sm:p-8 lg:grid-cols-[minmax(0,1fr)_300px]">
             <div className="flex min-w-0 flex-col gap-7">
-              <div ref={coverRef}>
-                <Slot label={t('projectPage.slot.cover')} value={cover} block>
-                  {cover && (
+              {/* The wrapper only exists with a cover: an empty one would still take a gap. */}
+              <Slot label={t('projectPage.slot.cover')} value={cover} block>
+                {cover && (
+                  <div ref={coverRef}>
                     <figure className="flex flex-col gap-2">
                       {/* The caption carries the description: an alt with the same words would be read twice. */}
                       <img
@@ -134,9 +135,9 @@ const CaseStudy: React.FC<{ project: Project; index: number }> = ({ project, ind
                         {text(cover.alt)}
                       </figcaption>
                     </figure>
-                  )}
-                </Slot>
-              </div>
+                  </div>
+                )}
+              </Slot>
 
               {!hasSections && (
                 <p className="max-w-prose text-body text-muted-foreground">{t('projects.soon')}</p>
@@ -154,7 +155,7 @@ const CaseStudy: React.FC<{ project: Project; index: number }> = ({ project, ind
                     {choices.map((choice, i) => (
                       <li
                         key={text(choice.title)}
-                        className="flex flex-col gap-2 rounded-xl bg-card p-4"
+                        className="flex flex-col gap-2 rounded-xl border bg-card p-4 dark:border-transparent"
                       >
                         <span className="text-sm font-semibold text-primary">
                           {t('projects.choice', { n: i + 1 })}
@@ -198,7 +199,7 @@ const CaseStudy: React.FC<{ project: Project; index: number }> = ({ project, ind
               )}
             </div>
 
-            <aside className="flex flex-col gap-3.5 self-start rounded-xl border bg-card p-5">
+            <aside className="flex flex-col gap-3.5 self-start rounded-xl border bg-card p-5 lg:sticky lg:top-20">
               <dl className="flex flex-col gap-3.5">
                 <Fact term={t('projects.facts.role')} value={project.role}>
                   {project.role && text(project.role)}
