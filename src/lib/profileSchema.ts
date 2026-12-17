@@ -46,6 +46,7 @@ export const PROFILE_LIMITS = {
   stack: 10,
   stackItem: 30,
   highlight: 160,
+  yearsOfExperience: 80,
 } as const;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -130,6 +131,17 @@ export function validateProfile(input: unknown): ProfileValidation {
   const description = localized(p.description, 'description', PROFILE_LIMITS.text);
   const location = localized(p.location, 'location', PROFILE_LIMITS.short);
   const status = optionalLocalized(p.status, 'status', PROFILE_LIMITS.status);
+  const years = p.yearsOfExperience;
+  if (
+    years !== undefined &&
+    !(
+      Number.isInteger(years) &&
+      Number(years) >= 1 &&
+      Number(years) <= PROFILE_LIMITS.yearsOfExperience
+    )
+  ) {
+    fail('yearsOfExperience', 'invalidType');
+  }
 
   const email = text(p.email, 'email', PROFILE_LIMITS.short);
   if (email && !EMAIL.test(email)) fail('email', 'invalidEmail');
@@ -290,6 +302,7 @@ export function validateProfile(input: unknown): ProfileValidation {
     description,
     location,
     ...(status ? { status } : {}),
+    ...(typeof years === 'number' ? { yearsOfExperience: years } : {}),
     email,
     phone,
     theme: { primary, accent },

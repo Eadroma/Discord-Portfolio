@@ -54,6 +54,21 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ draft, patch, errorAt, ha
           onChange={(v) => patch((d) => (d.status = v))}
           errors={localizedErrors('status')}
         />
+        <Field
+          id="yearsOfExperience"
+          label={t('admin.fields.yearsOfExperience')}
+          hint={t('admin.hints.yearsOfExperience')}
+          value={draft.yearsOfExperience === undefined ? '' : String(draft.yearsOfExperience)}
+          // Digits only, so the field never holds a value Number() cannot read.
+          onChange={(v) =>
+            patch((d) => {
+              const digits = v.replace(/\D/g, '');
+              if (digits) d.yearsOfExperience = Number(digits);
+              else delete d.yearsOfExperience;
+            })
+          }
+          error={errorAt('yearsOfExperience')}
+        />
         <LocalizedField
           id="location"
           label={t('admin.fields.location')}

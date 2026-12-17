@@ -203,7 +203,8 @@
       "images": "Captures",
       "imageSrc": "Fichier ou lien",
       "imageAlt": "Ce que montre la capture",
-      "highlight": "Résultat clé"
+      "highlight": "Résultat clé",
+      "yearsOfExperience": "Années de métier"
     },
     "hints": {
       "status": "Affiché sous ton nom. Laisse les deux langues vides pour le masquer.",
@@ -215,7 +216,8 @@
       "slug": "Adresse de la page : /projets/{{slug}}",
       "stack": "Séparées par des virgules.",
       "images": "Mets le fichier dans public/projects/ et écris /projects/<fichier>, ou colle un lien https. La première sert de couverture.",
-      "highlight": "Une phrase, 160 caractères au plus."
+      "highlight": "Une phrase, 160 caractères au plus.",
+      "yearsOfExperience": "Nombre entier, affiché dans l’en-tête du profil. Laisser vide pour le masquer."
     },
     "lang": {
       "en": "Anglais",

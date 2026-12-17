@@ -140,6 +140,21 @@ describe('validateProfile', () => {
     ]);
   });
 
+  it('accepts whole years of experience from 1 to 80, or none', () => {
+    const withYears = (yearsOfExperience: unknown) =>
+      validateProfile({ ...clone(), yearsOfExperience });
+    const kept = withYears(6);
+    expect(kept.ok && kept.profile.yearsOfExperience).toBe(6);
+    const absent = withYears(undefined);
+    expect(absent.ok && 'yearsOfExperience' in absent.profile).toBe(false);
+    for (const bad of [-1, 0, 2.5, 81, '6', null, Number.NaN]) {
+      const result = withYears(bad);
+      expect(result.ok ? [] : result.issues).toEqual([
+        { path: 'yearsOfExperience', code: 'invalidType' },
+      ]);
+    }
+  });
+
   it('rejects something that is not a profile at all', () => {
     expect(issuesOf('nope')).toEqual([{ path: '', code: 'invalidType' }]);
     expect(issuesOf({})).toContainEqual({ path: 'name', code: 'required' });

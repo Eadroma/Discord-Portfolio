@@ -51,23 +51,26 @@ const ExperienceItem: React.FC<{ experience: Experience }> = ({ experience }) =>
           {duration(experience)}
         </p>
       </header>
-      <Slot label={t('experience.slots.stack')} value={experience.stack}>
-        <ul className="flex flex-wrap gap-1.5" aria-label={t('experience.stack')}>
-          {experience.stack?.map((tech) => (
-            <li
-              key={tech}
-              className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2 py-0.5 text-sm"
-            >
-              <span
-                className="size-2 shrink-0 rounded-full"
-                style={{ backgroundColor: languageColor(tech) }}
-                aria-hidden="true"
-              />
-              {tech}
-            </li>
-          ))}
-        </ul>
-      </Slot>
+      {/* The wrapper keeps the inline hint from stretching across the card. */}
+      <div>
+        <Slot label={t('experience.slots.stack')} value={experience.stack}>
+          <ul className="flex flex-wrap gap-1.5" aria-label={t('experience.stack')}>
+            {experience.stack?.map((tech) => (
+              <li
+                key={tech}
+                className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2 py-0.5 text-sm"
+              >
+                <span
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: languageColor(tech) }}
+                  aria-hidden="true"
+                />
+                {tech}
+              </li>
+            ))}
+          </ul>
+        </Slot>
+      </div>
       {experience.description && (
         <p className="max-w-prose text-body text-muted-foreground">
           {localize(experience.description, language)}

@@ -203,7 +203,8 @@
       "images": "Screenshots",
       "imageSrc": "File or link",
       "imageAlt": "What the screenshot shows",
-      "highlight": "Key result"
+      "highlight": "Key result",
+      "yearsOfExperience": "Years in the trade"
     },
     "hints": {
       "status": "Shown under your name. Leave both languages empty to hide it.",
@@ -215,7 +216,8 @@
       "slug": "Page address: /projets/{{slug}}",
       "stack": "Separated by commas.",
       "images": "Put the file in public/projects/ and write /projects/<file>, or paste an https link. The first one is the cover.",
-      "highlight": "One sentence, 160 characters at most."
+      "highlight": "One sentence, 160 characters at most.",
+      "yearsOfExperience": "Whole number, shown in the profile header. Leave empty to hide it."
     },
     "lang": {
       "en": "English",
