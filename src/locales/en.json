@@ -294,6 +294,11 @@
       "none": "Not shown",
       "ongoing": "Ongoing",
       "done": "Finished"
+    },
+    "card": {
+      "shot": "Project screenshot",
+      "summary": "Project summary",
+      "stack": "Project stack"
     }
   },
   "accounts": {
