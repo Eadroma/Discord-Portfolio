@@ -314,6 +314,7 @@
   },
   "profileHeader": {
     "online": "Online",
+    "idle": "Idle",
     "handleSlot": "Discord handle to fill in",
     "statusSlot": "Availability to fill in",
     "message": "Send a message",

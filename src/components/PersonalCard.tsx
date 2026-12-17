@@ -114,7 +114,17 @@ const linkButton =
 
 const badge = 'max-w-full gap-2 rounded-full px-3 py-1 text-sm whitespace-normal [&>svg]:size-4';
 
-const PersonalCard: React.FC = () => {
+const presenceStyle = {
+  online: { dot: 'bg-online', text: 'text-online-text' },
+  idle: { dot: 'bg-idle', text: 'text-idle-text' },
+} as const;
+
+interface PersonalCardProps {
+  /** Real Discord presence (Lanyard, #19). Without it, no dot and no "Online": never a fake presence. */
+  presence?: keyof typeof presenceStyle;
+}
+
+const PersonalCard: React.FC<PersonalCardProps> = ({ presence }) => {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage;
   const { discord } = user.socials;
@@ -137,7 +147,11 @@ const PersonalCard: React.FC = () => {
               height={80}
               className="size-20 rounded-full border-[5px] border-card bg-card object-cover"
             />
-            <span className="absolute right-0.5 bottom-0.5 size-5 rounded-full border-4 border-card bg-online" />
+            {presence && (
+              <span
+                className={`absolute right-0.5 bottom-0.5 size-5 rounded-full border-4 border-card ${presenceStyle[presence].dot}`}
+              />
+            )}
           </div>
 
           <div>
@@ -147,15 +161,20 @@ const PersonalCard: React.FC = () => {
               {!discord && ' '}
               {handle}
             </p>
-            <p className="mt-3 inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl bg-secondary px-3 py-2 text-sm">
-              <span className="size-2 shrink-0 rounded-full bg-online" aria-hidden="true" />
-              <b className="font-bold whitespace-nowrap text-online-text">
-                {t('profileHeader.online')}
-              </b>
-              <Slot label={t('profileHeader.statusSlot')} value={user.status}>
-                {user.status && localize(user.status, language)}
-              </Slot>
-            </p>
+            {presence && (
+              <p className="mt-3 inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl bg-secondary px-3 py-2 text-sm">
+                <span
+                  className={`size-2 shrink-0 rounded-full ${presenceStyle[presence].dot}`}
+                  aria-hidden="true"
+                />
+                <b className={`font-bold whitespace-nowrap ${presenceStyle[presence].text}`}>
+                  {t(`profileHeader.${presence}`)}
+                </b>
+                <Slot label={t('profileHeader.statusSlot')} value={user.status}>
+                  {user.status && localize(user.status, language)}
+                </Slot>
+              </p>
+            )}
           </div>
 
           {/* Phones: the message button on its own row, then CV and GitHub (mockup at 360 px). */}
@@ -172,14 +191,10 @@ const PersonalCard: React.FC = () => {
               variant="secondary"
               aria-disabled="true"
               aria-describedby="cv-unavailable"
-              title={t('profileHeader.cvUnavailable')}
               className="cursor-not-allowed opacity-60 active:scale-100 hover:bg-secondary"
             >
               <Download aria-hidden="true" />
               {t('profileHeader.cv')}
-              <span id="cv-unavailable" className="sr-only">
-                {t('profileHeader.cvUnavailable')}
-              </span>
             </Button>
             <a
               href={`https://github.com/${user.socials.github}`}
@@ -190,6 +205,10 @@ const PersonalCard: React.FC = () => {
             >
               <FolderGit2 aria-hidden="true" />
             </a>
+            {/* Visible reason, outside the button so its name does not read it a second time. */}
+            <p id="cv-unavailable" className="col-span-2 text-sm text-muted-foreground">
+              {t('profileHeader.cvUnavailable')}
+            </p>
           </div>
 
           <div className="flex flex-wrap gap-2">

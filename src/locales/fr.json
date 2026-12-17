@@ -314,6 +314,7 @@
   },
   "profileHeader": {
     "online": "En ligne",
+    "idle": "Absent",
     "handleSlot": "Pseudo Discord à renseigner",
     "statusSlot": "Disponibilité à renseigner",
     "message": "Envoyer un message",
