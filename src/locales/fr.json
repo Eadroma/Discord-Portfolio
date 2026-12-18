@@ -303,6 +303,11 @@
       "none": "Non affiché",
       "ongoing": "En cours",
       "done": "Terminé"
+    },
+    "card": {
+      "shot": "Capture du projet",
+      "summary": "Résumé du projet",
+      "stack": "Pile du projet"
     }
   },
   "accounts": {
