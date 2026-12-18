@@ -1,12 +1,28 @@
+/** The subjects a visitor can pick, and how each one reads in the Discord message. */
+export const CONTACT_SUBJECTS = {
+  job: 'Job offer',
+  mission: 'Freelance project',
+  hello: 'Hello',
+} as const;
+
+export type ContactSubject = keyof typeof CONTACT_SUBJECTS;
+
+export function isContactSubject(value: unknown): value is ContactSubject {
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(CONTACT_SUBJECTS, value);
+}
+
 export interface ContactInput {
   name: string;
   email: string;
   phone: string;
   message: string;
+  /** Sent apart from the message, so it never counts in the message's length. */
+  subject?: ContactSubject;
 }
 
 // Discord rejects webhook content over 2000 chars; these keep the formatted message under it.
 export const CONTACT_LIMITS = { name: 100, email: 200, phone: 40, message: 1500 } as const;
+type LimitedField = keyof typeof CONTACT_LIMITS;
 
 export type ContactError =
   'missingName' | 'missingContact' | 'missingMessage' | 'invalidEmail' | 'tooLong';
@@ -17,7 +33,7 @@ export function validateContact(input: ContactInput): ContactError | null {
   if (!input.message.trim()) return 'missingMessage';
   if (input.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email.trim()))
     return 'invalidEmail';
-  for (const key of Object.keys(CONTACT_LIMITS) as (keyof ContactInput)[]) {
+  for (const key of Object.keys(CONTACT_LIMITS) as LimitedField[]) {
     if (input[key].length > CONTACT_LIMITS[key]) return 'tooLong';
   }
   return null;

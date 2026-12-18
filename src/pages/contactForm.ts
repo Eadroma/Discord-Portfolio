@@ -1,14 +1,15 @@
 import { CONTACT_LIMITS, validateContact } from '../lib/contact';
-import type { ContactError, ContactInput } from '../lib/contact';
+import type { ContactError, ContactInput, ContactSubject } from '../lib/contact';
 
 export type ContactField = 'name' | 'email' | 'message';
 
-export const SUBJECTS = ['job', 'mission', 'hello'] as const;
+/** The subject buttons, in display order. */
+export const SUBJECTS = ['job', 'mission', 'hello'] as const satisfies readonly ContactSubject[];
 
 /** What the visitor is writing: a sent message starts a new draft, with no subject. */
 export interface Draft {
   message: string;
-  subject: (typeof SUBJECTS)[number] | null;
+  subject: ContactSubject | null;
 }
 
 export const NEW_DRAFT: Draft = { message: '', subject: null };
@@ -31,19 +32,15 @@ export function errorField(error: ContactError, input: ContactInput): ContactFie
 }
 
 /**
- * Validates the form and puts the subject line at the top of the message, in the browser,
- * so the server and its format stay unchanged.
+ * Validates the form as the server will. The subject travels in its own field, so the
+ * message's length limit counts the message alone.
  */
 export function prepareContact(
   input: ContactInput,
-  subjectLine: string,
 ): { error: ContactError; field: ContactField } | { input: ContactInput } {
-  const message = subjectLine ? `${subjectLine}\n\n${input.message}` : input.message;
-  const withSubject = { ...input, message };
-  // The raw message first: a subject alone is not a message. Then the full one, for its length.
-  const error = validateContact(input) ?? validateContact(withSubject);
-  if (error) return { error, field: errorField(error, withSubject) };
-  return { input: withSubject };
+  const error = validateContact(input);
+  if (error) return { error, field: errorField(error, input) };
+  return { input };
 }
 
 /**
@@ -94,12 +91,14 @@ export async function postContact(body: unknown, token: string | null): Promise<
 }
 
 /**
- * The failed bubble holding exactly this message (subject line included), if any: sending the
- * same text again retries that bubble rather than showing the message twice.
+ * The failed bubble holding exactly this message and subject, if any: sending the same text
+ * again retries that bubble rather than showing the message twice.
  */
-export function failedTwin<T extends { status: string; body?: { message: string } }>(
-  thread: T[],
-  message: string,
-): T | undefined {
-  return thread.find((e) => e.status === 'failed' && e.body?.message === message);
+export function failedTwin<
+  T extends { status: string; body?: { message: string; subject?: ContactSubject } },
+>(thread: T[], sent: { message: string; subject?: ContactSubject }): T | undefined {
+  return thread.find(
+    (e) =>
+      e.status === 'failed' && e.body?.message === sent.message && e.body.subject === sent.subject,
+  );
 }

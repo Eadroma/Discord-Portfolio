@@ -26,32 +26,31 @@ describe('errorField', () => {
 });
 
 describe('prepareContact', () => {
-  it('puts the subject line at the top of the message', () => {
-    expect(prepareContact(valid, 'Subject: Hello')).toEqual({
-      input: { ...valid, message: 'Subject: Hello\n\nHello' },
+  it('keeps the subject in its own field and the message as typed', () => {
+    expect(prepareContact({ ...valid, subject: 'hello' })).toEqual({
+      input: { ...valid, subject: 'hello' },
     });
   });
 
-  it('leaves the message alone without a subject', () => {
-    expect(prepareContact(valid, '')).toEqual({ input: valid });
-  });
-
   it('does not count a subject alone as a message', () => {
-    expect(prepareContact({ ...valid, message: '  ' }, 'Subject: Hello')).toEqual({
+    expect(prepareContact({ ...valid, message: '  ', subject: 'hello' })).toEqual({
       error: 'missingMessage',
       field: 'message',
     });
   });
 
   it('requires an email now that there is no phone field', () => {
-    expect(prepareContact({ ...valid, email: '' }, '')).toEqual({
+    expect(prepareContact({ ...valid, email: '' })).toEqual({
       error: 'missingContact',
       field: 'email',
     });
   });
 
-  it('counts the subject line in the message length', () => {
-    expect(prepareContact({ ...valid, message: 'a'.repeat(1490) }, 'Subject: Hello')).toEqual({
+  it('counts the message alone against its limit, not the subject', () => {
+    expect(prepareContact({ ...valid, message: 'a'.repeat(1500), subject: 'mission' })).toEqual({
+      input: { ...valid, message: 'a'.repeat(1500), subject: 'mission' },
+    });
+    expect(prepareContact({ ...valid, message: 'a'.repeat(1501), subject: 'mission' })).toEqual({
       error: 'tooLong',
       field: 'message',
     });
@@ -138,24 +137,22 @@ describe('postContact', () => {
 });
 
 describe('failedTwin', () => {
-  const bubble = (id: number, status: string, message: string) => ({
+  const bubble = (id: number, status: string, message: string, subject?: 'hello' | 'job') => ({
     id,
     status,
-    body: { message },
+    body: { message, subject },
   });
 
   it('finds the failed bubble with the same subject and message', () => {
-    const thread = [
-      bubble(1, 'sent', 'Subject: Hello\n\nHi'),
-      bubble(2, 'failed', 'Subject: Hello\n\nHi'),
-    ];
-    expect(failedTwin(thread, 'Subject: Hello\n\nHi')?.id).toBe(2);
+    const thread = [bubble(1, 'sent', 'Hi', 'hello'), bubble(2, 'failed', 'Hi', 'hello')];
+    expect(failedTwin(thread, { message: 'Hi', subject: 'hello' })?.id).toBe(2);
   });
 
   it('sends a new bubble when the text or the subject differs, or nothing failed', () => {
-    const thread = [bubble(1, 'failed', 'Subject: Hello\n\nHi'), bubble(2, 'sent', 'Hi')];
-    expect(failedTwin(thread, 'Hi')).toBeUndefined();
-    expect(failedTwin(thread, 'Subject: Job offer\n\nHi')).toBeUndefined();
-    expect(failedTwin([{ id: 3, status: 'failed' }], 'Hi')).toBeUndefined();
+    const thread = [bubble(1, 'failed', 'Hi', 'hello'), bubble(2, 'sent', 'Hello')];
+    expect(failedTwin(thread, { message: 'Hi' })).toBeUndefined();
+    expect(failedTwin(thread, { message: 'Hi', subject: 'job' })).toBeUndefined();
+    expect(failedTwin(thread, { message: 'Hello' })).toBeUndefined();
+    expect(failedTwin([{ id: 3, status: 'failed' }], { message: 'Hi' })).toBeUndefined();
   });
 });

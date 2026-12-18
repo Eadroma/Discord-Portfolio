@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { CheckCheck, CircleAlert, Mail, SendHorizontal } from 'lucide-react';
 import { profile } from '@/content/profile';
 import { avatarUrl, DISCORD_TOKEN_KEY, readDiscordUser } from '@/lib/discord';
-import { mailtoLink } from '@/lib/contact';
+import { CONTACT_LIMITS, mailtoLink } from '@/lib/contact';
 import type { ContactError, ContactInput } from '@/lib/contact';
 import type { DiscordUser } from '@/types/user';
 import {
@@ -31,6 +31,8 @@ type Entry =
       body: ContactInput & { website: FormDataEntryValue | null };
       /** The text as typed, to clear the composer only if it still holds this message. */
       typed: string;
+      /** The message under its subject line, as the bubble and the email fallback show it. */
+      shown: string;
       status: Delivery;
     }
   | { id: number; kind: 'auto'; name: string; email: string };
@@ -154,7 +156,7 @@ const Contact: React.FC = () => {
         setStatus(entry.id, 'failed');
         // A refused message (400) would be refused by email too: only offer it when the server failed.
         if (result !== 'invalid') {
-          setFallback({ name: entry.name.trim(), message: entry.body.message });
+          setFallback({ name: entry.name.trim(), message: entry.shown });
         }
         if (result === 'tooMany') toast.error(t('notification.contact.tooManyRequests'));
         return;
@@ -190,7 +192,13 @@ const Contact: React.FC = () => {
           })
         : '';
       // The phone field is gone; the server still takes the key, empty.
-      const checked = prepareContact({ name, email, phone: '', message }, subjectLine);
+      const checked = prepareContact({
+        name,
+        email,
+        phone: '',
+        message,
+        ...(subject && { subject }),
+      });
       if ('error' in checked) {
         setError({ field: checked.field, code: checked.error });
         document.getElementById(`contact-${checked.field}`)?.focus();
@@ -202,11 +210,12 @@ const Contact: React.FC = () => {
         name,
         body: { ...checked.input, website: new FormData(form).get('website') },
         typed: message,
+        shown: subjectLine ? `${subjectLine}\n\n${message}` : message,
       };
       // Same text as a bubble that failed: resend that bubble instead of adding a duplicate.
       const twin = failedTwin(
         thread.filter((e) => e.kind === 'visitor'),
-        checked.input.message,
+        checked.input,
       );
       if (twin) {
         const entry = { ...twin, ...fields };
@@ -333,7 +342,7 @@ const Contact: React.FC = () => {
                       <span className="font-bold">{m.name}</span>
                       <span className="text-sm text-muted-foreground">{time(m.at)}</span>
                     </p>
-                    <p className="text-body break-words whitespace-pre-wrap">{m.body.message}</p>
+                    <p className="text-body break-words whitespace-pre-wrap">{m.shown}</p>
                     {/* One fixed 20px line whatever the state, so nothing below moves. */}
                     <p role="status" className="mt-1 flex h-5 items-center gap-1.5 text-sm">
                       {m.status === 'sending' && (
@@ -474,6 +483,7 @@ const Contact: React.FC = () => {
                 name="message"
                 rows={1}
                 value={message}
+                maxLength={CONTACT_LIMITS.message}
                 onChange={(e) => {
                   setDraft({ message: e.target.value, subject });
                   clear('message');
