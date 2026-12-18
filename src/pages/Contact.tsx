@@ -70,6 +70,7 @@ const Contact: React.FC = () => {
   const [typing, setTyping] = useState(false);
   const nextId = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
   // Synchronous: a second Enter can land before React re-renders with `sending`.
   const busy = useRef(false);
@@ -81,10 +82,16 @@ const Contact: React.FC = () => {
     setName(stored.globalName ?? stored.username);
   }, []);
 
-  // Keep the newest message in view, like a chat: smoothly, except on load and with reduced motion.
+  // Keep the newest message in view, like a chat. Scrolls only as far as needed: the end of the
+  // thread just above the composer (pinned under sm), and the composer on screen.
   useEffect(() => {
-    const still = !thread.length || matchMedia('(prefers-reduced-motion: reduce)').matches;
-    endRef.current?.scrollIntoView({ block: 'end', behavior: still ? 'auto' : 'smooth' });
+    const end = endRef.current?.getBoundingClientRect();
+    const form = formRef.current?.getBoundingClientRect();
+    if (!thread.length || !end || !form) return;
+    const gap = Math.max(end.bottom - form.top, form.bottom - window.innerHeight);
+    if (gap <= 0) return;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollBy({ top: gap, behavior: reduce ? 'auto' : 'smooth' });
   }, [thread.length]);
 
   // The typing dots and auto reply run on timers: leaving the page mid-way cancels them.
@@ -209,7 +216,7 @@ const Contact: React.FC = () => {
     <div className="mx-auto max-w-[760px] px-3 py-4 sm:px-4 lg:py-6">
       <section
         aria-labelledby="dm-title"
-        className="grid min-h-[min(760px,calc(100dvh-104px))] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-2xl border bg-card dark:border-transparent"
+        className="grid min-h-[min(760px,calc(100dvh-104px))] grid-rows-[auto_minmax(0,1fr)_auto] overflow-clip rounded-2xl border bg-card dark:border-transparent"
       >
         <header className="flex items-center gap-3 border-b px-4 py-3">
           <OwnerAvatar className="size-10 shrink-0" />
@@ -362,13 +369,15 @@ const Contact: React.FC = () => {
           </div>
         </div>
 
+        {/* Pinned to the bottom under sm, so a new message never pushes it down (CLS 0). */}
         <form
+          ref={formRef}
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
             void send(e.currentTarget);
           }}
-          className="grid gap-2.5 border-t px-4 pt-3 pb-4"
+          className="grid gap-2.5 border-t bg-card px-4 pt-3 pb-4 max-sm:sticky max-sm:bottom-0"
         >
           {/* Honeypot: hidden from people and screen readers, bots fill it in */}
           <input

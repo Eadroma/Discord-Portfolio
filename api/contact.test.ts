@@ -136,6 +136,32 @@ describe('POST /api/contact', () => {
     expect((await post(valid)).status).toBe(502);
   });
 
+  it('gives up on a webhook that never answers with 502', async () => {
+    // Node's AbortSignal.timeout ignores fake timers: hand out signals the test fires itself.
+    const timeouts = new Map<number, AbortController>();
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      const controller = new AbortController();
+      timeouts.set(ms, controller);
+      return controller.signal;
+    });
+    // Like fetch: settles only when its signal aborts.
+    fetchMock.mockImplementation(
+      (_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener('abort', () => {
+            reject(new DOMException('timed out', 'TimeoutError'));
+          });
+        }),
+    );
+    const res = post(valid);
+    await vi.waitFor(() => {
+      expect(timeouts.has(8000)).toBe(true);
+    });
+    timeouts.get(8000)?.abort();
+    expect((await res).status).toBe(502);
+    vi.restoreAllMocks();
+  });
+
   it('fails closed when the webhook is not configured', async () => {
     vi.stubEnv('DISCORD_WEBHOOK_URL', '');
     expect((await post(valid)).status).toBe(500);
