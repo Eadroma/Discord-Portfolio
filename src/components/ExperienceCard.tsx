@@ -36,7 +36,7 @@ const ExperienceItem: React.FC<{ experience: Experience }> = ({ experience }) =>
   const ref = useReveal<HTMLLIElement>();
 
   return (
-    <li ref={ref} className="flex flex-col gap-2 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
+    <li ref={ref} className="flex flex-col gap-2 rounded-xl border bg-card p-4 sm:p-5">
       <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <h3 className="text-base font-bold">
           {experience.company}
@@ -51,26 +51,28 @@ const ExperienceItem: React.FC<{ experience: Experience }> = ({ experience }) =>
           {duration(experience)}
         </p>
       </header>
-      {/* The wrapper keeps the inline hint from stretching across the card. */}
-      <div>
-        <Slot label={t('experience.slots.stack')} value={experience.stack}>
-          <ul className="flex flex-wrap gap-1.5" aria-label={t('experience.stack')}>
-            {experience.stack?.map((tech) => (
-              <li
-                key={tech}
-                className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2 py-0.5 text-sm"
-              >
-                <span
-                  className="size-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: languageColor(tech) }}
-                  aria-hidden="true"
-                />
-                {tech}
-              </li>
-            ))}
-          </ul>
-        </Slot>
-      </div>
+      {/* The wrapper keeps the inline hint from stretching; left out when it would be empty, so no extra gap. */}
+      {(import.meta.env.DEV || Slot.isFilled(experience.stack)) && (
+        <div>
+          <Slot label={t('experience.slots.stack')} value={experience.stack}>
+            <ul className="flex flex-wrap gap-1.5" aria-label={t('experience.stack')}>
+              {experience.stack?.map((tech) => (
+                <li
+                  key={tech}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2 py-0.5 text-sm"
+                >
+                  <span
+                    className="size-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: languageColor(tech) }}
+                    aria-hidden="true"
+                  />
+                  {tech}
+                </li>
+              ))}
+            </ul>
+          </Slot>
+        </div>
+      )}
       {experience.description && (
         <p className="max-w-prose text-body text-muted-foreground">
           {localize(experience.description, language)}
@@ -98,7 +100,7 @@ const ExperienceCard: React.FC<ExperienceCardProps> = ({ variant = 'full' }) => 
   if (variant === 'compact') {
     // Information, not an action: the timeline never animates (motion.md).
     return (
-      <section className="w-full rounded-xl border bg-card p-4 shadow-sm">
+      <section className="w-full rounded-xl border bg-card p-4">
         <h2 className="mb-3 text-xs font-bold tracking-wider text-muted-foreground uppercase">
           {t('experience.title')}
         </h2>
