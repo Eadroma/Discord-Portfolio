@@ -383,5 +383,9 @@
     "pages": "Pages",
     "homeLink": "Accueil, {{name}}",
     "nameSlot": "Nom"
+  },
+  "personalCard": {
+    "years_one": "{{count}} an de métier",
+    "years_other": "{{count}} ans de métier"
   }
 }
