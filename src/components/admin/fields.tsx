@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import type { Localized } from '@/content/profile';
@@ -83,9 +83,6 @@ export const Field: React.FC<FieldProps> = ({
 /** "Rust, Tauri," → ["Rust", "Tauri", ""]: validateProfile drops the empty items. */
 const splitList = (text: string): string[] => text.split(',').map((s) => s.trimStart());
 
-// Separator for comparing lists, one no item can contain.
-const SEP = '\u0000';
-
 interface ListFieldProps extends Omit<FieldProps, 'value' | 'onChange' | 'multiline' | 'type'> {
   value: readonly string[];
   onChange: (value: string[]) => void;
@@ -97,16 +94,23 @@ interface ListFieldProps extends Omit<FieldProps, 'value' | 'onChange' | 'multil
  */
 export const ListField: React.FC<ListFieldProps> = ({ value, onChange, ...field }) => {
   const [text, setText] = useState(() => value.join(', '));
-  // The list changed from outside (a reload, a removed row): show it, since the text is stale.
-  if (splitList(text).join(SEP) !== value.join(SEP)) setText(value.join(', '));
+  // The last list this field sent. Any other list came from outside (a reload, a removed row):
+  // show it as is. Comparing the text with the list instead loops on an item holding a comma.
+  // Same items count as the same list: the admin draft is cloned on every edit of any field.
+  const emitted = useRef(value);
+  const sent = emitted.current;
+  const inSync =
+    value === sent || (value.length === sent.length && value.every((item, i) => item === sent[i]));
 
   return (
     <Field
       {...field}
-      value={text}
+      value={inSync ? text : value.join(', ')}
       onChange={(next) => {
+        const list = splitList(next);
+        emitted.current = list;
         setText(next);
-        onChange(splitList(next));
+        onChange(list);
       }}
     />
   );

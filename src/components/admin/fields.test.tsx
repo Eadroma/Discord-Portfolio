@@ -75,9 +75,31 @@ it('keeps the text and the cursor when a comma is typed in the middle', () => {
   expect(input().selectionStart).toBe(before + 2);
 });
 
+it('keeps the typed text when the draft is cloned with the same items', () => {
+  typeAt(input().value.length, ',');
+  act(() => {
+    replace(['dotfiles', 'Arkan', 'eadroma-vault', '']);
+  });
+  expect(input().value).toBe('dotfiles, Arkan, eadroma-vault,');
+});
+
 it('shows a list replaced from outside', () => {
   act(() => {
     replace(['React', 'Vite']);
   });
   expect(input().value).toBe('React, Vite');
+});
+
+// Items that do not survive join(', ') then split(','): the field must show them, not loop.
+it.each([
+  [['a,b'], 'a,b'],
+  [[' a'], ' a'],
+])('shows %j without re-rendering forever', (start, shown) => {
+  act(() => {
+    root.render(<Harness key="other" start={start} />);
+  });
+  expect(input().value).toBe(shown);
+  typeAt(shown.length, ', c');
+  expect(input().value).toBe(`${shown}, c`);
+  expect(input().selectionStart).toBe(shown.length + 3);
 });
