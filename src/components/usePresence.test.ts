@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PRESENCE_POLL_MS, watchPresence } from './usePresence';
+import { PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS, watchPresence } from './usePresence';
 
 const URL = 'https://api.lanyard.rest/v1/users/94490510688792576';
 let visibility: DocumentVisibilityState = 'visible';
@@ -28,6 +28,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -71,6 +72,39 @@ describe('watchPresence', () => {
     expect(onStatus).toHaveBeenCalledTimes(2);
     expect(onStatus).toHaveBeenLastCalledWith(null);
     expect(error).not.toHaveBeenCalled();
+    stop();
+  });
+
+  it('never stacks requests on a slow answer, and cuts it after 8 s', async () => {
+    // Answers only when its signal aborts, like a request that hangs.
+    fetchMock.mockImplementation(
+      (_, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('timeout', 'TimeoutError'));
+          });
+        }),
+    );
+    // AbortSignal.timeout runs on a real timer: rebuild it on the faked setTimeout.
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      const timeout = new AbortController();
+      setTimeout(() => {
+        timeout.abort(new DOMException('timeout', 'TimeoutError'));
+      }, ms);
+      return timeout.signal;
+    });
+    const onStatus = vi.fn();
+    const stop = watchPresence(URL, onStatus);
+    onVisibility?.();
+    await vi.advanceTimersByTimeAsync(PRESENCE_TIMEOUT_MS - 1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(onStatus).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(onStatus).toHaveBeenLastCalledWith(null);
+    answer('idle');
+    await vi.advanceTimersByTimeAsync(PRESENCE_POLL_MS - PRESENCE_TIMEOUT_MS);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(onStatus).toHaveBeenLastCalledWith('idle');
     stop();
   });
 
