@@ -142,5 +142,9 @@
         "fr": "Le cache a compté plus que le framework."
       }
     }
+  ],
+  "hiddenRepos": [
+    "dotfiles",
+    "my-first-exercise"
   ]
 }

@@ -44,6 +44,8 @@ export interface Profile {
   experiences: Experience[];
   /** Case studies at /projets/:slug; the first three are pinned on the home page. */
   projects?: Project[];
+  /** GitHub repo names left out of the home page list, on top of forks, archived repos and repos without a description. */
+  hiddenRepos?: string[];
 }
 
 export interface ProjectImage {

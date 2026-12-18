@@ -4,16 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Input } from '@/components';
 import { profile } from '@/content/profile';
 import { languageColor } from '@/lib/languageColors';
-
-interface Repository {
-  id: number;
-  name: string;
-  description: string | null;
-  html_url: string;
-  stargazers_count: number;
-  language: string | null;
-  updated_at: string;
-}
+import { type Repository, visibleRepos } from '@/lib/repos';
 
 // Repos shown at first, and added by each "show more".
 const PAGE_SIZE = 6;
@@ -32,8 +23,7 @@ function loadRepos(username: string): Promise<Repository[]> {
         response.status === 403 || response.status === 429 ? 'rateLimit' : 'loadError',
       );
     }
-    const repos = (await response.json()) as Repository[];
-    return repos.sort((a, b) => b.stargazers_count - a.stargazers_count);
+    return (await response.json()) as Repository[];
   });
   // A failed request is not cached: the next visit tries again.
   reposRequest.catch(() => (reposRequest = null));
@@ -43,7 +33,7 @@ function loadRepos(username: string): Promise<Repository[]> {
 const GitHubRepos: React.FC = () => {
   const { t, i18n } = useTranslation();
   const username = profile.socials.github;
-  const [repos, setRepos] = useState<Repository[]>([]);
+  const [allRepos, setAllRepos] = useState<Repository[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<'rateLimit' | 'loadError' | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -56,7 +46,7 @@ const GitHubRepos: React.FC = () => {
     setLoading(true);
     setError(null);
     loadRepos(username)
-      .then((data) => active && setRepos(data))
+      .then((data) => active && setAllRepos(data))
       .catch((err: unknown) => {
         if (active)
           setError(err instanceof Error && err.message === 'rateLimit' ? 'rateLimit' : 'loadError');
@@ -66,6 +56,9 @@ const GitHubRepos: React.FC = () => {
       active = false;
     };
   }, [username]);
+
+  // Filtered here, not in the cached request, so an edited hiddenRepos applies without a reload.
+  const repos = useMemo(() => visibleRepos(allRepos, profile.hiddenRepos), [allRepos]);
 
   const languages = useMemo(
     () => [...new Set(repos.flatMap((repo) => (repo.language ? [repo.language] : [])))].sort(),
