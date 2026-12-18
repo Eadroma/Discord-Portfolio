@@ -115,38 +115,7 @@ const linkButton =
 
 const badge = 'max-w-full gap-2 rounded-full px-3 py-1 text-sm whitespace-normal [&>svg]:size-4';
 
-const presenceStyle = {
-  online: { dot: 'bg-online', text: 'text-online-text' },
-  idle: { dot: 'bg-idle', text: 'text-idle-text' },
-} as const;
-
-interface PersonalCardProps {
-  /** Real Discord presence (Lanyard, #19). Without it, no dot and no "Online": never a fake presence. */
-  presence?: keyof typeof presenceStyle;
-}
-
 const reducedMotion = '(prefers-reduced-motion: reduce)';
-
-/** "Online" ring: 3 pings after 600 ms, then stops. Reduced motion: one fade, no scale. */
-const useOnlineRing = (online: boolean) => {
-  const ringRef = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const ring = ringRef.current;
-    if (!online || !ring) return;
-    const still = window.matchMedia(reducedMotion).matches;
-    const easing = getComputedStyle(ring).getPropertyValue('--ease-out').trim() || 'ease-out';
-    const animation = ring.animate(
-      still
-        ? { opacity: [0.6, 0] }
-        : { transform: ['scale(0.8)', 'scale(1.6)'], opacity: [0.6, 0] },
-      { duration: 2400, delay: 600, iterations: still ? 1 : 3, easing },
-    );
-    return () => {
-      animation.cancel();
-    };
-  }, [online]);
-  return ringRef;
-};
 
 /** Banner light following a mouse pointer. Writes the transform in a frame, never a render per move. */
 const useBannerGlow = () => {
@@ -196,9 +165,8 @@ const useBannerGlow = () => {
   return { cardRef, glowRef, enabled };
 };
 
-const PersonalCard: React.FC<PersonalCardProps> = ({ presence }) => {
+const PersonalCard: React.FC = () => {
   const { t, i18n } = useTranslation();
-  const ringRef = useOnlineRing(presence === 'online');
   const glow = useBannerGlow();
   const language = i18n.resolvedLanguage;
   const { discord } = user.socials;
@@ -231,21 +199,6 @@ const PersonalCard: React.FC<PersonalCardProps> = ({ presence }) => {
               height={80}
               className="size-20 rounded-full border-[5px] border-card bg-card object-cover"
             />
-            {presence && (
-              <span
-                className={`absolute right-0.5 bottom-0.5 size-5 rounded-full border-4 border-card ${presenceStyle[presence].dot}`}
-              >
-                {/* Only for a real "online" status: never a fake presence. Hidden at rest; the animation shows it. */}
-                {presence === 'online' && (
-                  <span
-                    ref={ringRef}
-                    data-ring=""
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -inset-1 rounded-full border-2 border-online opacity-0"
-                  />
-                )}
-              </span>
-            )}
           </div>
 
           <div>
@@ -255,20 +208,6 @@ const PersonalCard: React.FC<PersonalCardProps> = ({ presence }) => {
               {!discord && ' '}
               {handle}
             </p>
-            {presence && (
-              <p className="mt-3 inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl bg-secondary px-3 py-2 text-sm">
-                <span
-                  className={`size-2 shrink-0 rounded-full ${presenceStyle[presence].dot}`}
-                  aria-hidden="true"
-                />
-                <b className={`font-bold whitespace-nowrap ${presenceStyle[presence].text}`}>
-                  {t(`profileHeader.${presence}`)}
-                </b>
-                <Slot label={t('profileHeader.statusSlot')} value={user.status}>
-                  {user.status && localize(user.status, language)}
-                </Slot>
-              </p>
-            )}
           </div>
 
           {/* Phones: the message button on its own row, then CV and GitHub (mockup at 360 px). */}
