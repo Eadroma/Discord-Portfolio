@@ -25,22 +25,20 @@ const PinnedCard: React.FC<{ project: Project }> = ({ project }) => {
 
   const content = (
     <>
-      {/* 16:9 on every card, image or not, so all cards keep the same height. */}
-      <div className="self-start overflow-hidden rounded-t-[13px] bg-secondary sm:self-stretch sm:rounded-l-[13px] sm:rounded-tr-none">
-        <div className="grid aspect-video place-items-center">
-          <Slot value={cover} label={t('projects.card.shot')}>
-            <img
-              src={cover}
-              alt=""
-              loading="lazy"
-              // A missing file leaves the neutral background, not the browser's broken-image icon.
-              onError={(event) => {
-                event.currentTarget.hidden = true;
-              }}
-              className="size-full object-cover"
-            />
-          </Slot>
-        </div>
+      {/* 16:9 when stacked; from sm the frame fills the card height and the image covers it. */}
+      <div className="relative aspect-video overflow-hidden rounded-t-[13px] bg-secondary sm:aspect-auto sm:rounded-l-[13px] sm:rounded-tr-none">
+        <Slot value={cover} label={t('projects.card.shot')}>
+          <img
+            src={cover}
+            alt=""
+            loading="lazy"
+            // A missing file leaves the neutral background, not the browser's broken-image icon.
+            onError={(event) => {
+              event.currentTarget.hidden = true;
+            }}
+            className="absolute inset-0 size-full object-cover"
+          />
+        </Slot>
       </div>
       <div className="flex min-w-0 flex-col gap-2 px-5 py-4">
         <h3 className="text-lg font-extrabold">{project.title}</h3>
