@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import ProfileEditor from '@/components/admin/ProfileEditor';
 import type { Profile } from '@/content/profile';
-import { shownIssues, validateProfile, type Issue } from '@/lib/profileSchema';
+import { readApiError, shownIssues, validateProfile, type Issue } from '@/lib/profileSchema';
 
 type Page =
   | { kind: 'loading' }
@@ -17,15 +17,6 @@ type Page =
 
 // Kept across the trip to Discord when the session expires mid-edit, so no work is lost.
 const DRAFT_KEY = 'adminDraft';
-
-const readError = async (response: Response) => {
-  try {
-    const body = (await response.json()) as { error?: unknown };
-    return typeof body.error === 'string' ? body.error : 'upstream';
-  } catch {
-    return 'upstream';
-  }
-};
 
 const Admin: React.FC = () => {
   const { t } = useTranslation();
@@ -50,7 +41,7 @@ const Admin: React.FC = () => {
       return;
     }
     if (!response.ok) {
-      setPage({ kind: 'error', error: await readError(response) });
+      setPage({ kind: 'error', error: (await readApiError(response)).error });
       return;
     }
     const data = (await response.json()) as { profile: unknown; sha: string; branch: string };
@@ -198,12 +189,10 @@ const Admin: React.FC = () => {
         setConflict(true);
         return;
       }
-      if (response.status === 400) {
-        const body = (await response.json()) as { issues?: Issue[] };
-        setServerIssues(body.issues ?? []);
-      }
+      const { error, issues } = await readApiError(response);
+      if (response.status === 400) setServerIssues(issues);
       toast.error(
-        t(`admin.errors.${await readError(response)}`, {
+        t(`admin.errors.${error}`, {
           defaultValue: t('admin.errors.upstream'),
         }),
       );

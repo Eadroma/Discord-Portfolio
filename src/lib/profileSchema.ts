@@ -319,3 +319,18 @@ export const shownIssues = (draft: unknown, attempted: boolean, serverIssues: Is
   const live = attempted ? validateProfile(draft) : null;
   return [...(live && !live.ok ? live.issues : []), ...serverIssues];
 };
+
+/** Reads an API error body once: its code (`upstream` when unreadable) and any validation issues. */
+export const readApiError = async (
+  response: Response,
+): Promise<{ error: string; issues: Issue[] }> => {
+  try {
+    const body = (await response.json()) as { error?: unknown; issues?: unknown };
+    return {
+      error: typeof body.error === 'string' ? body.error : 'upstream',
+      issues: Array.isArray(body.issues) ? (body.issues as Issue[]) : [],
+    };
+  } catch {
+    return { error: 'upstream', issues: [] };
+  }
+};
