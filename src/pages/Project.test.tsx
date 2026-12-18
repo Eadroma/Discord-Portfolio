@@ -78,4 +78,19 @@ describe('ProjectPage', () => {
     expect(html).not.toContain(fr.projectPage.slot.cover);
     expect(html).toMatch(/<div class="flex min-w-0 flex-col gap-7"><p/);
   });
+
+  it('scrolls to the section named by the hash, and ignores an empty or unknown one', () => {
+    const scrolled: string[] = [];
+    vi.stubGlobal('document', {
+      getElementById: (id: string) =>
+        id === 'resultat' || id === 'é' ? { scrollIntoView: () => scrolled.push(id) } : null,
+    });
+    ProjectPage.scrollToHash('#resultat');
+    ProjectPage.scrollToHash('#%C3%A9');
+    ProjectPage.scrollToHash('#absent');
+    ProjectPage.scrollToHash('#');
+    ProjectPage.scrollToHash('');
+    vi.unstubAllGlobals();
+    expect(scrolled).toEqual(['resultat', 'é']);
+  });
 });

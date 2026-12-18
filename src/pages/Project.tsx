@@ -1,5 +1,5 @@
-import React from 'react';
-import { Link, useParams } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowRight, Code2, ExternalLink, MessageSquare } from 'lucide-react';
 import { localize, profile, type Localized, type Project } from '@/content/profile';
@@ -9,6 +9,11 @@ import { languageColor } from '@/lib/languageColors';
 import NotFound from '@/pages/NotFound';
 
 const projects = profile.projects ?? [];
+
+/** Opening a page on #section: the browser's own jump ran before React rendered the section. */
+const scrollToHash = (hash: string) => {
+  if (hash.length > 1) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView();
+};
 
 // Says "maybe missing" (unknown slug, no neighbour before the first or after the last),
 // which plain indexing hides from TypeScript.
@@ -27,8 +32,14 @@ const Section: React.FC<{ id: string; title: string; children: React.ReactNode }
   children,
 }) => {
   const ref = useReveal<HTMLElement>();
+  // The hash target is shown at once: a hidden section sits 12 px lower and the jump would miss its title.
+  const targeted = useLocation().hash === `#${id}`;
   return (
-    <section ref={ref} id={id} className="flex scroll-mt-28 flex-col gap-3 sm:scroll-mt-20">
+    <section
+      ref={targeted ? undefined : ref}
+      id={id}
+      className="flex scroll-mt-28 flex-col gap-3 sm:scroll-mt-20"
+    >
       <h2 className={label}>{title}</h2>
       {children}
     </section>
@@ -58,6 +69,11 @@ const Fact: React.FC<{ term: string; value: unknown; children: React.ReactNode }
 const CaseStudy: React.FC<{ project: Project; index: number }> = ({ project, index }) => {
   const { t, i18n } = useTranslation();
   const coverRef = useReveal<HTMLDivElement>();
+  const { hash } = useLocation();
+  // Runs after the sections' own effects, so the targeted one is already in place and visible.
+  useEffect(() => {
+    scrollToHash(hash);
+  }, [hash]);
   const language = i18n.resolvedLanguage;
   const text = (value: Localized) => localize(value, language);
   const previous = projectAt(index - 1);
@@ -69,9 +85,9 @@ const CaseStudy: React.FC<{ project: Project; index: number }> = ({ project, ind
     [project.problem, project.result, project.lessons].some(Boolean) ||
     choices.length > 0 ||
     gallery.length > 0;
-  // Data color, darkened so white text keeps at least 4.5:1 on any language color.
+  // Data color, darkened so white text keeps at least 4.5:1 even on pure white (45%: 4.75:1, see contrast.test.ts).
   const hue = languageColor(project.stack[0] ?? '');
-  const heroBackground = `linear-gradient(120deg, color-mix(in srgb, ${hue} 25%, #000), color-mix(in srgb, ${hue} 55%, #000))`;
+  const heroBackground = `linear-gradient(120deg, color-mix(in srgb, ${hue} 25%, #000), color-mix(in srgb, ${hue} 45%, #000))`;
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8 px-3 py-6 sm:px-4 lg:py-10">
@@ -93,11 +109,11 @@ const CaseStudy: React.FC<{ project: Project; index: number }> = ({ project, ind
             style={{ background: heroBackground }}
           >
             <nav aria-label={t('projects.breadcrumb')}>
-              <ol className="flex flex-wrap items-center gap-1.5 text-body text-white/85">
+              <ol className="flex flex-wrap items-center gap-1.5 text-body">
                 <li>
                   <Link
                     to="/"
-                    className="rounded outline-none hover:text-white hover:underline focus-visible:ring-2 focus-visible:ring-white"
+                    className="rounded outline-none hover:underline focus-visible:ring-2 focus-visible:ring-white"
                   >
                     {t('projects.breadcrumb')}
                   </Link>
@@ -112,9 +128,7 @@ const CaseStudy: React.FC<{ project: Project; index: number }> = ({ project, ind
               {project.title}
             </h1>
             <Slot label={t('projectPage.slot.summary')} value={project.summary}>
-              <p className="max-w-[60ch] text-lg font-medium text-white/90">
-                {text(project.summary)}
-              </p>
+              <p className="max-w-[60ch] text-lg font-medium">{text(project.summary)}</p>
             </Slot>
           </header>
 
@@ -294,7 +308,7 @@ const CaseStudy: React.FC<{ project: Project; index: number }> = ({ project, ind
 };
 
 /** A project's case study. Sections appear once written; facts come from profile.json. */
-const ProjectPage: React.FC = () => {
+const ProjectPage = () => {
   const { slug } = useParams();
   const index = projects.findIndex((p) => p.slug === slug);
   const project = projectAt(index);
@@ -302,5 +316,8 @@ const ProjectPage: React.FC = () => {
   // Keyed so moving to the previous or next project remounts it and its reveals start over.
   return <CaseStudy key={project.slug} project={project} index={index} />;
 };
+
+// A static, not a named export, so the file still only exports a component (react-refresh lint).
+ProjectPage.scrollToHash = scrollToHash;
 
 export default ProjectPage;
