@@ -67,6 +67,13 @@ describe('mailtoLink', () => {
     expect(longer.length).toBeGreaterThan(MAILTO_MAX);
   });
 
+  it('encodes "?", "&" and "#" in the address so they do not break the link', () => {
+    const link = mailtoLink('a?b&c#d@exemple.fr', 'Hi', 'Hello');
+    expect(link).toBe('mailto:a%3Fb%26c%23d@exemple.fr?subject=Hi&body=Hello');
+    expect(parts(link)).toEqual({ to: 'a%3Fb%26c%23d@exemple.fr', subject: 'Hi', body: 'Hello' });
+    expect(decodeURIComponent(parts(link).to)).toBe('a?b&c#d@exemple.fr');
+  });
+
   it('never splits an emoji when cutting', () => {
     const link = mailtoLink('me@example.com', 'Hi', '👋'.repeat(600));
     expect(parts(link).body).toMatch(/^(👋)+…$/u);
