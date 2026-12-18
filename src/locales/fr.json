@@ -104,6 +104,36 @@
           "text": "Salut Saif ! "
         }
       }
+    },
+    "conversation": {
+      "reach": "Ton message arrive sur mon Discord",
+      "auto": "auto",
+      "greeting": "Salut ! Dis-moi qui tu es et ce que tu cherches. Choisis un sujet pour aller plus vite :",
+      "subjects": "Sujet du message",
+      "subjectLine": "Sujet : {{subject}}",
+      "subject": {
+        "job": {
+          "label": "Proposer un poste",
+          "subject": "Proposition de poste"
+        },
+        "mission": {
+          "label": "Proposer une mission",
+          "subject": "Proposition de mission"
+        },
+        "hello": {
+          "label": "Juste dire bonjour",
+          "subject": "Bonjour"
+        }
+      },
+      "name": "Ton nom",
+      "email": "Ton e-mail",
+      "errors": {
+        "missingName": "Indique ton nom.",
+        "missingContact": "Indique ton e-mail pour que je puisse te répondre.",
+        "invalidEmail": "Indique un e-mail valide.",
+        "missingMessage": "Écris ton message.",
+        "tooLong": "Ce champ est trop long."
+      }
     }
   },
   "notification": {
