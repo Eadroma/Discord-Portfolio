@@ -17,10 +17,10 @@ vi.mock('@/content/profile', () => ({
 
 const both = (s: string) => ({ en: s, fr: s });
 
-function render(project: Project) {
+function render(project: Project, hash = '') {
   data.projects.splice(0, data.projects.length, project);
   return renderToStaticMarkup(
-    <MemoryRouter initialEntries={[`/projets/${project.slug}`]}>
+    <MemoryRouter initialEntries={[`/projets/${project.slug}${hash}`]}>
       <Routes>
         <Route path="/projets/:slug" element={<ProjectPage />} />
       </Routes>
@@ -92,5 +92,17 @@ describe('ProjectPage', () => {
     ProjectPage.scrollToHash('');
     vi.unstubAllGlobals();
     expect(scrolled).toEqual(['resultat', 'é']);
+  });
+
+  it('renders the page and does not throw on a malformed hash', () => {
+    const html = render({ ...bare, result: both('Résultat.') }, '#%E0%A4%A');
+    expect(html).toContain('id="resultat"');
+    const looked: string[] = [];
+    vi.stubGlobal('document', { getElementById: (id: string) => (looked.push(id), null) });
+    expect(() => {
+      ProjectPage.scrollToHash('#%E0%A4%A');
+    }).not.toThrow();
+    vi.unstubAllGlobals();
+    expect(looked).toEqual(['%E0%A4%A']);
   });
 });

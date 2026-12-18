@@ -12,7 +12,13 @@ const projects = profile.projects ?? [];
 
 /** Opening a page on #section: the browser's own jump ran before React rendered the section. */
 const scrollToHash = (hash: string) => {
-  if (hash.length > 1) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView();
+  let id = hash.slice(1);
+  try {
+    id = decodeURIComponent(id);
+  } catch {
+    // Malformed escape such as #%E0%A4%A: look the raw id up rather than crash the page.
+  }
+  if (id) document.getElementById(id)?.scrollIntoView();
 };
 
 // Says "maybe missing" (unknown slug, no neighbour before the first or after the last),
