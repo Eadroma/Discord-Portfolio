@@ -28,7 +28,7 @@
     "filter": "Filter by language",
     "language": "Language",
     "noRepositories": "No repositories found",
-    "noRepositoriesConfigured": "No GitHub repositories configured",
+    "noRepositoriesConfigured": "No GitHub account configured",
     "allHidden": "No repositories to show here.",
     "seeAll": "See all repositories on GitHub",
     "noDescription": "No description available",
@@ -375,8 +375,6 @@
     "notFound": "Page not found"
   },
   "profileHeader": {
-    "online": "Online",
-    "idle": "Idle",
     "handleSlot": "Discord handle to fill in",
     "statusSlot": "Availability to fill in",
     "message": "Send a message",

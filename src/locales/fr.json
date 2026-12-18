@@ -27,8 +27,8 @@
     "updatedAt": "Màj le :",
     "filter": "Filtrer par langage",
     "language": "Langage",
-    "noRepositories": "Aucun dépôt GitHub configuré",
-    "noRepositoriesConfigured": "Aucun dépôt GitHub configuré",
+    "noRepositories": "Aucun dépôt trouvé",
+    "noRepositoriesConfigured": "Aucun compte GitHub configuré",
     "allHidden": "Aucun dépôt à afficher ici.",
     "seeAll": "Voir tous les dépôts sur GitHub",
     "noDescription": "Aucune description disponible",
@@ -375,8 +375,6 @@
     "notFound": "Page introuvable"
   },
   "profileHeader": {
-    "online": "En ligne",
-    "idle": "Absent",
     "handleSlot": "Pseudo Discord à renseigner",
     "statusSlot": "Disponibilité à renseigner",
     "message": "Envoyer un message",
