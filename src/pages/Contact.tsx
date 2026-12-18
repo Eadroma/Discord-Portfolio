@@ -1,21 +1,42 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { CheckCircle2, SendHorizontal } from 'lucide-react';
+import { CheckCheck, CircleAlert, SendHorizontal } from 'lucide-react';
 import { profile } from '@/content/profile';
 import { avatarUrl, DISCORD_TOKEN_KEY, readDiscordUser } from '@/lib/discord';
-import type { ContactError } from '@/lib/contact';
+import type { ContactError, ContactInput } from '@/lib/contact';
 import type { DiscordUser } from '@/types/user';
-import { exclusive, NEW_DRAFT, prepareContact, SUBJECTS } from './contactForm';
+import {
+  AUTO_REPLY_DELAY,
+  exclusive,
+  failedTwin,
+  NEW_DRAFT,
+  postContact,
+  prepareContact,
+  SUBJECTS,
+  TYPING_DELAY,
+} from './contactForm';
 import type { ContactField } from './contactForm';
 
-interface SentMessage {
-  id: number;
-  name: string;
-  text: string;
-  replyTo: string;
-  at: Date;
-}
+type Delivery = 'sending' | 'sent' | 'failed';
+
+type Entry =
+  | {
+      id: number;
+      kind: 'visitor';
+      name: string;
+      at: Date;
+      /** What was posted, so "Retry" sends exactly the same message. */
+      body: ContactInput & { website: FormDataEntryValue | null };
+      /** The text as typed, to clear the composer only if it still holds this message. */
+      typed: string;
+      status: Delivery;
+    }
+  | { id: number; kind: 'auto'; name: string; email: string };
+
+// A new message (visitor or auto reply) rises 8px into place; reduced motion keeps a short fade.
+const enter =
+  'transition-[opacity,translate] duration-(--dur-slow) ease-(--ease-out) starting:opacity-0 motion-safe:starting:translate-y-(--dist-md) motion-reduce:duration-(--dur-fast)';
 
 const label = 'text-sm font-semibold text-muted-foreground';
 const field =
@@ -46,8 +67,11 @@ const Contact: React.FC = () => {
   const { message, subject } = draft;
   const [error, setError] = useState<{ field: ContactField; code: ContactError } | null>(null);
   const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState<SentMessage[]>([]);
+  const [thread, setThread] = useState<Entry[]>([]);
+  const [typing, setTyping] = useState(false);
+  const nextId = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
   // Synchronous: a second Enter can land before React re-renders with `sending`.
   const busy = useRef(false);
@@ -59,12 +83,41 @@ const Contact: React.FC = () => {
     setName(stored.globalName ?? stored.username);
   }, []);
 
-  // Keep the newest message in view, like a chat.
+  // Keep the newest message in view, like a chat. Scrolls only as far as needed: the end of the
+  // thread just above the composer (pinned under sm), and the composer on screen.
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: 'end' });
-  }, [sent.length]);
+    const end = endRef.current?.getBoundingClientRect();
+    const form = formRef.current?.getBoundingClientRect();
+    if (!thread.length || !end || !form) return;
+    const gap = Math.max(end.bottom - form.top, form.bottom - window.innerHeight);
+    if (gap <= 0) return;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollBy({ top: gap, behavior: reduce ? 'auto' : 'smooth' });
+  }, [thread.length]);
+
+  // The typing dots and auto reply run on timers: leaving the page mid-way cancels them.
+  const timers = useRef(new Set<number>());
+  const alive = useRef(true);
+  useEffect(() => {
+    const pending = timers.current;
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      pending.forEach(clearTimeout);
+      pending.clear();
+    };
+  }, []);
+  const later = (ms: number, run: () => void) => {
+    if (!alive.current) return;
+    const id = window.setTimeout(() => {
+      timers.current.delete(id);
+      run();
+    }, ms);
+    timers.current.add(id);
+  };
 
   const handle = profile.socials.discord;
+  const ownerFirstName = profile.name.split(' ')[0];
   const time = (date: Date) =>
     date.toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' });
 
@@ -78,6 +131,47 @@ const Contact: React.FC = () => {
     error?.field === target
       ? { 'aria-invalid': true, 'aria-describedby': `contact-${target}-error` }
       : {};
+
+  const setStatus = (id: number, status: Delivery) =>
+    setThread((list) =>
+      list.map((e) => (e.id === id && e.kind === 'visitor' ? { ...e, status } : e)),
+    );
+
+  // Posts one thread entry; the caller holds the `busy` guard. Fields are never emptied on failure.
+  const deliver = async (entry: Extract<Entry, { kind: 'visitor' }>) => {
+    setStatus(entry.id, 'sending');
+    setSending(true);
+    try {
+      // The server asks Discord who owns this token and signs the message with that account.
+      const token = user ? sessionStorage.getItem(DISCORD_TOKEN_KEY) : null;
+      const result = await postContact(entry.body, token);
+      if (result !== 'sent') {
+        setStatus(entry.id, 'failed');
+        if (result === 'tooMany') toast.error(t('notification.contact.tooManyRequests'));
+        return;
+      }
+      setStatus(entry.id, 'sent');
+      // A retry can succeed after the visitor started a new message: keep that one.
+      setDraft((d) => (d.message === entry.typed ? NEW_DRAFT : d));
+      later(TYPING_DELAY, () => setTyping(true));
+      later(AUTO_REPLY_DELAY, () => {
+        setTyping(false);
+        setThread((list) => [
+          ...list,
+          {
+            id: nextId.current++,
+            kind: 'auto',
+            name: entry.name.trim().split(/\s+/)[0],
+            email: entry.body.email,
+          },
+        ]);
+      });
+    } finally {
+      setSending(false);
+      // The disabled send button dropped focus to <body>: give it back to the message.
+      messageRef.current?.focus();
+    }
+  };
 
   const send = (form: HTMLFormElement) =>
     exclusive(busy, async () => {
@@ -95,43 +189,35 @@ const Contact: React.FC = () => {
       }
       setError(null);
 
-      setSending(true);
-      try {
-        const website = new FormData(form).get('website');
-        // The server asks Discord who owns this token and signs the message with that account.
-        const token = user ? sessionStorage.getItem(DISCORD_TOKEN_KEY) : null;
-        const response = await fetch('/api/contact', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: token } : {}),
-          },
-          body: JSON.stringify({ ...checked.input, website }),
-        });
-        if (!response.ok) {
-          toast.error(
-            t(
-              response.status === 429
-                ? 'notification.contact.tooManyRequests'
-                : 'notification.contact.error',
-            ),
-          );
-          return;
-        }
-        setSent((list) => [
-          ...list,
-          { id: Date.now(), name, text: checked.input.message, replyTo: email, at: new Date() },
-        ]);
-        setDraft(NEW_DRAFT);
-      } catch (error) {
-        console.error('Failed to send message:', error);
-        toast.error(t('notification.contact.error'));
-      } finally {
-        setSending(false);
-        // The disabled send button dropped focus to <body>: give it back to the message.
-        messageRef.current?.focus();
+      const fields = {
+        name,
+        body: { ...checked.input, website: new FormData(form).get('website') },
+        typed: message,
+      };
+      // Same text as a bubble that failed: resend that bubble instead of adding a duplicate.
+      const twin = failedTwin(
+        thread.filter((e) => e.kind === 'visitor'),
+        checked.input.message,
+      );
+      if (twin) {
+        const entry = { ...twin, ...fields };
+        setThread((list) => list.map((e) => (e.id === twin.id ? entry : e)));
+        await deliver(entry);
+        return;
       }
+      const entry = {
+        id: nextId.current++,
+        kind: 'visitor' as const,
+        at: new Date(),
+        status: 'sending' as const,
+        ...fields,
+      };
+      setThread((list) => [...list, entry]);
+      await deliver(entry);
     });
+
+  const retry = (entry: Extract<Entry, { kind: 'visitor' }>) =>
+    exclusive(busy, () => deliver(entry));
 
   const errorText = (target: ContactField) =>
     error?.field === target && (
@@ -145,7 +231,7 @@ const Contact: React.FC = () => {
     <div className="mx-auto max-w-[760px] px-3 py-4 sm:px-4 lg:py-6">
       <section
         aria-labelledby="dm-title"
-        className="grid min-h-[min(760px,calc(100dvh-104px))] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-2xl border bg-card dark:border-transparent"
+        className="grid min-h-[min(760px,calc(100dvh-104px))] grid-rows-[auto_minmax(0,1fr)_auto] overflow-clip rounded-2xl border bg-card dark:border-transparent"
       >
         <header className="flex items-center gap-3 border-b px-4 py-3">
           <OwnerAvatar className="size-10 shrink-0" />
@@ -203,48 +289,110 @@ const Contact: React.FC = () => {
               </div>
             </li>
 
-            {sent.map((m) => (
-              <li key={m.id} className="flex gap-3 px-4 py-1.5">
-                {user ? (
-                  <img src={avatarUrl(user, 80)} alt="" className="size-10 shrink-0 rounded-full" />
-                ) : (
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground uppercase">
-                    {m.name.trim().charAt(0)}
-                  </span>
-                )}
-                <div className="flex min-w-0 flex-col gap-2">
-                  <p className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="font-bold">{m.name}</span>
-                    <span className="text-sm text-muted-foreground">{time(m.at)}</span>
-                  </p>
-                  <p className="text-body break-words whitespace-pre-wrap">{m.text}</p>
-                  {/* Discord-style embed: the receipt sits under the message it confirms. */}
-                  <div
-                    role="status"
-                    className="max-w-md rounded border-l-4 border-online bg-secondary px-3 py-2"
-                  >
-                    <p className="flex items-center gap-1.5 text-sm font-semibold">
-                      <CheckCircle2 className="size-4 text-online" aria-hidden="true" />
-                      {t('contact.dm.sentTitle')}
+            {thread.map((m) =>
+              m.kind === 'auto' ? (
+                <li key={m.id} className={`flex gap-3 px-4 py-1.5 ${enter}`}>
+                  <OwnerAvatar className="size-10 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-center gap-x-1.5">
+                      <span className="font-bold">{profile.name}</span>
+                      <span className="rounded bg-secondary px-1.5 text-xs font-bold text-muted-foreground">
+                        {t('contact.conversation.auto')}
+                      </span>
                     </p>
-                    <p className="text-sm text-muted-foreground">
-                      {t('contact.dm.sentReply', { contact: m.replyTo })}
+                    {/* Fixed text: it confirms delivery, never that the message was read. */}
+                    <p className="text-body break-words">
+                      {t('contact.delivery.autoReply', { name: m.name, email: m.email })}
                     </p>
                   </div>
-                </div>
-              </li>
-            ))}
+                </li>
+              ) : (
+                <li key={m.id} className={`flex gap-3 px-4 py-1.5 ${enter}`}>
+                  {user ? (
+                    <img
+                      src={avatarUrl(user, 80)}
+                      alt=""
+                      className="size-10 shrink-0 rounded-full"
+                    />
+                  ) : (
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground uppercase">
+                      {m.name.trim().charAt(0)}
+                    </span>
+                  )}
+                  <div className="flex min-w-0 flex-col">
+                    <p className="flex flex-wrap items-baseline gap-x-2">
+                      <span className="font-bold">{m.name}</span>
+                      <span className="text-sm text-muted-foreground">{time(m.at)}</span>
+                    </p>
+                    <p className="text-body break-words whitespace-pre-wrap">{m.body.message}</p>
+                    {/* One fixed 20px line whatever the state, so nothing below moves. */}
+                    <p role="status" className="mt-1 flex h-5 items-center gap-1.5 text-sm">
+                      {m.status === 'sending' && (
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent text-muted-foreground [animation-duration:700ms] motion-reduce:animate-none motion-reduce:border-r-current motion-reduce:opacity-60"
+                          />
+                          <span className="text-muted-foreground">
+                            {t('contact.delivery.sending')}
+                          </span>
+                        </>
+                      )}
+                      {m.status === 'sent' && (
+                        <span className="flex items-center gap-1.5 text-online-text">
+                          <CheckCheck
+                            aria-hidden="true"
+                            className="size-4 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) starting:opacity-0 motion-safe:starting:scale-50"
+                          />
+                          {t('contact.delivery.sent', { name: ownerFirstName })}
+                        </span>
+                      )}
+                      {m.status === 'failed' && (
+                        <span className="flex items-center gap-1.5 text-destructive-text">
+                          <CircleAlert aria-hidden="true" className="size-4" />
+                          {t('contact.delivery.failed')}
+                          <button
+                            type="button"
+                            onClick={() => void retry(m)}
+                            className="-my-3 min-h-11 rounded px-1 font-semibold text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            {t('contact.delivery.retry')}
+                          </button>
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                </li>
+              ),
+            )}
           </ol>
-          <div ref={endRef} />
+          {/* Reserved 28px line, so the dots never push the thread. Decorative: the reply itself is announced. */}
+          <div ref={endRef} aria-hidden="true" className="h-7 px-4">
+            {typing && (
+              <p className="flex h-full items-center gap-2 text-sm text-muted-foreground transition-[opacity,translate] duration-(--dur-fast) ease-(--ease-out) starting:opacity-0 motion-safe:starting:translate-y-(--dist-sm)">
+                <span className="flex gap-1">
+                  {['', '[animation-delay:150ms]', '[animation-delay:300ms]'].map((delay) => (
+                    <span
+                      key={delay}
+                      className={`size-1.5 animate-typing rounded-full bg-current opacity-70 motion-reduce:animate-none ${delay}`}
+                    />
+                  ))}
+                </span>
+                {t('contact.delivery.typing')}
+              </p>
+            )}
+          </div>
         </div>
 
+        {/* Pinned to the bottom under sm, so a new message never pushes it down (CLS 0). */}
         <form
+          ref={formRef}
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
             void send(e.currentTarget);
           }}
-          className="grid gap-2.5 border-t px-4 pt-3 pb-4"
+          className="grid gap-2.5 border-t bg-card px-4 pt-3 pb-4 max-sm:sticky max-sm:bottom-0"
         >
           {/* Honeypot: hidden from people and screen readers, bots fill it in */}
           <input
@@ -338,11 +486,8 @@ const Contact: React.FC = () => {
                 aria-label={t('contact.form.submit')}
                 className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground outline-none transition-[background-color,scale] duration-(--dur-fast) ease-(--ease-out) hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card active:duration-(--dur-press) motion-safe:active:scale-95 disabled:opacity-50"
               >
-                {sending ? (
-                  <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
-                ) : (
-                  <SendHorizontal className="size-5" aria-hidden="true" />
-                )}
+                {/* The receipt under the message shows the progress. */}
+                <SendHorizontal className="size-5" aria-hidden="true" />
               </button>
             </div>
             {errorText('message')}

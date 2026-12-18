@@ -25,6 +25,7 @@ async function verifiedIdentity(request: Request): Promise<DiscordIdentity | nul
   try {
     const response = await fetch('https://discord.com/api/users/@me', {
       headers: { Authorization: authorization },
+      signal: AbortSignal.timeout(3000),
     });
     if (!response.ok) return null;
     const user = (await response.json()) as Partial<{
@@ -83,16 +84,24 @@ export async function POST(request: Request): Promise<Response> {
     ? `**Discord:** <@${identity.id}> (@${identity.username}, verified)`
     : '**Discord:** not signed in, name not verified';
 
-  const response = await fetch(webhookUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      content: `**Name:** ${name}\n${discordLine}\n**Email:** ${input.email || '-'}\n**Phone:** ${oneLine(input.phone) || '-'}\n\n${input.message}`,
-      username: 'Portfolio contact',
-      // Visitor text must never ping @everyone, roles or users.
-      allowed_mentions: { parse: [] },
-    }),
-  });
+  // Shorter than the browser's 15 s, so a slow webhook can't post after the visitor saw a failure and retried.
+  let response: Response;
+  try {
+    response = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        content: `**Name:** ${name}\n${discordLine}\n**Email:** ${input.email || '-'}\n**Phone:** ${oneLine(input.phone) || '-'}\n\n${input.message}`,
+        username: 'Portfolio contact',
+        // Visitor text must never ping @everyone, roles or users.
+        allowed_mentions: { parse: [] },
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch {
+    // Timeout or network error: same answer as a webhook that refused the message.
+    return Response.json({ error: 'upstream' }, { status: 502 });
+  }
 
   if (!response.ok) return Response.json({ error: 'upstream' }, { status: 502 });
   return new Response(null, { status: 204 });

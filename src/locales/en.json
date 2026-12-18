@@ -134,6 +134,14 @@
         "missingMessage": "Write your message.",
         "tooLong": "This field is too long."
       }
+    },
+    "delivery": {
+      "sending": "Sending…",
+      "sent": "Delivered to {{name}}'s Discord",
+      "failed": "Not sent.",
+      "retry": "Retry",
+      "typing": "Auto reply…",
+      "autoReply": "Thanks {{name}}, your message has arrived. I will reply to {{email}}."
     }
   },
   "notification": {

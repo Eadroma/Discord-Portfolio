@@ -62,3 +62,42 @@ export async function exclusive(
     busy.current = false;
   }
 }
+
+/** A slow server must not leave the visitor waiting forever: past this, the send counts as failed. */
+export const SEND_TIMEOUT = 15_000;
+/** "Delivered", then the typing dots after 400 ms, then the auto reply 1.4 s later. */
+export const TYPING_DELAY = 400;
+export const AUTO_REPLY_DELAY = TYPING_DELAY + 1400;
+
+export type SendResult = 'sent' | 'failed' | 'tooMany';
+
+/** Posts a checked message. Never throws: a network error or the timeout is a failed send. */
+export async function postContact(body: unknown, token: string | null): Promise<SendResult> {
+  try {
+    const response = await fetch('/api/contact', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: token } : {}),
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(SEND_TIMEOUT),
+    });
+    if (response.ok) return 'sent';
+    return response.status === 429 ? 'tooMany' : 'failed';
+  } catch (error) {
+    console.error('Failed to send message:', error);
+    return 'failed';
+  }
+}
+
+/**
+ * The failed bubble holding exactly this message (subject line included), if any: sending the
+ * same text again retries that bubble rather than showing the message twice.
+ */
+export function failedTwin<T extends { status: string; body?: { message: string } }>(
+  thread: T[],
+  message: string,
+): T | undefined {
+  return thread.find((e) => e.status === 'failed' && e.body?.message === message);
+}

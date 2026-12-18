@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { errorField, exclusive, NEW_DRAFT, prepareContact } from './contactForm';
+import {
+  errorField,
+  exclusive,
+  failedTwin,
+  NEW_DRAFT,
+  postContact,
+  prepareContact,
+} from './contactForm';
 
 const valid = { name: 'Ada', email: 'ada@example.com', phone: '', message: 'Hello' };
 
@@ -76,5 +83,64 @@ describe('exclusive', () => {
     const busy = { current: false };
     await expect(exclusive(busy, () => Promise.reject(new Error('network')))).rejects.toThrow();
     expect(busy.current).toBe(false);
+  });
+});
+
+describe('postContact', () => {
+  const reply = (status: number) => vi.fn(() => Promise.resolve(new Response(null, { status })));
+
+  it('reports a delivered message and sends the token when signed in', async () => {
+    const fetch = reply(200);
+    vi.stubGlobal('fetch', fetch);
+    await expect(postContact({ message: 'Hi' }, 'Bearer t')).resolves.toBe('sent');
+    const init = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(init[1].headers).toEqual({
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer t',
+    });
+    expect(init[1].signal).toBeInstanceOf(AbortSignal);
+    vi.unstubAllGlobals();
+  });
+
+  it('tells the rate limit apart from other failures', async () => {
+    vi.stubGlobal('fetch', reply(429));
+    await expect(postContact({}, null)).resolves.toBe('tooMany');
+    vi.stubGlobal('fetch', reply(500));
+    await expect(postContact({}, null)).resolves.toBe('failed');
+    vi.unstubAllGlobals();
+  });
+
+  it('turns a timeout into a failed send instead of throwing', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new DOMException('timed out', 'TimeoutError'))),
+    );
+    await expect(postContact({}, null)).resolves.toBe('failed');
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+});
+
+describe('failedTwin', () => {
+  const bubble = (id: number, status: string, message: string) => ({
+    id,
+    status,
+    body: { message },
+  });
+
+  it('finds the failed bubble with the same subject and message', () => {
+    const thread = [
+      bubble(1, 'sent', 'Subject: Hello\n\nHi'),
+      bubble(2, 'failed', 'Subject: Hello\n\nHi'),
+    ];
+    expect(failedTwin(thread, 'Subject: Hello\n\nHi')?.id).toBe(2);
+  });
+
+  it('sends a new bubble when the text or the subject differs, or nothing failed', () => {
+    const thread = [bubble(1, 'failed', 'Subject: Hello\n\nHi'), bubble(2, 'sent', 'Hi')];
+    expect(failedTwin(thread, 'Hi')).toBeUndefined();
+    expect(failedTwin(thread, 'Subject: Job offer\n\nHi')).toBeUndefined();
+    expect(failedTwin([{ id: 3, status: 'failed' }], 'Hi')).toBeUndefined();
   });
 });
