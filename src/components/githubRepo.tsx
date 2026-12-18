@@ -87,6 +87,19 @@ const GitHubRepos: React.FC = () => {
         });
   };
 
+  // At the end of the list, and in the empty state when every repo is hidden.
+  const allReposLink = (
+    <a
+      href={`https://github.com/${username}?tab=repositories`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex min-h-11 items-center rounded px-1 text-sm font-semibold text-link underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {t('github.seeAll')}
+      <span className="sr-only"> {t('projects.newTab')}</span>
+    </a>
+  );
+
   return (
     <section
       aria-label={t('github.profile')}
@@ -211,11 +224,24 @@ const GitHubRepos: React.FC = () => {
         </div>
       )}
 
+      {repos.length > 0 && <div className="mt-3 flex justify-center">{allReposLink}</div>}
+
       {repos.length === 0 && !loading && !error && (
         <div className="flex flex-col items-center gap-2 rounded-lg bg-secondary p-6 text-center">
           <SearchX className="size-8 text-muted-foreground" aria-hidden="true" />
-          <h3 className="text-base font-semibold">{t('github.noRepositories')}</h3>
-          <p className="text-body text-muted-foreground">{t('github.noRepositoriesConfigured')}</p>
+          {allRepos.length > 0 ? (
+            <>
+              <h3 className="text-base font-semibold">{t('github.allHidden')}</h3>
+              {allReposLink}
+            </>
+          ) : (
+            <>
+              <h3 className="text-base font-semibold">{t('github.noRepositories')}</h3>
+              <p className="text-body text-muted-foreground">
+                {t('github.noRepositoriesConfigured')}
+              </p>
+            </>
+          )}
         </div>
       )}
 

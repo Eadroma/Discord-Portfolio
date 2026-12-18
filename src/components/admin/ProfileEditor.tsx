@@ -121,6 +121,18 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ draft, patch, errorAt, ha
             error={errorAt('socials.github')}
           />
           <Field
+            id="hiddenRepos"
+            label={t('admin.fields.hiddenRepos')}
+            hint={t('admin.hints.hiddenRepos')}
+            // An item left empty while typing ("dotfiles, ") is dropped by validateProfile.
+            value={(draft.hiddenRepos ?? []).join(', ')}
+            onChange={(v) => patch((d) => (d.hiddenRepos = v.split(',').map((s) => s.trimStart())))}
+            error={
+              errorAt('hiddenRepos') ??
+              draft.hiddenRepos?.map((_, i) => errorAt(`hiddenRepos.${String(i)}`)).find(Boolean)
+            }
+          />
+          <Field
             id="discord"
             label={t('admin.fields.discord')}
             hint={t('admin.hints.discord')}

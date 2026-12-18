@@ -21,6 +21,7 @@ export type IssueCode =
   | 'dateOrder'
   | 'invalidColor'
   | 'invalidUsername'
+  | 'invalidRepoName'
   | 'duplicate'
   | 'invalidSlug'
   | 'invalidType';
@@ -227,7 +228,7 @@ export function validateProfile(input: unknown): ProfileValidation {
       else if (slugs.has(slug)) fail(`${at}.slug`, 'duplicate');
       slugs.add(slug);
       const repo = text(r.repo, `${at}.repo`, 100);
-      if (repo && !REPO.test(repo)) fail(`${at}.repo`, 'invalidUsername');
+      if (repo && !REPO.test(repo)) fail(`${at}.repo`, 'invalidRepoName');
 
       const stack = stackList(r.stack, `${at}.stack`);
 
@@ -306,7 +307,7 @@ export function validateProfile(input: unknown): ProfileValidation {
     p.hiddenRepos.forEach((s: unknown, i) => {
       if (blank(s)) return;
       const name = text(s, `hiddenRepos.${String(i)}`, 100);
-      if (name && !REPO.test(name)) fail(`hiddenRepos.${String(i)}`, 'invalidUsername');
+      if (name && !REPO.test(name)) fail(`hiddenRepos.${String(i)}`, 'invalidRepoName');
       hiddenRepos.push(name);
     });
   }

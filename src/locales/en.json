@@ -29,6 +29,8 @@
     "language": "Language",
     "noRepositories": "No repositories found",
     "noRepositoriesConfigured": "No GitHub repositories configured",
+    "allHidden": "No repositories to show here.",
+    "seeAll": "See all repositories on GitHub",
     "noDescription": "No description available",
     "profile": "GitHub profile",
     "rateLimit": "GitHub is limiting requests from your network. Please try again in a few minutes.",
@@ -247,7 +249,8 @@
       "imageSrc": "File or link",
       "imageAlt": "What the screenshot shows",
       "highlight": "Key result",
-      "yearsOfExperience": "Years in the trade"
+      "yearsOfExperience": "Years in the trade",
+      "hiddenRepos": "Hidden repositories"
     },
     "hints": {
       "status": "Shown under your name. Leave both languages empty to hide it.",
@@ -258,6 +261,7 @@
       "projects": "The first three are pinned on the home page. Each case-study section appears once written, in both languages.",
       "slug": "Page address: /projets/{{slug}}",
       "stack": "Separated by commas.",
+      "hiddenRepos": "Repository names left out of the home page list, separated by commas. Forks, archived repositories and those without a description are already hidden.",
       "images": "Put the file in public/projects/ and write /projects/<file>, or paste an https link. The first one is the cover.",
       "highlight": "One sentence, 160 characters at most.",
       "yearsOfExperience": "Whole number, shown in the profile header. Leave empty to hide it."
@@ -304,6 +308,7 @@
       "dateOrder": "Must be after the start date.",
       "invalidColor": "Must be a #RRGGBB color.",
       "invalidUsername": "Letters, digits and dashes only.",
+      "invalidRepoName": "Letters, digits, dashes, dots and underscores only.",
       "duplicate": "Already in the list.",
       "invalidType": "Invalid value.",
       "invalidSlug": "Lowercase letters, digits and dashes only."

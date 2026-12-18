@@ -90,10 +90,38 @@ it('shows on each card the push date the list is sorted by', async () => {
   expect(container.textContent).not.toContain(day('2026-03-20T12:00:00Z'));
 });
 
-it('shows the empty state when every repo is filtered out', async () => {
+const allReposLink = () => {
+  const link = [...container.querySelectorAll('a')].find((a) =>
+    a.textContent?.startsWith('Voir tous les dépôts sur GitHub'),
+  );
+  if (!link) throw new Error('no link to all the repos');
+  return link;
+};
+
+const expectAllReposLink = (link: HTMLAnchorElement) => {
+  expect(link.getAttribute('href')).toBe('https://github.com/someone?tab=repositories');
+  expect(link.target).toBe('_blank');
+  expect(link.rel).toBe('noopener noreferrer');
+  expect(link.classList.contains('min-h-11')).toBe(true);
+  expect(link.querySelector('.sr-only')?.textContent).toBe(' (nouvel onglet)');
+};
+
+it('ends the list with a link to every repo on GitHub', async () => {
+  await render();
+  const link = allReposLink();
+  expectAllReposLink(link);
+  const list = container.querySelector('ul');
+  if (!list) throw new Error('no list');
+  // After the list in document order.
+  expect(list.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+it('says so and links to GitHub when every repo is hidden', async () => {
   profile.hiddenRepos = ['newer', 'older', 'never-pushed'];
   await render();
   expect(cards()).toHaveLength(0);
-  expect(container.querySelector('h3')?.textContent).toBe(i18n.t('github.noRepositories'));
   expect(container.querySelector('input[type="search"]')).toBeNull();
+  expect(container.querySelector('h3')?.textContent).toBe('Aucun dépôt à afficher ici.');
+  expect(container.textContent).not.toContain('Aucun dépôt GitHub configuré');
+  expectAllReposLink(allReposLink());
 });
