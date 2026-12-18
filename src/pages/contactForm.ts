@@ -69,7 +69,8 @@ export const SEND_TIMEOUT = 15_000;
 export const TYPING_DELAY = 400;
 export const AUTO_REPLY_DELAY = TYPING_DELAY + 1400;
 
-export type SendResult = 'sent' | 'failed' | 'tooMany';
+/** `invalid`: the server refused the fields (400), so an email would not help. */
+export type SendResult = 'sent' | 'failed' | 'tooMany' | 'invalid';
 
 /** Posts a checked message. Never throws: a network error or the timeout is a failed send. */
 export async function postContact(body: unknown, token: string | null): Promise<SendResult> {
@@ -84,6 +85,7 @@ export async function postContact(body: unknown, token: string | null): Promise<
       signal: AbortSignal.timeout(SEND_TIMEOUT),
     });
     if (response.ok) return 'sent';
+    if (response.status === 400) return 'invalid';
     return response.status === 429 ? 'tooMany' : 'failed';
   } catch (error) {
     console.error('Failed to send message:', error);

@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { CheckCheck, CircleAlert, SendHorizontal } from 'lucide-react';
+import { CheckCheck, CircleAlert, Mail, SendHorizontal } from 'lucide-react';
 import { profile } from '@/content/profile';
 import { avatarUrl, DISCORD_TOKEN_KEY, readDiscordUser } from '@/lib/discord';
+import { mailtoLink } from '@/lib/contact';
 import type { ContactError, ContactInput } from '@/lib/contact';
 import type { DiscordUser } from '@/types/user';
 import {
@@ -69,6 +70,8 @@ const Contact: React.FC = () => {
   const [sending, setSending] = useState(false);
   const [thread, setThread] = useState<Entry[]>([]);
   const [typing, setTyping] = useState(false);
+  // The last message that could not be sent, offered by email under the form until the next send.
+  const [fallback, setFallback] = useState<{ name: string; message: string } | null>(null);
   const nextId = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -93,7 +96,8 @@ const Contact: React.FC = () => {
     if (gap <= 0) return;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollBy({ top: gap, behavior: reduce ? 'auto' : 'smooth' });
-  }, [thread.length]);
+    // Again when the email box opens: the taller composer must not hide the failed message.
+  }, [thread.length, fallback]);
 
   // The typing dots and auto reply run on timers: leaving the page mid-way cancels them.
   const timers = useRef(new Set<number>());
@@ -141,12 +145,17 @@ const Contact: React.FC = () => {
   const deliver = async (entry: Extract<Entry, { kind: 'visitor' }>) => {
     setStatus(entry.id, 'sending');
     setSending(true);
+    setFallback(null);
     try {
       // The server asks Discord who owns this token and signs the message with that account.
       const token = user ? sessionStorage.getItem(DISCORD_TOKEN_KEY) : null;
       const result = await postContact(entry.body, token);
       if (result !== 'sent') {
         setStatus(entry.id, 'failed');
+        // A refused message (400) would be refused by email too: only offer it when the server failed.
+        if (result !== 'invalid') {
+          setFallback({ name: entry.name.trim(), message: entry.body.message });
+        }
         if (result === 'tooMany') toast.error(t('notification.contact.tooManyRequests'));
         return;
       }
@@ -497,6 +506,22 @@ const Contact: React.FC = () => {
               ? t('contact.dm.hint')
               : `${t('contact.dm.hint')} ${t('contact.sender.signIn')}`}
           </p>
+          {fallback && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border bg-secondary px-3 py-2.5">
+              <p className="min-w-0 flex-1 basis-48 text-body">{t('contact.fallback.text')}</p>
+              <a
+                href={mailtoLink(
+                  profile.email,
+                  t('contact.fallback.subject', { name: fallback.name }),
+                  fallback.message,
+                )}
+                className="flex min-h-11 items-center gap-2 rounded-lg bg-primary px-3.5 font-semibold text-primary-foreground outline-none transition-[background-color] duration-(--dur-fast) ease-(--ease-out) hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+              >
+                <Mail className="size-5" aria-hidden="true" />
+                {t('contact.fallback.button')}
+              </a>
+            </div>
+          )}
         </form>
       </section>
     </div>

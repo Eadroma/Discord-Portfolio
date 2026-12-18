@@ -142,6 +142,11 @@
       "retry": "Retry",
       "typing": "Auto reply…",
       "autoReply": "Thanks {{name}}, your message has arrived. I will reply to {{email}}."
+    },
+    "fallback": {
+      "text": "The message did not go through. You can send it to me by email instead.",
+      "button": "Send by email",
+      "subject": "Portfolio contact: {{name}}"
     }
   },
   "notification": {
