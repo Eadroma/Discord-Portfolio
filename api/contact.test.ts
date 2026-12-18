@@ -120,6 +120,45 @@ describe('POST /api/contact', () => {
     expect(webhookCalls()).toHaveLength(0);
   });
 
+  it('writes the subject on its own line, from the server labels', async () => {
+    expect((await post({ ...valid, subject: 'mission' })).status).toBe(204);
+    const lines = sentContent().split('\n');
+    expect(lines).toContain('**Subject:** Freelance project');
+    expect(lines.indexOf('**Subject:** Freelance project')).toBeLessThan(
+      lines.indexOf('Hi @everyone'),
+    );
+  });
+
+  it('sends no subject line without a subject', async () => {
+    for (const subject of [undefined, '', null]) {
+      fetchMock.mockClear();
+      expect((await post({ ...valid, subject })).status).toBe(204);
+      expect(sentContent()).not.toContain('**Subject:**');
+    }
+  });
+
+  it('refuses a subject outside the list without calling Discord', async () => {
+    for (const subject of ['Hello\n**Email:** boss@corp.com', 'Job offer', 'toString', 42, {}]) {
+      const res = await post({ ...valid, subject });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: 'invalidSubject' });
+    }
+    expect(webhookCalls()).toHaveLength(0);
+  });
+
+  it("applies the 1500 limit to the message alone and stays under Discord's 2000", async () => {
+    const longest = {
+      name: 'n'.repeat(100),
+      email: `${'e'.repeat(190)}@email.com`,
+      phone: 'p'.repeat(40),
+      message: 'm'.repeat(1500),
+      subject: 'mission',
+    };
+    expect((await post(longest)).status).toBe(204);
+    expect(sentContent().length).toBeLessThanOrEqual(2000);
+    expect((await post({ ...longest, message: 'm'.repeat(1501) })).status).toBe(400);
+  });
+
   it('rejects a body that is not a JSON object', async () => {
     expect((await post(null)).status).toBe(400);
     expect((await post(42)).status).toBe(400);

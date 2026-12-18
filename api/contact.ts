@@ -1,4 +1,9 @@
-import { validateContact, type ContactInput } from '../src/lib/contact.js';
+import {
+  CONTACT_SUBJECTS,
+  isContactSubject,
+  validateContact,
+  type ContactInput,
+} from '../src/lib/contact.js';
 import { allow, clientIp } from './_lib/rateLimit.js';
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -56,11 +61,19 @@ export async function POST(request: Request): Promise<Response> {
   // Honeypot: the "website" field is hidden from people, bots fill it in.
   if (str(body.website)) return new Response(null, { status: 204 });
 
+  // No subject is fine; anything else must be one of the listed keys, never free text.
+  const rawSubject = body.subject ?? '';
+  if (rawSubject !== '' && !isContactSubject(rawSubject)) {
+    return Response.json({ error: 'invalidSubject' }, { status: 400 });
+  }
+  const subject = isContactSubject(rawSubject) ? rawSubject : undefined;
+
   const input: ContactInput = {
     name: str(body.name),
     email: str(body.email),
     phone: str(body.phone),
     message: str(body.message),
+    ...(subject && { subject }),
   };
   const error = validateContact(input);
   if (error) return Response.json({ error }, { status: 400 });
@@ -84,6 +97,9 @@ export async function POST(request: Request): Promise<Response> {
     ? `**Discord:** <@${identity.id}> (@${identity.username}, verified)`
     : '**Discord:** not signed in, name not verified';
 
+  // From the server's own labels: the visitor only picks a key.
+  const subjectLine = input.subject ? `**Subject:** ${CONTACT_SUBJECTS[input.subject]}\n` : '';
+
   // Shorter than the browser's 15 s, so a slow webhook can't post after the visitor saw a failure and retried.
   let response: Response;
   try {
@@ -91,7 +107,7 @@ export async function POST(request: Request): Promise<Response> {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        content: `**Name:** ${name}\n${discordLine}\n**Email:** ${input.email || '-'}\n**Phone:** ${oneLine(input.phone) || '-'}\n\n${input.message}`,
+        content: `**Name:** ${name}\n${discordLine}\n**Email:** ${input.email || '-'}\n**Phone:** ${oneLine(input.phone) || '-'}\n${subjectLine}\n${input.message}`,
         username: 'Portfolio contact',
         // Visitor text must never ping @everyone, roles or users.
         allowed_mentions: { parse: [] },

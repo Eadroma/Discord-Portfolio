@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAILTO_MAX, mailtoLink, validateContact } from './contact';
+import { isContactSubject, MAILTO_MAX, mailtoLink, validateContact } from './contact';
 
 const ok = { name: 'Ada', email: 'ada@example.com', phone: '', message: 'Hello' };
 
@@ -77,5 +77,16 @@ describe('mailtoLink', () => {
   it('never splits an emoji when cutting', () => {
     const link = mailtoLink('me@example.com', 'Hi', '👋'.repeat(600));
     expect(parts(link).body).toMatch(/^(👋)+…$/u);
+  });
+});
+
+describe('isContactSubject', () => {
+  it('accepts only the listed keys', () => {
+    expect(isContactSubject('job')).toBe(true);
+    expect(isContactSubject('mission')).toBe(true);
+    expect(isContactSubject('hello')).toBe(true);
+    for (const value of ['', 'Job', 'job ', 'toString', '__proto__', 42, null, undefined, {}]) {
+      expect(isContactSubject(value), JSON.stringify(value)).toBe(false);
+    }
   });
 });
