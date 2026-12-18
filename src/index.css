@@ -18,6 +18,20 @@
   --dist-sm: 4px;
   --dist-md: 8px;
   --dist-lg: 12px;
+  /* Contact typing dots: a 2px lift on a 1.2s loop, staggered by animation-delay. */
+  --animate-typing: typing 1.2s var(--ease-in-out) infinite;
+  @keyframes typing {
+    0%,
+    60%,
+    100% {
+      opacity: 0.35;
+      transform: none;
+    }
+    30% {
+      opacity: 1;
+      transform: translateY(calc(-1 * var(--dist-xs)));
+    }
+  }
 }
 
 /* Discord's 2023 palette, exposed through the shadcn variable names so ui/ components pick it up.

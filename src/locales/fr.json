@@ -134,6 +134,14 @@
         "missingMessage": "Écris ton message.",
         "tooLong": "Ce champ est trop long."
       }
+    },
+    "delivery": {
+      "sending": "Envoi…",
+      "sent": "Livré sur le Discord de {{name}}",
+      "failed": "Pas envoyé.",
+      "retry": "Réessayer",
+      "typing": "Réponse automatique…",
+      "autoReply": "Merci {{name}}, ton message est bien arrivé. Je te répondrai à {{email}}."
     }
   },
   "notification": {

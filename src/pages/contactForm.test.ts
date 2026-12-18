@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { errorField, exclusive, NEW_DRAFT, prepareContact } from './contactForm';
+import { errorField, exclusive, NEW_DRAFT, postContact, prepareContact } from './contactForm';
 
 const valid = { name: 'Ada', email: 'ada@example.com', phone: '', message: 'Hello' };
 
@@ -76,5 +76,41 @@ describe('exclusive', () => {
     const busy = { current: false };
     await expect(exclusive(busy, () => Promise.reject(new Error('network')))).rejects.toThrow();
     expect(busy.current).toBe(false);
+  });
+});
+
+describe('postContact', () => {
+  const reply = (status: number) => vi.fn(() => Promise.resolve(new Response(null, { status })));
+
+  it('reports a delivered message and sends the token when signed in', async () => {
+    const fetch = reply(200);
+    vi.stubGlobal('fetch', fetch);
+    await expect(postContact({ message: 'Hi' }, 'Bearer t')).resolves.toBe('sent');
+    const init = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(init[1].headers).toEqual({
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer t',
+    });
+    expect(init[1].signal).toBeInstanceOf(AbortSignal);
+    vi.unstubAllGlobals();
+  });
+
+  it('tells the rate limit apart from other failures', async () => {
+    vi.stubGlobal('fetch', reply(429));
+    await expect(postContact({}, null)).resolves.toBe('tooMany');
+    vi.stubGlobal('fetch', reply(500));
+    await expect(postContact({}, null)).resolves.toBe('failed');
+    vi.unstubAllGlobals();
+  });
+
+  it('turns a timeout into a failed send instead of throwing', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new DOMException('timed out', 'TimeoutError'))),
+    );
+    await expect(postContact({}, null)).resolves.toBe('failed');
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 });
