@@ -187,12 +187,7 @@ const PersonalCard: React.FC<PersonalCardProps> = ({ presence }) => {
               {t('profileHeader.message')}
             </Link>
             {/* Disabled until the CV exists (#9); aria-disabled keeps it focusable so the reason is heard. */}
-            <Button
-              variant="secondary"
-              aria-disabled="true"
-              aria-describedby="cv-unavailable"
-              className="cursor-not-allowed opacity-60 active:scale-100 hover:bg-secondary"
-            >
+            <Button variant="secondary" aria-disabled="true" aria-describedby="cv-unavailable">
               <Download aria-hidden="true" />
               {t('profileHeader.cv')}
             </Button>
