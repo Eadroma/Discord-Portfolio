@@ -6,7 +6,7 @@ import { profile } from '@/content/profile';
 import { avatarUrl, DISCORD_TOKEN_KEY, readDiscordUser } from '@/lib/discord';
 import type { ContactError } from '@/lib/contact';
 import type { DiscordUser } from '@/types/user';
-import { prepareContact } from './contactForm';
+import { NEW_DRAFT, prepareContact, SUBJECTS } from './contactForm';
 import type { ContactField } from './contactForm';
 
 interface SentMessage {
@@ -16,9 +16,6 @@ interface SentMessage {
   replyTo: string;
   at: Date;
 }
-
-const SUBJECTS = ['job', 'mission', 'hello'] as const;
-type Subject = (typeof SUBJECTS)[number];
 
 const label = 'text-sm font-semibold text-muted-foreground';
 const field =
@@ -33,7 +30,7 @@ const OwnerAvatar: React.FC<{ className: string }> = ({ className }) => (
 const FieldError: React.FC<{ id: string; text: string }> = ({ id, text }) => (
   <p
     id={id}
-    className="text-sm text-destructive transition-[opacity,translate] duration-(--dur-fast) ease-(--ease-out) starting:opacity-0 motion-safe:starting:-translate-y-(--dist-sm)"
+    className="text-sm text-destructive-text transition-[opacity,translate] duration-(--dur-fast) ease-(--ease-out) starting:opacity-0 motion-safe:starting:-translate-y-(--dist-sm)"
   >
     {text}
   </p>
@@ -45,8 +42,8 @@ const Contact: React.FC = () => {
   const [user, setUser] = useState<DiscordUser | null>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [message, setMessage] = useState('');
-  const [subject, setSubject] = useState<Subject | null>(null);
+  const [draft, setDraft] = useState(NEW_DRAFT);
+  const { message, subject } = draft;
   const [error, setError] = useState<{ field: ContactField; code: ContactError } | null>(null);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState<SentMessage[]>([]);
@@ -122,7 +119,7 @@ const Contact: React.FC = () => {
         ...list,
         { id: Date.now(), name, text: checked.input.message, replyTo: email, at: new Date() },
       ]);
-      setMessage('');
+      setDraft(NEW_DRAFT);
     } catch (error) {
       console.error('Failed to send message:', error);
       toast.error(t('notification.contact.error'));
@@ -159,7 +156,10 @@ const Contact: React.FC = () => {
             <h1 id="dm-title" className="text-lg leading-tight font-bold">
               {profile.name}
             </h1>
-            <p className="text-sm text-muted-foreground">{t('contact.conversation.online')}</p>
+            <p className="text-sm text-muted-foreground">
+              {/* "Online" only with a real status: the same one that shows the green dot. */}
+              {t(profile.status ? 'contact.conversation.online' : 'contact.conversation.reach')}
+            </p>
           </div>
         </header>
 
@@ -194,7 +194,7 @@ const Contact: React.FC = () => {
                       type="button"
                       aria-pressed={subject === key}
                       onClick={() => {
-                        setSubject(subject === key ? null : key);
+                        setDraft({ message, subject: subject === key ? null : key });
                         messageRef.current?.focus();
                       }}
                       className="min-h-11 rounded-full border border-transparent bg-secondary px-3.5 font-semibold outline-none transition-[background-color,scale] duration-(--dur-fast) ease-(--ease-out) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring active:duration-(--dur-press) motion-safe:active:scale-96 aria-pressed:border-primary aria-pressed:bg-primary/18"
@@ -321,7 +321,7 @@ const Contact: React.FC = () => {
                 rows={1}
                 value={message}
                 onChange={(e) => {
-                  setMessage(e.target.value);
+                  setDraft({ message: e.target.value, subject });
                   clear('message');
                 }}
                 // Enter sends, Shift+Enter starts a new line, as in Discord.

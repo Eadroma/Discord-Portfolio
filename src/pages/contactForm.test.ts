@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { errorField, prepareContact } from './contactForm';
+import { errorField, NEW_DRAFT, prepareContact } from './contactForm';
 
 const valid = { name: 'Ada', email: 'ada@example.com', phone: '', message: 'Hello' };
 
@@ -48,5 +48,11 @@ describe('prepareContact', () => {
       error: 'tooLong',
       field: 'message',
     });
+  });
+});
+
+describe('NEW_DRAFT', () => {
+  it('clears the subject along with the message after a send', () => {
+    expect(NEW_DRAFT).toEqual({ message: '', subject: null });
   });
 });

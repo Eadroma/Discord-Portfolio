@@ -3,6 +3,16 @@ import type { ContactError, ContactInput } from '../lib/contact';
 
 export type ContactField = 'name' | 'email' | 'message';
 
+export const SUBJECTS = ['job', 'mission', 'hello'] as const;
+
+/** What the visitor is writing: a sent message starts a new draft, with no subject. */
+export interface Draft {
+  message: string;
+  subject: (typeof SUBJECTS)[number] | null;
+}
+
+export const NEW_DRAFT: Draft = { message: '', subject: null };
+
 const FIELDS: ContactField[] = ['name', 'email', 'message'];
 
 /** The field an error from validateContact belongs to, so the error shows under it. */

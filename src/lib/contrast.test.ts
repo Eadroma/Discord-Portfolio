@@ -47,7 +47,7 @@ describe('status text colors', () => {
     ['light', light],
     ['dark', dark],
   ] as const) {
-    for (const name of ['online-text', 'idle-text']) {
+    for (const name of ['online-text', 'idle-text', 'destructive-text']) {
       it(`--${name} reaches 4.5:1 on --card in ${theme}`, () => {
         expect(contrast(themed(body, name), themed(body, 'card'))).toBeGreaterThanOrEqual(4.5);
       });

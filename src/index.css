@@ -47,6 +47,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-text: var(--destructive-text);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -87,6 +88,8 @@
   /* --online and --idle are for status dots; text needs these darker shades to reach 4.5:1 on --card. */
   --online-text: #1a7f44;
   --idle-text: #8a6200;
+  /* Error text; borders keep --destructive. */
+  --destructive-text: #da373c;
   /* Overridden at runtime from profile.json `theme`. */
   --profile-primary: #5865f2;
   --profile-accent: #eb459e;
@@ -112,6 +115,7 @@
   --link: #00a8fc;
   --online-text: #34c46f;
   --idle-text: #f0b232;
+  --destructive-text: #fa777c;
 }
 
 @layer base {

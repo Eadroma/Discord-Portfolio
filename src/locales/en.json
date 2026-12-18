@@ -107,6 +107,7 @@
     },
     "conversation": {
       "online": "Online · your message lands on my Discord",
+      "reach": "Your message lands on my Discord",
       "auto": "auto",
       "greeting": "Hi! Tell me who you are and what you are looking for. Pick a subject to go faster:",
       "subjects": "Message subject",
