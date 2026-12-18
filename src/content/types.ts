@@ -13,6 +13,10 @@ export interface Experience {
   /** null while the job is current */
   endDate: string | null;
   description?: Localized;
+  /** Up to 10 names of 30 characters at most, shown as language chips. */
+  stack?: string[];
+  /** Key result in one sentence, 160 characters at most. */
+  highlight?: Localized;
 }
 
 export interface Skill {
@@ -28,6 +32,8 @@ export interface Profile {
   location: Localized;
   /** Availability line under the name, like a Discord custom status. */
   status?: Localized;
+  /** Whole years in the trade (1 to 80), shown in the profile header; absent until written. */
+  yearsOfExperience?: number;
   email: string;
   phone: string;
   /** `github` is a username, used for the repos panel; `discord` is shown as @handle on the contact card. */

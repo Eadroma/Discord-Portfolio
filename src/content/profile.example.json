@@ -61,6 +61,14 @@
       "description": {
         "en": "Worked on building and improving user interfaces for various web projects.",
         "fr": "A travaillé sur la création et l'amélioration d'interfaces utilisateur pour divers projets web."
+      },
+      "stack": [
+        "React",
+        "TypeScript"
+      ],
+      "highlight": {
+        "en": "Replace with one key result, with a real figure.",
+        "fr": "À remplacer par un résultat clé, avec un chiffre réel."
       }
     },
     {

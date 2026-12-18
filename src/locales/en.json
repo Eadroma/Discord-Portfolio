@@ -127,6 +127,11 @@
       "months_one": "{{count}} month",
       "months_other": "{{count}} months",
       "yearsAndMonths": "{{years}}, {{months}}"
+    },
+    "stack": "Stack",
+    "slots": {
+      "stack": "Stack to fill in",
+      "highlight": "Key result to write (one sentence, a real figure)"
     }
   },
   "notFound": {
@@ -197,7 +202,9 @@
       "choiceText": "Why",
       "images": "Screenshots",
       "imageSrc": "File or link",
-      "imageAlt": "What the screenshot shows"
+      "imageAlt": "What the screenshot shows",
+      "highlight": "Key result",
+      "yearsOfExperience": "Years in the trade"
     },
     "hints": {
       "status": "Shown under your name. Leave both languages empty to hide it.",
@@ -208,7 +215,9 @@
       "projects": "The first three are pinned on the home page. Each case-study section appears once written, in both languages.",
       "slug": "Page address: /projets/{{slug}}",
       "stack": "Separated by commas.",
-      "images": "Put the file in public/projects/ and write /projects/<file>, or paste an https link. The first one is the cover."
+      "images": "Put the file in public/projects/ and write /projects/<file>, or paste an https link. The first one is the cover.",
+      "highlight": "One sentence, 160 characters at most.",
+      "yearsOfExperience": "Whole number, shown in the profile header. Leave empty to hide it."
     },
     "lang": {
       "en": "English",

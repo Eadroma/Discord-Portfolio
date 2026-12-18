@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import real from '../content/profile.json';
 import example from '../content/profile.example.json';
+import type { Experience } from '../content/types';
 import { validateProfile, type Issue } from './profileSchema';
 
 const clone = () => structuredClone(real) as Record<string, unknown> & typeof real;
@@ -30,6 +31,7 @@ describe('validateProfile', () => {
 
   it('removes an availability status left empty in both languages', () => {
     const result = validateProfile({ ...clone(), status: { en: '', fr: '' } });
+    expect(result.ok).toBe(true);
     expect(result.ok && 'status' in result.profile).toBe(false);
   });
 
@@ -97,7 +99,60 @@ describe('validateProfile', () => {
     const p = structuredClone(example);
     p.projects[0] = { ...p.projects[0], problem: { en: '', fr: '' } };
     const result = validateProfile(p);
+    expect(result.ok).toBe(true);
     expect(result.ok && 'problem' in (result.profile.projects?.[0] ?? {})).toBe(false);
+  });
+
+  it('keeps an experience stack and highlight, and omits them when empty', () => {
+    const p = clone();
+    const xp: Experience[] = p.experiences;
+    const highlight = { en: 'Shipped it', fr: 'Livré' };
+    xp[0] = { ...xp[0], stack: ['React', ' '], highlight };
+    xp[1] = { ...xp[1], stack: [], highlight: { en: '', fr: '' } };
+    const result = validateProfile(p);
+    expect(result.ok && result.profile.experiences[0]).toMatchObject({
+      stack: ['React'],
+      highlight,
+    });
+    expect(result.ok).toBe(true);
+    const empty = result.ok ? result.profile.experiences[1] : {};
+    expect('stack' in empty || 'highlight' in empty).toBe(false);
+  });
+
+  it('limits an experience stack to 10 items of 30 characters and a highlight to 160', () => {
+    const p = clone();
+    const xp: Experience[] = p.experiences;
+    xp[0] = {
+      ...xp[0],
+      stack: Array.from({ length: 11 }, (_, i) => `Tech ${String(i)}`),
+    };
+    xp[1] = {
+      ...xp[1],
+      stack: ['x'.repeat(31)],
+      highlight: { en: 'x'.repeat(161), fr: 'ok' },
+    };
+    xp[2] = { ...xp[2], stack: 'React' as unknown as string[] };
+    expect(issuesOf(p)).toEqual([
+      { path: 'experiences.0.stack', code: 'tooMany' },
+      { path: 'experiences.1.stack.0', code: 'tooLong' },
+      { path: 'experiences.1.highlight.en', code: 'tooLong' },
+      { path: 'experiences.2.stack', code: 'invalidType' },
+    ]);
+  });
+
+  it('accepts whole years of experience from 1 to 80, or none', () => {
+    const withYears = (yearsOfExperience: unknown) =>
+      validateProfile({ ...clone(), yearsOfExperience });
+    const kept = withYears(6);
+    expect(kept.ok && kept.profile.yearsOfExperience).toBe(6);
+    const absent = withYears(undefined);
+    expect(absent.ok && 'yearsOfExperience' in absent.profile).toBe(false);
+    for (const bad of [-1, 0, 2.5, 81, '6', null, Number.NaN]) {
+      const result = withYears(bad);
+      expect(result.ok ? [] : result.issues).toEqual([
+        { path: 'yearsOfExperience', code: 'invalidType' },
+      ]);
+    }
   });
 
   it('rejects something that is not a profile at all', () => {

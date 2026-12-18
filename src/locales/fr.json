@@ -127,6 +127,11 @@
       "months_one": "{{count}} mois",
       "months_other": "{{count}} mois",
       "yearsAndMonths": "{{years}} et {{months}}"
+    },
+    "stack": "Stack",
+    "slots": {
+      "stack": "Stack à renseigner",
+      "highlight": "Résultat clé à écrire (une phrase, un chiffre réel)"
     }
   },
   "notFound": {
@@ -197,7 +202,9 @@
       "choiceText": "Pourquoi",
       "images": "Captures",
       "imageSrc": "Fichier ou lien",
-      "imageAlt": "Ce que montre la capture"
+      "imageAlt": "Ce que montre la capture",
+      "highlight": "Résultat clé",
+      "yearsOfExperience": "Années de métier"
     },
     "hints": {
       "status": "Affiché sous ton nom. Laisse les deux langues vides pour le masquer.",
@@ -208,7 +215,9 @@
       "projects": "Les trois premiers sont épinglés sur l’accueil. Chaque section de l’étude de cas apparaît une fois écrite, dans les deux langues.",
       "slug": "Adresse de la page : /projets/{{slug}}",
       "stack": "Séparées par des virgules.",
-      "images": "Mets le fichier dans public/projects/ et écris /projects/<fichier>, ou colle un lien https. La première sert de couverture."
+      "images": "Mets le fichier dans public/projects/ et écris /projects/<fichier>, ou colle un lien https. La première sert de couverture.",
+      "highlight": "Une phrase, 160 caractères au plus.",
+      "yearsOfExperience": "Nombre entier, affiché dans l’en-tête du profil. Laisser vide pour le masquer."
     },
     "lang": {
       "en": "Anglais",

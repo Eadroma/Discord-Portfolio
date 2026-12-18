@@ -43,6 +43,10 @@ export const PROFILE_LIMITS = {
   experiences: 30,
   projects: 12,
   longText: 2000,
+  stack: 10,
+  stackItem: 30,
+  highlight: 160,
+  yearsOfExperience: 80,
 } as const;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -96,9 +100,27 @@ export function validateProfile(input: unknown): ProfileValidation {
 
   // Optional bilingual text: absent, or both languages filled.
   const optionalLocalized = (value: unknown, path: string, max: number): Localized | undefined => {
-    if (value === undefined) return undefined;
-    const result = localized(value, path, max);
-    return result.en || result.fr ? result : undefined;
+    const blank = (v: unknown) => v === undefined || (typeof v === 'string' && !v.trim());
+    if (value === undefined || (isObject(value) && blank(value.en) && blank(value.fr))) {
+      return undefined;
+    }
+    return localized(value, path, max);
+  };
+
+  // Up to 10 short names, from the admin's comma-separated field.
+  const stackList = (value: unknown, path: string): string[] => {
+    if (!Array.isArray(value)) {
+      fail(path, 'invalidType');
+      return [];
+    }
+    if (value.length > PROFILE_LIMITS.stack) fail(path, 'tooMany');
+    const stack: string[] = [];
+    value.forEach((s: unknown, j) => {
+      // A trailing comma in the admin's "Rust, Tauri," field leaves an empty item: skip it.
+      if (typeof s === 'string' && !s.trim()) return;
+      stack.push(text(s, `${path}.${j}`, PROFILE_LIMITS.stackItem));
+    });
+    return stack;
   };
 
   if (!isObject(input)) return { ok: false, issues: [{ path: '', code: 'invalidType' }] };
@@ -109,6 +131,17 @@ export function validateProfile(input: unknown): ProfileValidation {
   const description = localized(p.description, 'description', PROFILE_LIMITS.text);
   const location = localized(p.location, 'location', PROFILE_LIMITS.short);
   const status = optionalLocalized(p.status, 'status', PROFILE_LIMITS.status);
+  const years = p.yearsOfExperience;
+  if (
+    years !== undefined &&
+    !(
+      Number.isInteger(years) &&
+      Number(years) >= 1 &&
+      Number(years) <= PROFILE_LIMITS.yearsOfExperience
+    )
+  ) {
+    fail('yearsOfExperience', 'invalidType');
+  }
 
   const email = text(p.email, 'email', PROFILE_LIMITS.short);
   if (email && !EMAIL.test(email)) fail('email', 'invalidEmail');
@@ -171,6 +204,10 @@ export function validateProfile(input: unknown): ProfileValidation {
         PROFILE_LIMITS.text,
       );
       if (expDescription) experience.description = expDescription;
+      const expStack = e.stack === undefined ? [] : stackList(e.stack, `${at}.stack`);
+      if (expStack.length) experience.stack = expStack;
+      const highlight = optionalLocalized(e.highlight, `${at}.highlight`, PROFILE_LIMITS.highlight);
+      if (highlight) experience.highlight = highlight;
       experiences.push(experience);
     });
   }
@@ -190,16 +227,7 @@ export function validateProfile(input: unknown): ProfileValidation {
       const repo = text(r.repo, `${at}.repo`, 100);
       if (repo && !REPO.test(repo)) fail(`${at}.repo`, 'invalidUsername');
 
-      const stack: string[] = [];
-      if (!Array.isArray(r.stack)) fail(`${at}.stack`, 'invalidType');
-      else {
-        if (r.stack.length > 10) fail(`${at}.stack`, 'tooMany');
-        r.stack.forEach((s: unknown, j) => {
-          // A trailing comma in the admin's "Rust, Tauri," field leaves an empty item: skip it.
-          if (typeof s === 'string' && !s.trim()) return;
-          stack.push(text(s, `${at}.stack.${j}`, 30));
-        });
-      }
+      const stack = stackList(r.stack, `${at}.stack`);
 
       const demo = text(r.demo, `${at}.demo`, 300, false);
       if (demo && !isHttpsUrl(demo)) fail(`${at}.demo`, 'invalidUrl');
@@ -274,6 +302,7 @@ export function validateProfile(input: unknown): ProfileValidation {
     description,
     location,
     ...(status ? { status } : {}),
+    ...(typeof years === 'number' ? { yearsOfExperience: years } : {}),
     email,
     phone,
     theme: { primary, accent },
