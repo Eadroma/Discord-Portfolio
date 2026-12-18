@@ -22,10 +22,10 @@ const pageLinks = [
   { id: 'contact', to: '/contact', key: 'header.navigation.contact', onClick: undefined },
 ] as const;
 
-const currentPage = (pathname: string) =>
-  pathname === '/'
+const currentPage = (pathname: string, hash: string) =>
+  pathname === '/' && hash !== '#projets'
     ? 'profile'
-    : pathname.startsWith('/projets/')
+    : pathname === '/' || pathname.startsWith('/projets/')
       ? 'projects'
       : pathname === '/contact'
         ? 'contact'
@@ -43,8 +43,8 @@ const initials = profile.name
 
 const Navbar: React.FC = () => {
   const { t } = useTranslation();
-  const { pathname } = useLocation();
-  const current = currentPage(pathname);
+  const { pathname, hash } = useLocation();
+  const current = currentPage(pathname, hash);
   const { VITE_DISCORD_CLIENT_ID: clientId, VITE_DISCORD_REDIRECT_URI: redirectUri } = import.meta
     .env;
 
@@ -112,6 +112,6 @@ const Navbar: React.FC = () => {
 };
 
 // A static, not a named export, so the file still only exports a component (react-refresh lint).
-const NavbarWithLinks = Object.assign(Navbar, { pageLinks });
+const NavbarWithLinks = Object.assign(Navbar, { pageLinks, currentPage });
 
 export default NavbarWithLinks;

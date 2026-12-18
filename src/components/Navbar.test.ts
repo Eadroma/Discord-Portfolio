@@ -17,3 +17,16 @@ describe('Navbar page links', () => {
     expect(others.map((link) => link.onClick)).toEqual([undefined, undefined]);
   });
 });
+
+describe('Navbar current page', () => {
+  it.each([
+    ['/', '', 'profile'],
+    ['/', '#projets', 'projects'],
+    ['/projets/x', '', 'projects'],
+    ['/contact', '', 'contact'],
+    ['/nope', '', null],
+    ['/admin', '', null],
+  ])('%s%s marks %s', (pathname, hash, expected) => {
+    expect(Navbar.currentPage(pathname, hash)).toBe(expected);
+  });
+});
