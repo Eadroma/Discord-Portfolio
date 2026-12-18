@@ -57,7 +57,7 @@ const GitHubRepos: React.FC = () => {
     };
   }, [username]);
 
-  // Filtered here, not in the cached request, so an edited hiddenRepos applies without a reload.
+  // Filtered at render time so the cached request keeps the raw list.
   const repos = useMemo(() => visibleRepos(allRepos, profile.hiddenRepos), [allRepos]);
 
   const languages = useMemo(
