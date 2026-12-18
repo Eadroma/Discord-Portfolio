@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import type { Localized } from '@/content/profile';
@@ -77,6 +77,38 @@ export const Field: React.FC<FieldProps> = ({
         )
       )}
     </div>
+  );
+};
+
+/** "Rust, Tauri," → ["Rust", "Tauri", ""]: validateProfile drops the empty items. */
+const splitList = (text: string): string[] => text.split(',').map((s) => s.trimStart());
+
+// Separator for comparing lists, one no item can contain.
+const SEP = '\u0000';
+
+interface ListFieldProps extends Omit<FieldProps, 'value' | 'onChange' | 'multiline' | 'type'> {
+  value: readonly string[];
+  onChange: (value: string[]) => void;
+}
+
+/**
+ * A comma-separated list in one text field. It keeps the text as typed: rebuilding it from the list
+ * ("a,b" → "a, b") would change the value under the cursor and send the cursor to the end.
+ */
+export const ListField: React.FC<ListFieldProps> = ({ value, onChange, ...field }) => {
+  const [text, setText] = useState(() => value.join(', '));
+  // The list changed from outside (a reload, a removed row): show it, since the text is stale.
+  if (splitList(text).join(SEP) !== value.join(SEP)) setText(value.join(', '));
+
+  return (
+    <Field
+      {...field}
+      value={text}
+      onChange={(next) => {
+        setText(next);
+        onChange(splitList(next));
+      }}
+    />
   );
 };
 

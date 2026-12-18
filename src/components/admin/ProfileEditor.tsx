@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Experience, Profile } from '@/content/profile';
-import { Field, LocalizedField, Section } from './fields';
+import { Field, ListField, LocalizedField, Section } from './fields';
 import ProjectsEditor from './ProjectsEditor';
 
 interface ProfileEditorProps {
@@ -120,13 +120,12 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ draft, patch, errorAt, ha
             onChange={(v) => patch((d) => (d.socials.github = v))}
             error={errorAt('socials.github')}
           />
-          <Field
+          <ListField
             id="hiddenRepos"
             label={t('admin.fields.hiddenRepos')}
             hint={t('admin.hints.hiddenRepos')}
-            // An item left empty while typing ("dotfiles, ") is dropped by validateProfile.
-            value={(draft.hiddenRepos ?? []).join(', ')}
-            onChange={(v) => patch((d) => (d.hiddenRepos = v.split(',').map((s) => s.trimStart())))}
+            value={draft.hiddenRepos ?? []}
+            onChange={(v) => patch((d) => (d.hiddenRepos = v))}
             error={
               errorAt('hiddenRepos') ??
               draft.hiddenRepos?.map((_, i) => errorAt(`hiddenRepos.${String(i)}`)).find(Boolean)
@@ -300,15 +299,12 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ draft, patch, errorAt, ha
                   errors={localizedErrors(`experiences.${i}.description`)}
                   multiline
                 />
-                <Field
+                <ListField
                   id={`exp-${i}-stack`}
                   label={t('admin.fields.stack')}
                   hint={t('admin.hints.stack')}
-                  // An item left empty while typing ("Rust, ") is dropped by validateProfile.
-                  value={(experience.stack ?? []).join(', ')}
-                  onChange={(v) =>
-                    editExperience((e) => (e.stack = v.split(',').map((s) => s.trimStart())))
-                  }
+                  value={experience.stack ?? []}
+                  onChange={(v) => editExperience((e) => (e.stack = v))}
                   error={
                     errorAt(`experiences.${i}.stack`) ??
                     experience.stack

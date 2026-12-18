@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { AlertCircle, ArrowDown, ArrowUp, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Localized, Profile, Project } from '@/content/profile';
-import { Field, LocalizedField, Section } from './fields';
+import { Field, ListField, LocalizedField, Section } from './fields';
 
 interface ProjectsEditorProps {
   projects: Project[];
@@ -140,15 +140,12 @@ const ProjectsEditor: React.FC<ProjectsEditorProps> = ({
                   />
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <Field
+                    <ListField
                       id={`${at}-stack`}
                       label={t('admin.fields.stack')}
                       hint={t('admin.hints.stack')}
-                      // An item left empty while typing ("Rust, ") is dropped by validateProfile.
-                      value={project.stack.join(', ')}
-                      onChange={(v) =>
-                        edit((p) => (p.stack = v.split(',').map((s) => s.trimStart())))
-                      }
+                      value={project.stack}
+                      onChange={(v) => edit((p) => (p.stack = v))}
                       error={errorAt(`${at}.stack`)}
                     />
                     <Field
