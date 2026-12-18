@@ -44,6 +44,7 @@ const ProjectsEditor: React.FC<ProjectsEditorProps> = ({
           const at = `projects.${i}`;
           const edit = (change: (p: Project) => void) => editProjects((list) => change(list[i]));
           const name = project.title || t('admin.newProject');
+          const statusError = errorAt(`${at}.projectStatus`);
 
           return (
             <li key={i} className="rounded-lg border bg-secondary/40">
@@ -191,13 +192,23 @@ const ProjectsEditor: React.FC<ProjectsEditorProps> = ({
                           else delete p.projectStatus;
                         });
                       }}
-                      aria-invalid={errorAt(`${at}.projectStatus`) ? true : undefined}
+                      aria-invalid={statusError ? true : undefined}
+                      aria-describedby={statusError ? `${at}-projectStatus-error` : undefined}
                       className="h-11 rounded-md border border-input bg-secondary px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive"
                     >
+                      {/* An unknown value gets its own blank option, so picking any listed one fires change. */}
+                      {!['', 'ongoing', 'done'].includes(project.projectStatus ?? '') && (
+                        <option value={project.projectStatus} disabled />
+                      )}
                       <option value="">{t('projects.projectStatus.none')}</option>
                       <option value="ongoing">{t('projects.projectStatus.ongoing')}</option>
                       <option value="done">{t('projects.projectStatus.done')}</option>
                     </select>
+                    {statusError && (
+                      <p id={`${at}-projectStatus-error`} className="text-sm text-destructive">
+                        {statusError}
+                      </p>
+                    )}
                   </div>
 
                   <LocalizedField
