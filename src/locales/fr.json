@@ -387,5 +387,11 @@
   "personalCard": {
     "years_one": "{{count}} an de métier",
     "years_other": "{{count}} ans de métier"
+  },
+  "profileTabs": {
+    "label": "Profil",
+    "about": "À propos",
+    "projects": "Projets",
+    "experience": "Parcours"
   }
 }

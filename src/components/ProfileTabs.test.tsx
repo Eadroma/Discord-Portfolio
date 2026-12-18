@@ -1,0 +1,131 @@
+// @vitest-environment happy-dom
+import { act, useState } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import ProfileTabs from './ProfileTabs';
+
+const animate = vi.fn();
+const cancel = vi.fn();
+let reducedMotion = false;
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  reducedMotion = false;
+  animate.mockReset();
+  cancel.mockReset();
+  vi.stubGlobal('matchMedia', () => ({ matches: reducedMotion }));
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  // happy-dom has no FontFaceSet.
+  Object.defineProperty(document, 'fonts', {
+    value: { ready: Promise.resolve() },
+    configurable: true,
+  });
+  HTMLElement.prototype.animate = animate;
+  HTMLElement.prototype.getAnimations = () => [{ cancel } as unknown as Animation];
+  container = document.createElement('div');
+  document.body.append(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => {
+    root.unmount();
+  });
+  container.remove();
+  vi.unstubAllGlobals();
+});
+
+const Harness = () => {
+  const [selected, setSelected] = useState('a');
+  return (
+    <ProfileTabs
+      label="Profile"
+      selected={selected}
+      onSelect={setSelected}
+      tabs={[
+        { id: 'a', label: 'A', panel: 'Panel A' },
+        { id: 'b', label: 'B', panel: 'Panel B' },
+        { id: 'c', label: 'C', panel: 'Panel C' },
+      ]}
+    />
+  );
+};
+
+const render = () => {
+  act(() => {
+    root.render(<Harness />);
+  });
+};
+const tabs = () => [...container.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+const selectedId = () => container.querySelector('[aria-selected=true]')?.id;
+const press = (key: string) => {
+  act(() => {
+    document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+  });
+};
+
+it('follows the ARIA tabs pattern', () => {
+  render();
+  expect(container.querySelector('[role=tablist]')?.getAttribute('aria-label')).toBe('Profile');
+  expect(tabs().map((tab) => [tab.id, tab.getAttribute('aria-controls'), tab.tabIndex])).toEqual([
+    ['a-tab', 'a-panel', 0],
+    ['b-tab', 'b-panel', -1],
+    ['c-tab', 'c-panel', -1],
+  ]);
+  const panels = [...container.querySelectorAll<HTMLElement>('[role=tabpanel]')];
+  expect(panels.map((panel) => [panel.getAttribute('aria-labelledby'), panel.hidden])).toEqual([
+    ['a-tab', false],
+    ['b-tab', true],
+    ['c-tab', true],
+  ]);
+  // No entrance on first render: the page transition already fades the page in.
+  expect(animate).not.toHaveBeenCalled();
+});
+
+it('moves selection and focus with the arrows, Home and End, wrapping', () => {
+  render();
+  tabs()[0].focus();
+  press('ArrowRight');
+  expect(selectedId()).toBe('b-tab');
+  expect(document.activeElement?.id).toBe('b-tab');
+  expect(tabs().map((tab) => tab.tabIndex)).toEqual([-1, 0, -1]);
+  press('End');
+  expect(selectedId()).toBe('c-tab');
+  press('ArrowRight');
+  expect(selectedId()).toBe('a-tab');
+  press('ArrowLeft');
+  expect(selectedId()).toBe('c-tab');
+  press('Home');
+  expect(document.activeElement?.id).toBe('a-tab');
+  press('a');
+  expect(selectedId()).toBe('a-tab');
+});
+
+it('fades the new panel in, cancelling the running entrance', () => {
+  render();
+  act(() => {
+    tabs()[1].click();
+  });
+  expect(cancel).toHaveBeenCalled();
+  expect(animate).toHaveBeenCalledTimes(1);
+  const [keyframes, options] = animate.mock.calls[0] as [Keyframe[], KeyframeAnimationOptions];
+  expect(keyframes[0]).toEqual({ opacity: 0, transform: 'translateY(4px)' });
+  expect(options.duration).toBe(240);
+  expect(animate.mock.contexts[0]).toBe(container.querySelector('#b-panel'));
+});
+
+it('only fades, 150 ms, with reduced motion', () => {
+  reducedMotion = true;
+  render();
+  act(() => {
+    tabs()[2].click();
+  });
+  expect(animate).toHaveBeenCalledWith([{ opacity: 0 }, { opacity: 1 }], { duration: 150 });
+});
