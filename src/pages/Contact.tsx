@@ -6,7 +6,7 @@ import { profile } from '@/content/profile';
 import { avatarUrl, DISCORD_TOKEN_KEY, readDiscordUser } from '@/lib/discord';
 import type { ContactError } from '@/lib/contact';
 import type { DiscordUser } from '@/types/user';
-import { NEW_DRAFT, prepareContact, SUBJECTS } from './contactForm';
+import { exclusive, NEW_DRAFT, prepareContact, SUBJECTS } from './contactForm';
 import type { ContactField } from './contactForm';
 
 interface SentMessage {
@@ -49,6 +49,8 @@ const Contact: React.FC = () => {
   const [sent, setSent] = useState<SentMessage[]>([]);
   const endRef = useRef<HTMLDivElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
+  // Synchronous: a second Enter can land before React re-renders with `sending`.
+  const busy = useRef(false);
 
   useEffect(() => {
     const stored = readDiscordUser();
@@ -77,56 +79,59 @@ const Contact: React.FC = () => {
       ? { 'aria-invalid': true, 'aria-describedby': `contact-${target}-error` }
       : {};
 
-  const send = async (form: HTMLFormElement) => {
-    const subjectLine = subject
-      ? t('contact.conversation.subjectLine', {
-          subject: t(`contact.conversation.subject.${subject}.subject`),
-        })
-      : '';
-    // The phone field is gone; the server still takes the key, empty.
-    const checked = prepareContact({ name, email, phone: '', message }, subjectLine);
-    if ('error' in checked) {
-      setError({ field: checked.field, code: checked.error });
-      document.getElementById(`contact-${checked.field}`)?.focus();
-      return;
-    }
-    setError(null);
-
-    setSending(true);
-    try {
-      const website = new FormData(form).get('website');
-      // The server asks Discord who owns this token and signs the message with that account.
-      const token = user ? sessionStorage.getItem(DISCORD_TOKEN_KEY) : null;
-      const response = await fetch('/api/contact', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: token } : {}),
-        },
-        body: JSON.stringify({ ...checked.input, website }),
-      });
-      if (!response.ok) {
-        toast.error(
-          t(
-            response.status === 429
-              ? 'notification.contact.tooManyRequests'
-              : 'notification.contact.error',
-          ),
-        );
+  const send = (form: HTMLFormElement) =>
+    exclusive(busy, async () => {
+      const subjectLine = subject
+        ? t('contact.conversation.subjectLine', {
+            subject: t(`contact.conversation.subject.${subject}.subject`),
+          })
+        : '';
+      // The phone field is gone; the server still takes the key, empty.
+      const checked = prepareContact({ name, email, phone: '', message }, subjectLine);
+      if ('error' in checked) {
+        setError({ field: checked.field, code: checked.error });
+        document.getElementById(`contact-${checked.field}`)?.focus();
         return;
       }
-      setSent((list) => [
-        ...list,
-        { id: Date.now(), name, text: checked.input.message, replyTo: email, at: new Date() },
-      ]);
-      setDraft(NEW_DRAFT);
-    } catch (error) {
-      console.error('Failed to send message:', error);
-      toast.error(t('notification.contact.error'));
-    } finally {
-      setSending(false);
-    }
-  };
+      setError(null);
+
+      setSending(true);
+      try {
+        const website = new FormData(form).get('website');
+        // The server asks Discord who owns this token and signs the message with that account.
+        const token = user ? sessionStorage.getItem(DISCORD_TOKEN_KEY) : null;
+        const response = await fetch('/api/contact', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: token } : {}),
+          },
+          body: JSON.stringify({ ...checked.input, website }),
+        });
+        if (!response.ok) {
+          toast.error(
+            t(
+              response.status === 429
+                ? 'notification.contact.tooManyRequests'
+                : 'notification.contact.error',
+            ),
+          );
+          return;
+        }
+        setSent((list) => [
+          ...list,
+          { id: Date.now(), name, text: checked.input.message, replyTo: email, at: new Date() },
+        ]);
+        setDraft(NEW_DRAFT);
+      } catch (error) {
+        console.error('Failed to send message:', error);
+        toast.error(t('notification.contact.error'));
+      } finally {
+        setSending(false);
+        // The disabled send button dropped focus to <body>: give it back to the message.
+        messageRef.current?.focus();
+      }
+    });
 
   const errorText = (target: ContactField) =>
     error?.field === target && (

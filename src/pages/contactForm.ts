@@ -45,3 +45,20 @@ export function prepareContact(
   if (error) return { error, field: errorField(error, withSubject) };
   return { input: withSubject };
 }
+
+/**
+ * Runs `task` unless one is already running. Enter calls requestSubmit(), which the
+ * disabled send button does not stop, so the form itself must refuse a second send.
+ */
+export async function exclusive(
+  busy: { current: boolean },
+  task: () => Promise<void>,
+): Promise<void> {
+  if (busy.current) return;
+  busy.current = true;
+  try {
+    await task();
+  } finally {
+    busy.current = false;
+  }
+}

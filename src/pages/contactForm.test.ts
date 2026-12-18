@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { errorField, NEW_DRAFT, prepareContact } from './contactForm';
+import { describe, expect, it, vi } from 'vitest';
+import { errorField, exclusive, NEW_DRAFT, prepareContact } from './contactForm';
 
 const valid = { name: 'Ada', email: 'ada@example.com', phone: '', message: 'Hello' };
 
@@ -54,5 +54,27 @@ describe('prepareContact', () => {
 describe('NEW_DRAFT', () => {
   it('clears the subject along with the message after a send', () => {
     expect(NEW_DRAFT).toEqual({ message: '', subject: null });
+  });
+});
+
+describe('exclusive', () => {
+  it('sends once when the form is submitted again during a send', async () => {
+    let finish = () => {};
+    const fetch = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    const busy = { current: false };
+    const first = exclusive(busy, fetch);
+    await exclusive(busy, fetch);
+    await exclusive(busy, fetch);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    finish();
+    await first;
+    await exclusive(busy, fetch.mockResolvedValueOnce());
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('frees the form after a failed send', async () => {
+    const busy = { current: false };
+    await expect(exclusive(busy, () => Promise.reject(new Error('network')))).rejects.toThrow();
+    expect(busy.current).toBe(false);
   });
 });
