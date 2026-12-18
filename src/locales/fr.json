@@ -377,5 +377,11 @@
       "cover": "Capture pleine largeur à venir",
       "fact": "à renseigner"
     }
+  },
+  "navbar": {
+    "profile": "Profil",
+    "pages": "Pages",
+    "homeLink": "Accueil, {{name}}",
+    "nameSlot": "Nom"
   }
 }

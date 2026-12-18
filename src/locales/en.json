@@ -377,5 +377,11 @@
       "cover": "Full-width screenshot to come",
       "fact": "to fill in"
     }
+  },
+  "navbar": {
+    "profile": "Profile",
+    "pages": "Pages",
+    "homeLink": "Home, {{name}}",
+    "nameSlot": "Name"
   }
 }
