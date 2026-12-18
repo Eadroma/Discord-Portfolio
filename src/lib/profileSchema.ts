@@ -113,12 +113,12 @@ export function validateProfile(input: unknown): ProfileValidation {
       fail(path, 'invalidType');
       return [];
     }
-    if (value.length > PROFILE_LIMITS.stack) fail(path, 'tooMany');
+    // A trailing comma in the admin's "Rust, Tauri," field leaves an empty item: skip it before counting.
+    const blank = (s: unknown) => typeof s === 'string' && !s.trim();
+    if (value.filter((s) => !blank(s)).length > PROFILE_LIMITS.stack) fail(path, 'tooMany');
     const stack: string[] = [];
     value.forEach((s: unknown, j) => {
-      // A trailing comma in the admin's "Rust, Tauri," field leaves an empty item: skip it.
-      if (typeof s === 'string' && !s.trim()) return;
-      stack.push(text(s, `${path}.${j}`, PROFILE_LIMITS.stackItem));
+      if (!blank(s)) stack.push(text(s, `${path}.${j}`, PROFILE_LIMITS.stackItem));
     });
     return stack;
   };
@@ -313,3 +313,9 @@ export function validateProfile(input: unknown): ProfileValidation {
   };
   return { ok: true, profile };
 }
+
+/** Issues the admin form shows: live local ones after a first try, plus the server's last 400. */
+export const shownIssues = (draft: unknown, attempted: boolean, serverIssues: Issue[]): Issue[] => {
+  const live = attempted ? validateProfile(draft) : null;
+  return [...(live && !live.ok ? live.issues : []), ...serverIssues];
+};

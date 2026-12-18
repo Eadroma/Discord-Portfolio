@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import ProfileEditor from '@/components/admin/ProfileEditor';
 import type { Profile } from '@/content/profile';
-import { validateProfile, type Issue } from '@/lib/profileSchema';
+import { shownIssues, validateProfile, type Issue } from '@/lib/profileSchema';
 
 type Page =
   | { kind: 'loading' }
@@ -143,8 +143,7 @@ const Admin: React.FC = () => {
   }
 
   // After a first try at publishing, fields show their errors as they are typed.
-  const live = attempted ? validateProfile(draft) : null;
-  const issues = live ? (live.ok ? [] : live.issues) : serverIssues;
+  const issues = shownIssues(draft, attempted, serverIssues);
   const errorAt = (path: string) => {
     const issue = issues.find((i) => i.path === path);
     return issue && t(`admin.issues.${issue.code}`);
@@ -161,6 +160,7 @@ const Admin: React.FC = () => {
 
   const publish = async () => {
     setAttempted(true);
+    setServerIssues([]);
     const result = validateProfile(draft);
     if (!result.ok) {
       toast.error(t('admin.fixErrors'));
