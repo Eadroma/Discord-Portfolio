@@ -1,65 +1,49 @@
-import { describe, expect, it, vi } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
+// @vitest-environment happy-dom
+import { act, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import i18n from '@/i18n';
 import { profile } from '@/content/profile';
 import type { Profile } from '@/content/profile';
-import { validateProfile } from '@/lib/profileSchema';
+import { shownIssues, validateProfile } from '@/lib/profileSchema';
 import ProjectsEditor from './ProjectsEditor';
-
-// No DOM in this project yet: the JSX runtime is wrapped to keep the status select's onChange,
-// which the test then calls like a browser would. Move to happy-dom once it lands (PR #64).
-const { handlers, capture } = vi.hoisted(() => {
-  type Change = (e: { target: { value: string } }) => void;
-  const handlers = new Map<string, Change>();
-  const capture = (runtime: Record<string, unknown>) => {
-    const wrap =
-      (fn: (...a: unknown[]) => unknown) =>
-      (type: unknown, props: { id?: string; onChange?: Change }, ...rest: unknown[]) => {
-        if (type === 'select' && props.id && props.onChange) handlers.set(props.id, props.onChange);
-        return fn(type, props, ...rest);
-      };
-    const out = { ...runtime };
-    for (const k of ['jsx', 'jsxs', 'jsxDEV'])
-      if (typeof runtime[k] === 'function') out[k] = wrap(runtime[k] as never);
-    return out;
-  };
-  return { handlers, capture };
-});
-vi.mock('react/jsx-runtime', async (orig) => capture(await orig()));
-vi.mock('react/jsx-dev-runtime', async (orig) => capture(await orig()));
 
 const STATUS = 'projects.0-projectStatus';
 
-/** The admin page's publish flow, reduced to what the status field needs. */
-function adminHarness(start: Profile) {
-  let draft = start;
-  let attempted = false;
-  const put = vi.fn();
-  const errorAt = (path: string) => {
-    if (!attempted) return undefined;
-    const result = validateProfile(draft);
-    return result.ok ? undefined : result.issues.find((i) => i.path === path)?.code;
-  };
-  return {
-    put,
-    render: () =>
-      renderToStaticMarkup(
-        <ProjectsEditor
-          projects={draft.projects ?? []}
-          patch={(edit) => {
-            draft = structuredClone(draft);
-            edit(draft);
-          }}
-          errorAt={errorAt}
-          hasErrorsUnder={() => false}
-        />,
-      ),
-    publish: () => {
-      attempted = true;
-      if (validateProfile(draft).ok) put(draft);
-    },
-    choose: (value: string) => handlers.get(STATUS)?.({ target: { value } }),
-  };
-}
+/** The admin page's draft and publish flow (Admin.tsx), reduced to what the status field needs. */
+const AdminHarness: React.FC<{ start: Profile; put: (draft: Profile) => void }> = ({
+  start,
+  put,
+}) => {
+  const [draft, setDraft] = useState(start);
+  const [attempted, setAttempted] = useState(false);
+  const issues = shownIssues(draft, attempted, []);
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        setAttempted(true);
+        if (validateProfile(draft).ok) put(draft);
+      }}
+    >
+      <ProjectsEditor
+        projects={draft.projects ?? []}
+        patch={(edit) => {
+          setDraft((current) => {
+            const next = structuredClone(current);
+            edit(next);
+            return next;
+          });
+        }}
+        errorAt={(path) => {
+          const issue = issues.find((i) => i.path === path);
+          return issue && i18n.t(`admin.issues.${issue.code}`);
+        }}
+        hasErrorsUnder={() => false}
+      />
+    </form>
+  );
+};
 
 const withStatus = (projectStatus: string): Profile => {
   const p = structuredClone(profile);
@@ -70,35 +54,80 @@ const withStatus = (projectStatus: string): Profile => {
   return p;
 };
 
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+const container = document.createElement('div');
+document.body.append(container);
+let root: ReturnType<typeof createRoot>;
+
+beforeEach(async () => {
+  await i18n.changeLanguage('en');
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => {
+    root.unmount();
+  });
+});
+
+function mount(start: Profile) {
+  const put = vi.fn();
+  act(() => {
+    root.render(<AdminHarness start={start} put={put} />);
+  });
+  const select = () => container.querySelector<HTMLSelectElement>(`select[id="${STATUS}"]`);
+  const error = () => container.querySelector(`[id="${STATUS}-error"]`);
+  return {
+    put,
+    select,
+    error,
+    publish: () => {
+      act(() => {
+        container.querySelector('form')?.requestSubmit();
+      });
+    },
+    // What the browser does when the visitor picks an option.
+    choose: (value: string) => {
+      act(() => {
+        const el = select();
+        if (!el) throw new Error('status select not found');
+        el.value = value;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    },
+  };
+}
+
 describe('ProjectsEditor project status', () => {
   it('blocks publishing on an unknown status, then clears the error once a status is picked', () => {
-    const admin = adminHarness(withStatus('paused'));
+    const admin = mount(withStatus('paused'));
 
     admin.publish();
     expect(admin.put).not.toHaveBeenCalled();
-    const html = admin.render();
     // A blank, disabled, selected option stands for the unknown value.
-    expect(html).toContain('<option value="paused" disabled="" selected=""></option>');
-    expect(html).toMatch(
-      /<select[^>]*aria-invalid="true"[^>]*aria-describedby="projects\.0-projectStatus-error"/,
-    );
-    expect(html).toContain(
-      `<p id="${STATUS}-error" class="text-sm text-destructive">invalidType</p>`,
-    );
+    const blank = admin.select()?.querySelector('option:disabled');
+    expect(blank?.getAttribute('value')).toBe('paused');
+    expect(admin.select()?.value).toBe('paused');
+    expect(admin.select()?.getAttribute('aria-invalid')).toBe('true');
+    expect(admin.select()?.getAttribute('aria-describedby')).toBe(`${STATUS}-error`);
+    expect(admin.error()?.textContent).toBe(i18n.t('admin.issues.invalidType'));
 
     admin.choose('done');
-    const fixed = admin.render();
-    expect(fixed).not.toContain(`${STATUS}-error`);
-    expect(fixed).not.toMatch(/<option[^>]*disabled/);
-    expect(fixed).toContain('<option value="done" selected="">');
+    expect(admin.error()).toBeNull();
+    expect(admin.select()?.querySelector('option:disabled')).toBeNull();
+    expect(admin.select()?.value).toBe('done');
+    expect(admin.select()?.hasAttribute('aria-invalid')).toBe(false);
 
     admin.publish();
     expect(admin.put).toHaveBeenCalledOnce();
+    expect(admin.put.mock.calls[0][0]).toMatchObject({ projects: [{ projectStatus: 'done' }] });
   });
 
   it('shows no error and no blank option for a known status', () => {
-    const html = adminHarness(withStatus('ongoing')).render();
-    expect(html).not.toContain(`${STATUS}-error`);
-    expect(html).not.toMatch(/<option[^>]*disabled/);
+    const admin = mount(withStatus('ongoing'));
+    admin.publish();
+    expect(admin.error()).toBeNull();
+    expect(admin.select()?.querySelector('option:disabled')).toBeNull();
+    expect(admin.select()?.value).toBe('ongoing');
   });
 });
