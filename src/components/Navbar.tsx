@@ -7,11 +7,19 @@ import LocaleSwitcher from '@/components/LocaleSwitcher.tsx';
 import Slot from '@/components/Slot';
 import { profile } from '@/content/profile';
 
+// The router keeps the scroll position on the same page: links to '/' bring the visitor back to the top.
+const scrollToTop = () => window.scrollTo({ top: 0 });
+
 // '#projets' opens the Projects tab on the home page (pages/Home.tsx); case studies count as Projects.
 const pageLinks = [
-  { id: 'profile', to: '/', key: 'navbar.profile' },
-  { id: 'projects', to: { pathname: '/', hash: '#projets' }, key: 'header.navigation.projects' },
-  { id: 'contact', to: '/contact', key: 'header.navigation.contact' },
+  { id: 'profile', to: '/', key: 'navbar.profile', onClick: scrollToTop },
+  {
+    id: 'projects',
+    to: { pathname: '/', hash: '#projets' },
+    key: 'header.navigation.projects',
+    onClick: undefined,
+  },
+  { id: 'contact', to: '/contact', key: 'header.navigation.contact', onClick: undefined },
 ] as const;
 
 const currentPage = (pathname: string) =>
@@ -40,8 +48,14 @@ const Navbar: React.FC = () => {
   const { VITE_DISCORD_CLIENT_ID: clientId, VITE_DISCORD_REDIRECT_URI: redirectUri } = import.meta
     .env;
 
-  const links = pageLinks.map(({ id, to, key }) => (
-    <Link key={id} to={to} aria-current={current === id ? 'page' : undefined} className={linkClass}>
+  const links = pageLinks.map(({ id, to, key, onClick }) => (
+    <Link
+      key={id}
+      to={to}
+      onClick={onClick}
+      aria-current={current === id ? 'page' : undefined}
+      className={linkClass}
+    >
       {t(key)}
     </Link>
   ));
@@ -50,10 +64,9 @@ const Navbar: React.FC = () => {
     <>
       <header className="fixed inset-x-0 top-0 z-50 border-b bg-background px-3 sm:px-5">
         <div className="flex h-14 items-center gap-2">
-          {/* The router keeps the scroll position on the same page: bring the visitor back to the top. */}
           <Link
             to="/"
-            onClick={() => window.scrollTo({ top: 0 })}
+            onClick={scrollToTop}
             aria-label={
               Slot.isFilled(profile.name)
                 ? t('navbar.homeLink', { name: profile.name })
@@ -98,4 +111,7 @@ const Navbar: React.FC = () => {
   );
 };
 
-export default Navbar;
+// A static, not a named export, so the file still only exports a component (react-refresh lint).
+const NavbarWithLinks = Object.assign(Navbar, { pageLinks });
+
+export default NavbarWithLinks;
