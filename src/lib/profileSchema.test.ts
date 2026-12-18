@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import real from '../content/profile.json';
 import example from '../content/profile.example.json';
 import type { Experience } from '../content/types';
-import { validateProfile, type Issue } from './profileSchema';
+import { readApiError, validateProfile, type Issue } from './profileSchema';
 
 const clone = () => structuredClone(real) as Record<string, unknown> & typeof real;
 const issuesOf = (input: unknown): Issue[] => {
@@ -183,5 +183,20 @@ describe('validateProfile', () => {
     expect(issuesOf(withStatus('foo'))).toEqual([
       { path: 'projects.0.projectStatus', code: 'invalidType' },
     ]);
+  });
+});
+
+describe('readApiError', () => {
+  it('reads the code and the issues of a 400 from one body read', async () => {
+    const issues = [{ path: 'name', code: 'required' }];
+    const response = new Response(JSON.stringify({ error: 'invalid', issues }), { status: 400 });
+    expect(await readApiError(response)).toEqual({ error: 'invalid', issues });
+  });
+
+  it('falls back to upstream when the body is not JSON', async () => {
+    expect(await readApiError(new Response('<html>', { status: 502 }))).toEqual({
+      error: 'upstream',
+      issues: [],
+    });
   });
 });
