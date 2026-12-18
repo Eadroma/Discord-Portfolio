@@ -196,6 +196,10 @@ const ProjectsEditor: React.FC<ProjectsEditorProps> = ({
                       aria-describedby={statusError ? `${at}-projectStatus-error` : undefined}
                       className="h-11 rounded-md border border-input bg-secondary px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive"
                     >
+                      {/* An unknown value gets its own blank option, so picking any listed one fires change. */}
+                      {!['', 'ongoing', 'done'].includes(project.projectStatus ?? '') && (
+                        <option value={project.projectStatus} disabled />
+                      )}
                       <option value="">{t('projects.projectStatus.none')}</option>
                       <option value="ongoing">{t('projects.projectStatus.ongoing')}</option>
                       <option value="done">{t('projects.projectStatus.done')}</option>
