@@ -71,7 +71,7 @@ afterEach(() => {
 });
 
 function mount(start: Profile) {
-  const put = vi.fn();
+  const put = vi.fn<(draft: Profile) => void>();
   act(() => {
     root.render(<AdminHarness start={start} put={put} />);
   });
@@ -120,12 +120,13 @@ describe('ProjectsEditor project status', () => {
 
     admin.publish();
     expect(admin.put).toHaveBeenCalledOnce();
-    expect(admin.put.mock.calls[0][0]).toMatchObject({ projects: [{ projectStatus: 'done' }] });
+    expect(admin.put.mock.calls[0][0].projects?.[0]?.projectStatus).toBe('done');
   });
 
   it('shows no error and no blank option for a known status', () => {
     const admin = mount(withStatus('ongoing'));
     admin.publish();
+    expect(admin.put).toHaveBeenCalledOnce();
     expect(admin.error()).toBeNull();
     expect(admin.select()?.querySelector('option:disabled')).toBeNull();
     expect(admin.select()?.value).toBe('ongoing');
