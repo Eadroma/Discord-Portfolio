@@ -95,6 +95,14 @@ describe('validateProfile', () => {
     expect(result.ok && result.profile.projects?.[0]?.stack).toEqual(['React']);
   });
 
+  it('does not count a trailing empty item against the 10-item stack limit', () => {
+    const p = structuredClone(example);
+    const ten = Array.from({ length: 10 }, (_, i) => `Tech ${String(i)}`);
+    p.projects[0] = { ...p.projects[0], stack: [...ten, ''] };
+    const result = validateProfile(p);
+    expect(result.ok && result.profile.projects?.[0]?.stack).toEqual(ten);
+  });
+
   it('leaves out case-study sections written in neither language', () => {
     const p = structuredClone(example);
     p.projects[0] = { ...p.projects[0], problem: { en: '', fr: '' } };
