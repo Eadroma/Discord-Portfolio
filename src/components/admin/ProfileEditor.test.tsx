@@ -19,4 +19,20 @@ describe('ProfileEditor server issues', () => {
     );
     expect(html).toContain('<p id="name-error" class="text-sm text-destructive">tooLong</p>');
   });
+
+  it('shows hidden repos as a comma-separated list, with the first bad name', () => {
+    const draft = { ...profile, hiddenRepos: ['dotfiles', 'bad name'] };
+    const html = renderToStaticMarkup(
+      <ProfileEditor
+        draft={draft}
+        patch={() => undefined}
+        errorAt={(path) => (path === 'hiddenRepos.1' ? 'invalidRepoName' : undefined)}
+        hasErrorsUnder={() => false}
+      />,
+    );
+    expect(html).toMatch(/<input[^>]*id="hiddenRepos"[^>]*value="dotfiles, bad name"/);
+    expect(html).toContain(
+      '<p id="hiddenRepos-error" class="text-sm text-destructive">invalidRepoName</p>',
+    );
+  });
 });

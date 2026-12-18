@@ -21,6 +21,7 @@ export type IssueCode =
   | 'dateOrder'
   | 'invalidColor'
   | 'invalidUsername'
+  | 'invalidRepoName'
   | 'duplicate'
   | 'invalidSlug'
   | 'invalidType';
@@ -47,6 +48,8 @@ export const PROFILE_LIMITS = {
   stackItem: 30,
   highlight: 160,
   yearsOfExperience: 80,
+  // The repos panel fetches 100 repos at most.
+  hiddenRepos: 100,
 } as const;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -225,7 +228,7 @@ export function validateProfile(input: unknown): ProfileValidation {
       else if (slugs.has(slug)) fail(`${at}.slug`, 'duplicate');
       slugs.add(slug);
       const repo = text(r.repo, `${at}.repo`, 100);
-      if (repo && !REPO.test(repo)) fail(`${at}.repo`, 'invalidUsername');
+      if (repo && !REPO.test(repo)) fail(`${at}.repo`, 'invalidRepoName');
 
       const stack = stackList(r.stack, `${at}.stack`);
 
@@ -293,6 +296,22 @@ export function validateProfile(input: unknown): ProfileValidation {
     });
   }
 
+  // Repo names left out of the home page list, from the admin's comma-separated field.
+  const hiddenRepos: string[] = [];
+  if (p.hiddenRepos !== undefined && !Array.isArray(p.hiddenRepos))
+    fail('hiddenRepos', 'invalidType');
+  else if (Array.isArray(p.hiddenRepos)) {
+    const blank = (s: unknown) => typeof s === 'string' && !s.trim();
+    if (p.hiddenRepos.filter((s) => !blank(s)).length > PROFILE_LIMITS.hiddenRepos)
+      fail('hiddenRepos', 'tooMany');
+    p.hiddenRepos.forEach((s: unknown, i) => {
+      if (blank(s)) return;
+      const name = text(s, `hiddenRepos.${String(i)}`, 100);
+      if (name && !REPO.test(name)) fail(`hiddenRepos.${String(i)}`, 'invalidRepoName');
+      hiddenRepos.push(name);
+    });
+  }
+
   if (issues.length) return { ok: false, issues };
 
   // Key order matches profile.json, so a commit diff only shows what changed.
@@ -310,6 +329,7 @@ export function validateProfile(input: unknown): ProfileValidation {
     skills,
     experiences,
     ...(projects.length ? { projects } : {}),
+    ...(hiddenRepos.length ? { hiddenRepos } : {}),
   };
   return { ok: true, profile };
 }

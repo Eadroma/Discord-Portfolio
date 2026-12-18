@@ -163,6 +163,38 @@ describe('validateProfile', () => {
     }
   });
 
+  it('keeps hidden repo names, and omits the list when absent or empty', () => {
+    const withHidden = (hiddenRepos: unknown) => validateProfile({ ...clone(), hiddenRepos });
+    const kept = withHidden(['dotfiles', ' ', 'docker-template', '']);
+    expect(kept.ok && kept.profile.hiddenRepos).toEqual(['dotfiles', 'docker-template']);
+    for (const none of [undefined, [], ['', ' ']]) {
+      const result = withHidden(none);
+      expect(result.ok && 'hiddenRepos' in result.profile).toBe(false);
+    }
+  });
+
+  it('rejects a hidden repo list that is not a list of repo names', () => {
+    expect(issuesOf({ ...clone(), hiddenRepos: 'dotfiles' })).toEqual([
+      { path: 'hiddenRepos', code: 'invalidType' },
+    ]);
+    expect(issuesOf({ ...clone(), hiddenRepos: ['ok', 'not a repo', 3] })).toEqual([
+      { path: 'hiddenRepos.1', code: 'invalidRepoName' },
+      { path: 'hiddenRepos.2', code: 'invalidType' },
+    ]);
+    const many = Array.from({ length: 101 }, (_, i) => `repo-${String(i)}`);
+    expect(issuesOf({ ...clone(), hiddenRepos: many })).toEqual([
+      { path: 'hiddenRepos', code: 'tooMany' },
+    ]);
+  });
+
+  it('flags a project repo that is not a repo name with invalidRepoName', () => {
+    const p = clone();
+    p.projects = [{ ...p.projects[0], repo: 'my repo' }];
+    expect(issuesOf(p)).toEqual([{ path: 'projects.0.repo', code: 'invalidRepoName' }]);
+    p.projects = [{ ...p.projects[0], repo: 'my_repo.v2-x' }];
+    expect(issuesOf(p)).toEqual([]);
+  });
+
   it('rejects something that is not a profile at all', () => {
     expect(issuesOf('nope')).toEqual([{ path: '', code: 'invalidType' }]);
     expect(issuesOf({})).toContainEqual({ path: 'name', code: 'required' });

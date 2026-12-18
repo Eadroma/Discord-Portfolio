@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import type { Localized } from '@/content/profile';
@@ -77,6 +77,42 @@ export const Field: React.FC<FieldProps> = ({
         )
       )}
     </div>
+  );
+};
+
+/** "Rust, Tauri," → ["Rust", "Tauri", ""]: validateProfile drops the empty items. */
+const splitList = (text: string): string[] => text.split(',').map((s) => s.trimStart());
+
+interface ListFieldProps extends Omit<FieldProps, 'value' | 'onChange' | 'multiline' | 'type'> {
+  value: readonly string[];
+  onChange: (value: string[]) => void;
+}
+
+/**
+ * A comma-separated list in one text field. It keeps the text as typed: rebuilding it from the list
+ * ("a,b" → "a, b") would change the value under the cursor and send the cursor to the end.
+ */
+export const ListField: React.FC<ListFieldProps> = ({ value, onChange, ...field }) => {
+  const [text, setText] = useState(() => value.join(', '));
+  // The last list this field sent. Any other list came from outside (a reload, a removed row):
+  // show it as is. Comparing the text with the list instead loops on an item holding a comma.
+  // Same items count as the same list: the admin draft is cloned on every edit of any field.
+  const emitted = useRef(value);
+  const sent = emitted.current;
+  const inSync =
+    value === sent || (value.length === sent.length && value.every((item, i) => item === sent[i]));
+
+  return (
+    <Field
+      {...field}
+      value={inSync ? text : value.join(', ')}
+      onChange={(next) => {
+        const list = splitList(next);
+        emitted.current = list;
+        setText(next);
+        onChange(list);
+      }}
+    />
   );
 };
 

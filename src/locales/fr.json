@@ -29,6 +29,8 @@
     "language": "Langage",
     "noRepositories": "Aucun dépôt GitHub configuré",
     "noRepositoriesConfigured": "Aucun dépôt GitHub configuré",
+    "allHidden": "Aucun dépôt à afficher ici.",
+    "seeAll": "Voir tous les dépôts sur GitHub",
     "noDescription": "Aucune description disponible",
     "profile": "Profil GitHub",
     "rateLimit": "GitHub limite les requêtes depuis votre réseau. Réessayez dans quelques minutes.",
@@ -247,7 +249,8 @@
       "imageSrc": "Fichier ou lien",
       "imageAlt": "Ce que montre la capture",
       "highlight": "Résultat clé",
-      "yearsOfExperience": "Années de métier"
+      "yearsOfExperience": "Années de métier",
+      "hiddenRepos": "Dépôts masqués"
     },
     "hints": {
       "status": "Affiché sous ton nom. Laisse les deux langues vides pour le masquer.",
@@ -258,6 +261,7 @@
       "projects": "Les trois premiers sont épinglés sur l’accueil. Chaque section de l’étude de cas apparaît une fois écrite, dans les deux langues.",
       "slug": "Adresse de la page : /projets/{{slug}}",
       "stack": "Séparées par des virgules.",
+      "hiddenRepos": "Noms des dépôts à retirer de la liste de l’accueil, séparés par des virgules. Les forks, les dépôts archivés et ceux sans description sont déjà masqués.",
       "images": "Mets le fichier dans public/projects/ et écris /projects/<fichier>, ou colle un lien https. La première sert de couverture.",
       "highlight": "Une phrase, 160 caractères au plus.",
       "yearsOfExperience": "Nombre entier, affiché dans l’en-tête du profil. Laisser vide pour le masquer."
@@ -304,6 +308,7 @@
       "dateOrder": "Doit être après la date de début.",
       "invalidColor": "Doit être une couleur #RRGGBB.",
       "invalidUsername": "Lettres, chiffres et tirets uniquement.",
+      "invalidRepoName": "Lettres, chiffres, tirets, points et soulignés uniquement.",
       "duplicate": "Déjà dans la liste.",
       "invalidType": "Valeur invalide.",
       "invalidSlug": "Minuscules, chiffres et tirets uniquement."

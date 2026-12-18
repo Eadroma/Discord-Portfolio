@@ -11,6 +11,15 @@ describe('locales', () => {
     expect(keys(fr).sort()).toEqual(keys(en).sort());
   });
 
+  it('describe what a repo name may contain', () => {
+    expect(en.admin.issues.invalidRepoName).toBe(
+      'Letters, digits, dashes, dots and underscores only.',
+    );
+    expect(fr.admin.issues.invalidRepoName).toBe(
+      'Lettres, chiffres, tirets, points et soulignés uniquement.',
+    );
+  });
+
   it('pluralize durations per language', async () => {
     const i18n = i18next.createInstance();
     await i18n.init({ resources: { en: { translation: en }, fr: { translation: fr } }, lng: 'en' });

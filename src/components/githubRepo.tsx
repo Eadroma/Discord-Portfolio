@@ -4,16 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Input } from '@/components';
 import { profile } from '@/content/profile';
 import { languageColor } from '@/lib/languageColors';
-
-interface Repository {
-  id: number;
-  name: string;
-  description: string | null;
-  html_url: string;
-  stargazers_count: number;
-  language: string | null;
-  updated_at: string;
-}
+import { pushedTime, type Repository, visibleRepos } from '@/lib/repos';
 
 // Repos shown at first, and added by each "show more".
 const PAGE_SIZE = 6;
@@ -32,8 +23,7 @@ function loadRepos(username: string): Promise<Repository[]> {
         response.status === 403 || response.status === 429 ? 'rateLimit' : 'loadError',
       );
     }
-    const repos = (await response.json()) as Repository[];
-    return repos.sort((a, b) => b.stargazers_count - a.stargazers_count);
+    return (await response.json()) as Repository[];
   });
   // A failed request is not cached: the next visit tries again.
   reposRequest.catch(() => (reposRequest = null));
@@ -43,7 +33,7 @@ function loadRepos(username: string): Promise<Repository[]> {
 const GitHubRepos: React.FC = () => {
   const { t, i18n } = useTranslation();
   const username = profile.socials.github;
-  const [repos, setRepos] = useState<Repository[]>([]);
+  const [allRepos, setAllRepos] = useState<Repository[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<'rateLimit' | 'loadError' | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -56,7 +46,7 @@ const GitHubRepos: React.FC = () => {
     setLoading(true);
     setError(null);
     loadRepos(username)
-      .then((data) => active && setRepos(data))
+      .then((data) => active && setAllRepos(data))
       .catch((err: unknown) => {
         if (active)
           setError(err instanceof Error && err.message === 'rateLimit' ? 'rateLimit' : 'loadError');
@@ -66,6 +56,9 @@ const GitHubRepos: React.FC = () => {
       active = false;
     };
   }, [username]);
+
+  // Filtered at render time so the cached request keeps the raw list.
+  const repos = useMemo(() => visibleRepos(allRepos, profile.hiddenRepos), [allRepos]);
 
   const languages = useMemo(
     () => [...new Set(repos.flatMap((repo) => (repo.language ? [repo.language] : [])))].sort(),
@@ -82,12 +75,30 @@ const GitHubRepos: React.FC = () => {
     );
   }, [repos, searchTerm, selectedLanguage]);
 
-  const formatDate = (date: string) =>
-    new Date(date).toLocaleDateString(i18n.resolvedLanguage, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
+  // The push date, the one the list is sorted by; none for a repo never pushed to.
+  const pushedDate = (repo: Repository) => {
+    const time = pushedTime(repo);
+    return time === null
+      ? null
+      : new Date(time).toLocaleDateString(i18n.resolvedLanguage, {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+        });
+  };
+
+  // At the end of the list, and in the empty state when every repo is hidden.
+  const allReposLink = (
+    <a
+      href={`https://github.com/${username}?tab=repositories`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex min-h-11 items-center rounded px-1 text-sm font-semibold text-link underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {t('github.seeAll')}
+      <span className="sr-only"> {t('projects.newTab')}</span>
+    </a>
+  );
 
   return (
     <section
@@ -169,9 +180,9 @@ const GitHubRepos: React.FC = () => {
                 >
                   {repo.name}
                 </span>
-                <span className="shrink-0 text-sm text-muted-foreground">
-                  {formatDate(repo.updated_at)}
-                </span>
+                {pushedDate(repo) && (
+                  <span className="shrink-0 text-sm text-muted-foreground">{pushedDate(repo)}</span>
+                )}
               </span>
 
               <span className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
@@ -213,11 +224,24 @@ const GitHubRepos: React.FC = () => {
         </div>
       )}
 
+      {repos.length > 0 && <div className="mt-3 flex justify-center">{allReposLink}</div>}
+
       {repos.length === 0 && !loading && !error && (
         <div className="flex flex-col items-center gap-2 rounded-lg bg-secondary p-6 text-center">
           <SearchX className="size-8 text-muted-foreground" aria-hidden="true" />
-          <h3 className="text-base font-semibold">{t('github.noRepositories')}</h3>
-          <p className="text-body text-muted-foreground">{t('github.noRepositoriesConfigured')}</p>
+          {allRepos.length > 0 ? (
+            <>
+              <h3 className="text-base font-semibold">{t('github.allHidden')}</h3>
+              {allReposLink}
+            </>
+          ) : (
+            <>
+              <h3 className="text-base font-semibold">{t('github.noRepositories')}</h3>
+              <p className="text-body text-muted-foreground">
+                {t('github.noRepositoriesConfigured')}
+              </p>
+            </>
+          )}
         </div>
       )}
 
