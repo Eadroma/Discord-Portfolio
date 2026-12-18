@@ -20,6 +20,20 @@ describe('locales', () => {
     );
   });
 
+  it('tell an empty GitHub answer from a missing GitHub account', () => {
+    expect(en.github.noRepositories).toBe('No repositories found');
+    expect(en.github.noRepositoriesConfigured).toBe('No GitHub account configured');
+    expect(fr.github.noRepositories).toBe('Aucun dépôt trouvé');
+    expect(fr.github.noRepositoriesConfigured).toBe('Aucun compte GitHub configuré');
+  });
+
+  it('no longer carry the abandoned Discord presence labels', () => {
+    for (const locale of [en, fr]) {
+      expect(locale.profileHeader).not.toHaveProperty('online');
+      expect(locale.profileHeader).not.toHaveProperty('idle');
+    }
+  });
+
   it('pluralize durations per language', async () => {
     const i18n = i18next.createInstance();
     await i18n.init({ resources: { en: { translation: en }, fr: { translation: fr } }, lng: 'en' });

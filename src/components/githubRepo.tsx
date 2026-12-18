@@ -87,7 +87,7 @@ const GitHubRepos: React.FC = () => {
         });
   };
 
-  // At the end of the list, and in the empty state when every repo is hidden.
+  // At the end of the list, and in the empty state when every repo is hidden or GitHub has none.
   const allReposLink = (
     <a
       href={`https://github.com/${username}?tab=repositories`}
@@ -237,9 +237,13 @@ const GitHubRepos: React.FC = () => {
           ) : (
             <>
               <h3 className="text-base font-semibold">{t('github.noRepositories')}</h3>
-              <p className="text-body text-muted-foreground">
-                {t('github.noRepositoriesConfigured')}
-              </p>
+              {username.trim() ? (
+                allReposLink
+              ) : (
+                <p className="text-body text-muted-foreground">
+                  {t('github.noRepositoriesConfigured')}
+                </p>
+              )}
             </>
           )}
         </div>

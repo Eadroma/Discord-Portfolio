@@ -257,10 +257,7 @@ const Contact: React.FC = () => {
             <h1 id="dm-title" className="text-lg leading-tight font-bold">
               {profile.name}
             </h1>
-            <p className="text-sm text-muted-foreground">
-              {/* No presence dot nor "Online" until real Discord presence (Lanyard, #19) is wired. */}
-              {t('contact.conversation.reach')}
-            </p>
+            <p className="text-sm text-muted-foreground">{t('contact.conversation.reach')}</p>
           </div>
         </header>
 

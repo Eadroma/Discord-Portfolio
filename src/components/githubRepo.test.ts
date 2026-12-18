@@ -122,6 +122,6 @@ it('says so and links to GitHub when every repo is hidden', async () => {
   expect(cards()).toHaveLength(0);
   expect(container.querySelector('input[type="search"]')).toBeNull();
   expect(container.querySelector('h3')?.textContent).toBe('Aucun dépôt à afficher ici.');
-  expect(container.textContent).not.toContain('Aucun dépôt GitHub configuré');
+  expect(container.textContent).not.toContain('Aucun dépôt trouvé');
   expectAllReposLink(allReposLink());
 });
