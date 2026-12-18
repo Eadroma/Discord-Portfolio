@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Input } from '@/components';
 import { profile } from '@/content/profile';
 import { languageColor } from '@/lib/languageColors';
-import { type Repository, visibleRepos } from '@/lib/repos';
+import { pushedTime, type Repository, visibleRepos } from '@/lib/repos';
 
 // Repos shown at first, and added by each "show more".
 const PAGE_SIZE = 6;
@@ -75,12 +75,17 @@ const GitHubRepos: React.FC = () => {
     );
   }, [repos, searchTerm, selectedLanguage]);
 
-  const formatDate = (date: string) =>
-    new Date(date).toLocaleDateString(i18n.resolvedLanguage, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
+  // The push date, the one the list is sorted by; none for a repo never pushed to.
+  const pushedDate = (repo: Repository) => {
+    const time = pushedTime(repo);
+    return time === null
+      ? null
+      : new Date(time).toLocaleDateString(i18n.resolvedLanguage, {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+        });
+  };
 
   return (
     <section
@@ -162,9 +167,9 @@ const GitHubRepos: React.FC = () => {
                 >
                   {repo.name}
                 </span>
-                <span className="shrink-0 text-sm text-muted-foreground">
-                  {formatDate(repo.updated_at)}
-                </span>
+                {pushedDate(repo) && (
+                  <span className="shrink-0 text-sm text-muted-foreground">{pushedDate(repo)}</span>
+                )}
               </span>
 
               <span className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">

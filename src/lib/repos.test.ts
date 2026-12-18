@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Repository, visibleRepos } from './repos';
+import { pushedTime, type Repository, visibleRepos } from './repos';
 
 const repo = (name: string, extra: Partial<Repository> = {}): Repository => ({
   id: name.length,
@@ -8,7 +8,6 @@ const repo = (name: string, extra: Partial<Repository> = {}): Repository => ({
   html_url: `https://github.com/someone/${name}`,
   stargazers_count: 0,
   language: 'TypeScript',
-  updated_at: '2024-01-01T00:00:00Z',
   pushed_at: '2024-01-01T00:00:00Z',
   fork: false,
   archived: false,
@@ -44,6 +43,17 @@ describe('visibleRepos', () => {
     expect(names(visibleRepos(repos))).toEqual(['2025', '2024', '2022']);
   });
 
+  it('puts repos without a valid push date last, in their original order', () => {
+    const repos = [
+      repo('none', { pushed_at: null }),
+      repo('old', { pushed_at: '2021-01-01T00:00:00Z' }),
+      repo('garbage', { pushed_at: 'not a date' }),
+      repo('new', { pushed_at: '2025-01-01T00:00:00Z' }),
+      repo('empty', { pushed_at: '' }),
+    ];
+    expect(names(visibleRepos(repos))).toEqual(['new', 'old', 'none', 'garbage', 'empty']);
+  });
+
   it('leaves the input untouched', () => {
     const repos = [
       repo('a', { pushed_at: '2020-01-01T00:00:00Z' }),
@@ -52,5 +62,12 @@ describe('visibleRepos', () => {
     ];
     visibleRepos(repos);
     expect(names(repos)).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('pushedTime', () => {
+  it('reads a push date, and gives null for a missing or invalid one', () => {
+    expect(pushedTime({ pushed_at: '2025-01-01T00:00:00Z' })).toBe(Date.UTC(2025, 0, 1));
+    for (const pushed_at of [null, '', 'not a date']) expect(pushedTime({ pushed_at })).toBeNull();
   });
 });

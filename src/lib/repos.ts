@@ -6,15 +6,22 @@ export interface Repository {
   html_url: string;
   stargazers_count: number;
   language: string | null;
-  updated_at: string;
-  pushed_at: string;
+  /** Date of the last push, shown on the card; GitHub sends null for an empty repo. */
+  pushed_at: string | null;
   fork: boolean;
   archived: boolean;
 }
 
+/** Milliseconds of the last push, or null when it is missing or not a date. */
+export const pushedTime = (repo: Pick<Repository, 'pushed_at'>): number | null => {
+  const time = repo.pushed_at ? Date.parse(repo.pushed_at) : Number.NaN;
+  return Number.isNaN(time) ? null : time;
+};
+
 /**
  * The repositories worth showing a recruiter: no forks, no archived repos, none without a description
- * (blank counts as none) and none named in `hidden`; the most recently pushed first.
+ * (blank counts as none) and none named in `hidden`; the most recently pushed first, and those without a push date last,
+ * in their original order.
  */
 export const visibleRepos = <T extends Repository>(
   repos: readonly T[],
@@ -29,5 +36,9 @@ export const visibleRepos = <T extends Repository>(
         (repo.description?.trim() ?? '') !== '' &&
         !hiddenNames.has(repo.name.toLowerCase()),
     )
-    .sort((a, b) => Date.parse(b.pushed_at) - Date.parse(a.pushed_at));
+    .sort((a, b) => {
+      const [ta, tb] = [pushedTime(a), pushedTime(b)];
+      if (ta === null || tb === null) return ta === tb ? 0 : ta === null ? 1 : -1;
+      return tb - ta;
+    });
 };
