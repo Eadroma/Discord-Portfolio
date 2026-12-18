@@ -86,17 +86,17 @@ it('follows a hash change', async () => {
 });
 
 it('puts the clicked tab in the URL, replacing the entry and without scrolling', () => {
-  open('/');
-  const length = window.history.length;
+  const router = open('/');
   act(() => {
     container.querySelector<HTMLButtonElement>('#projets-tab')?.click();
   });
   expect(selectedId()).toBe('projets-tab');
-  expect(window.location.hash).toBe('#projets');
-  expect(window.history.length).toBe(length);
+  expect(router.state.location.hash).toBe('#projets');
+  expect(router.state.historyAction).toBe('REPLACE');
   expect(scrollIntoView).not.toHaveBeenCalled();
   act(() => {
     container.querySelector<HTMLButtonElement>('#profil-tab')?.click();
   });
-  expect(window.location.hash).toBe('');
+  expect(selectedId()).toBe('profil-tab');
+  expect(router.state.location.hash).toBe('');
 });

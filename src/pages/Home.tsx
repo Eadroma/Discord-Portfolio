@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ExperienceCard, GithubRepo, PersonalCard, PinnedProjects } from '@/components';
 import ConnectedAccounts from '@/components/ConnectedAccounts';
@@ -14,14 +14,23 @@ const tabFromHash = (hash: string): string => {
   return (TAB_IDS as readonly string[]).includes(id) ? id : 'profil';
 };
 
+/** Set on the history entry a tab click writes, so the hash effect leaves it alone. */
+interface TabState {
+  fromTab?: boolean;
+}
+
 const Home: React.FC = () => {
   const { t } = useTranslation();
-  const { hash, key } = useLocation();
+  const location = useLocation();
+  const { hash, key } = location;
+  const fromTab = (location.state as TabState | null)?.fromTab === true;
+  const navigate = useNavigate();
   const [selected, setSelected] = useState(() => tabFromHash(hash));
 
   // A link to /#projets (on load or from the navbar) opens its tab, shows the tabs and focuses it.
   // key re-runs it when the same link is clicked again.
   useEffect(() => {
+    if (fromTab) return;
     const id = tabFromHash(hash);
     setSelected(id);
     if (id !== hash.slice(1)) return;
@@ -34,18 +43,16 @@ const Home: React.FC = () => {
     document.getElementById(`${id}-tab`)?.focus({ preventScroll: true });
     // The profile card above can change height once the font loads.
     void document.fonts.ready.then(align);
-  }, [hash, key]);
+  }, [hash, key, fromTab]);
 
   const select = (id: string) => {
+    // Local state answers at once: the router's update lands a render later (PageTransition).
     setSelected(id);
-    // The URL follows the tab so a reload or a shared link opens it. Not through the router: its
-    // update lands a render later (PageTransition), and a tab is not a page (Back skips it).
-    // history.state is kept: the router stores its position there.
-    window.history.replaceState(
-      window.history.state,
-      '',
-      id === 'profil' ? window.location.pathname : `#${id}`,
-    );
+    // The URL (and the navbar's current link) follow the tab; replace: Back skips tabs.
+    void navigate(id === 'profil' ? '/' : `/#${id}`, {
+      replace: true,
+      state: { fromTab: true } satisfies TabState,
+    });
   };
 
   const tabs = [
