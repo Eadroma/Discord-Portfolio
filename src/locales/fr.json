@@ -320,5 +320,18 @@
     "home": "{{name}} · {{job}}",
     "page": "{{page}} · {{name}}",
     "notFound": "Page introuvable"
+  },
+  "profileHeader": {
+    "online": "En ligne",
+    "idle": "Absent",
+    "handleSlot": "Pseudo Discord à renseigner",
+    "statusSlot": "Disponibilité à renseigner",
+    "message": "Envoyer un message",
+    "cv": "Télécharger le CV",
+    "cvUnavailable": "CV à venir",
+    "github": "GitHub (nouvel onglet)",
+    "yearsSlot": "années de métier",
+    "stackSlot": "stack principale",
+    "locationSlot": "ville"
   }
 }

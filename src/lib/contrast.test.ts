@@ -52,6 +52,12 @@ describe('status text colors', () => {
         expect(contrast(themed(body, name), themed(body, 'card'))).toBeGreaterThanOrEqual(4.5);
       });
     }
+    // The availability bubble in PersonalCard sets "Online" on --secondary.
+    it(`--online-text reaches 4.5:1 on --secondary in ${theme}`, () => {
+      expect(
+        contrast(themed(body, 'online-text'), themed(body, 'secondary')),
+      ).toBeGreaterThanOrEqual(4.5);
+    });
   }
 });
 

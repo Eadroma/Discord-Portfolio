@@ -1,7 +1,19 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { Code2, Link2, Mail, MapPin, Phone, Send } from 'lucide-react';
+import {
+  Code2,
+  Download,
+  FolderGit2,
+  Link2,
+  Mail,
+  MapPin,
+  MessageSquare,
+  Phone,
+} from 'lucide-react';
+import Slot from '@/components/Slot';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { localize, profile as user } from '@/content/profile';
 import { languageColor } from '@/lib/languageColors';
 import { firstHiddenIndex } from '@/lib/lines';
@@ -96,61 +108,125 @@ const SkillsCard: React.FC = () => {
   );
 };
 
-const ContactCard: React.FC = () => {
-  const { t } = useTranslation();
+// Link styled like Button (it only renders <button>); 44 px tall on phones like Button.
+const linkButton =
+  'inline-flex h-9 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap outline-none transition-[background-color,transform] duration-(--dur-fast) ease-(--ease-out) focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.97] motion-reduce:active:scale-100 max-sm:min-h-11 [&_svg]:size-4 [&_svg]:shrink-0';
 
-  return (
-    <section className="rounded-xl border bg-card p-4 shadow-sm">
-      <h2 className={sectionTitle}>
-        <Send className="size-4 text-primary" aria-hidden="true" />
-        {t('header.navigation.contact')}
-      </h2>
-      <Link
-        to="/contact"
-        className="flex items-center justify-center max-sm:min-h-11 rounded-md bg-primary px-4 py-2.5 text-center text-body font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
-      >
-        {t('contact.title')}
-      </Link>
-    </section>
-  );
-};
+const badge = 'max-w-full gap-2 rounded-full px-3 py-1 text-sm whitespace-normal [&>svg]:size-4';
 
-const PersonalCard: React.FC = () => {
+const presenceStyle = {
+  online: { dot: 'bg-online', text: 'text-online-text' },
+  idle: { dot: 'bg-idle', text: 'text-idle-text' },
+} as const;
+
+interface PersonalCardProps {
+  /** Real Discord presence (Lanyard, #19). Without it, no dot and no "Online": never a fake presence. */
+  presence?: keyof typeof presenceStyle;
+}
+
+const PersonalCard: React.FC<PersonalCardProps> = ({ presence }) => {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage;
+  const { discord } = user.socials;
+  const location = localize(user.location, language);
+  const handle = [discord && `@${discord}`, localize(user.jobTitle, language), location]
+    .filter(Boolean)
+    .join(' \u00b7 ');
 
   return (
     <div className="flex w-full flex-col gap-3 lg:w-[40%]">
       <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
-        {/* Gradient from profile.json `theme`, like a Discord profile banner. */}
-        <div className="h-24 bg-linear-to-br from-profile-primary to-profile-accent" />
+        {/* Gradient from profile.json `theme`, like a Discord profile banner. Fixed height: no layout shift. */}
+        <div className="h-24 bg-linear-to-br from-profile-primary to-profile-accent sm:h-28" />
         <div className="flex flex-col gap-4 px-4 pb-5 sm:px-5">
           <div className="relative -mt-10 w-fit">
             <img
               src="/icon.png"
               alt=""
+              width={80}
+              height={80}
               className="size-20 rounded-full border-[5px] border-card bg-card object-cover"
             />
-            <span className="absolute right-0.5 bottom-0.5 size-5 rounded-full border-4 border-card bg-online" />
+            {presence && (
+              <span
+                className={`absolute right-0.5 bottom-0.5 size-5 rounded-full border-4 border-card ${presenceStyle[presence].dot}`}
+              />
+            )}
           </div>
 
           <div>
             <h1 className="text-2xl leading-tight font-extrabold">{user.name}</h1>
-            <p className="text-body text-muted-foreground">{localize(user.jobTitle, language)}</p>
-            {user.status && (
-              <p className="mt-2 flex items-center gap-2 rounded-md bg-secondary px-2.5 py-1.5 text-sm font-medium">
-                <span className="size-2 shrink-0 rounded-full bg-online" aria-hidden="true" />
-                {localize(user.status, language)}
+            <p className="mt-1 text-body text-muted-foreground">
+              <Slot label={t('profileHeader.handleSlot')} value={discord} />
+              {!discord && ' '}
+              {handle}
+            </p>
+            {presence && (
+              <p className="mt-3 inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl bg-secondary px-3 py-2 text-sm">
+                <span
+                  className={`size-2 shrink-0 rounded-full ${presenceStyle[presence].dot}`}
+                  aria-hidden="true"
+                />
+                <b className={`font-bold whitespace-nowrap ${presenceStyle[presence].text}`}>
+                  {t(`profileHeader.${presence}`)}
+                </b>
+                <Slot label={t('profileHeader.statusSlot')} value={user.status}>
+                  {user.status && localize(user.status, language)}
+                </Slot>
               </p>
             )}
           </div>
 
+          {/* Phones: the message button on its own row, then CV and GitHub (mockup at 360 px). */}
+          <div className="grid grid-cols-[1fr_auto] gap-2">
+            <Link
+              to="/contact"
+              className={`${linkButton} col-span-2 bg-primary text-primary-foreground hover:bg-primary-hover`}
+            >
+              <MessageSquare aria-hidden="true" />
+              {t('profileHeader.message')}
+            </Link>
+            {/* Disabled until the CV exists (#9); aria-disabled keeps it focusable so the reason is heard. */}
+            <Button variant="secondary" aria-disabled="true" aria-describedby="cv-unavailable">
+              <Download aria-hidden="true" />
+              {t('profileHeader.cv')}
+            </Button>
+            <a
+              href={`https://github.com/${user.socials.github}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t('profileHeader.github')}
+              className={`${linkButton} w-9 bg-secondary px-0 text-secondary-foreground hover:bg-secondary/80 max-sm:min-w-11`}
+            >
+              <FolderGit2 aria-hidden="true" />
+            </a>
+            {/* Visible reason, outside the button so its name does not read it a second time. */}
+            <p id="cv-unavailable" className="col-span-2 text-sm text-muted-foreground">
+              {t('profileHeader.cvUnavailable')}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <Slot label={t('profileHeader.yearsSlot')} value={undefined} />
+            <Slot label={t('profileHeader.stackSlot')} value={user.skills}>
+              <Badge variant="secondary" className={badge}>
+                <Code2 className="text-profile-accent" aria-hidden="true" />
+                {user.skills
+                  .slice(0, 3)
+                  .map((skill) => skill.name)
+                  .join(' \u00b7 ')}
+              </Badge>
+            </Slot>
+            <Slot label={t('profileHeader.locationSlot')} value={user.location}>
+              <Badge variant="secondary" className={badge}>
+                <MapPin className="text-profile-accent" aria-hidden="true" />
+                {location}
+              </Badge>
+            </Slot>
+          </div>
+
           {/* On phones each link is a 44 px tall line, so the rows need no extra gap. */}
           <ul className="flex flex-col gap-2 text-body text-muted-foreground max-sm:gap-0">
-            <li className="flex items-center gap-2">
-              <MapPin className="size-4 shrink-0" aria-hidden="true" />
-              {localize(user.location, language)}
-            </li>
             <li className="flex items-center gap-2">
               <Phone className="size-4 shrink-0" aria-hidden="true" />
               <a
@@ -188,7 +264,6 @@ const PersonalCard: React.FC = () => {
       </section>
 
       <SkillsCard />
-      <ContactCard />
     </div>
   );
 };

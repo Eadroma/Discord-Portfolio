@@ -84,8 +84,8 @@
   --link: #006ce7;
   --online: #23a55a;
   --idle: #f0b232;
-  /* --online and --idle are for status dots; text needs these darker shades to reach 4.5:1 on --card. */
-  --online-text: #1a7f44;
+  /* --online and --idle are for status dots; text needs these darker shades to reach 4.5:1 on --card and --secondary. */
+  --online-text: #18773f;
   --idle-text: #8a6200;
   /* Overridden at runtime from profile.json `theme`. */
   --profile-primary: #5865f2;
