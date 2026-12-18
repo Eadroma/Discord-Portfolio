@@ -9,6 +9,7 @@ import type { DiscordUser } from '@/types/user';
 import {
   AUTO_REPLY_DELAY,
   exclusive,
+  failedTwin,
   NEW_DRAFT,
   postContact,
   prepareContact,
@@ -188,14 +189,28 @@ const Contact: React.FC = () => {
       }
       setError(null);
 
+      const fields = {
+        name,
+        body: { ...checked.input, website: new FormData(form).get('website') },
+        typed: message,
+      };
+      // Same text as a bubble that failed: resend that bubble instead of adding a duplicate.
+      const twin = failedTwin(
+        thread.filter((e) => e.kind === 'visitor'),
+        checked.input.message,
+      );
+      if (twin) {
+        const entry = { ...twin, ...fields };
+        setThread((list) => list.map((e) => (e.id === twin.id ? entry : e)));
+        await deliver(entry);
+        return;
+      }
       const entry = {
         id: nextId.current++,
         kind: 'visitor' as const,
-        name,
         at: new Date(),
-        body: { ...checked.input, website: new FormData(form).get('website') },
-        typed: message,
         status: 'sending' as const,
+        ...fields,
       };
       setThread((list) => [...list, entry]);
       await deliver(entry);

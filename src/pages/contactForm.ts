@@ -90,3 +90,14 @@ export async function postContact(body: unknown, token: string | null): Promise<
     return 'failed';
   }
 }
+
+/**
+ * The failed bubble holding exactly this message (subject line included), if any: sending the
+ * same text again retries that bubble rather than showing the message twice.
+ */
+export function failedTwin<T extends { status: string; body?: { message: string } }>(
+  thread: T[],
+  message: string,
+): T | undefined {
+  return thread.find((e) => e.status === 'failed' && e.body?.message === message);
+}

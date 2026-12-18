@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { errorField, exclusive, NEW_DRAFT, postContact, prepareContact } from './contactForm';
+import {
+  errorField,
+  exclusive,
+  failedTwin,
+  NEW_DRAFT,
+  postContact,
+  prepareContact,
+} from './contactForm';
 
 const valid = { name: 'Ada', email: 'ada@example.com', phone: '', message: 'Hello' };
 
@@ -112,5 +119,28 @@ describe('postContact', () => {
     await expect(postContact({}, null)).resolves.toBe('failed');
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+});
+
+describe('failedTwin', () => {
+  const bubble = (id: number, status: string, message: string) => ({
+    id,
+    status,
+    body: { message },
+  });
+
+  it('finds the failed bubble with the same subject and message', () => {
+    const thread = [
+      bubble(1, 'sent', 'Subject: Hello\n\nHi'),
+      bubble(2, 'failed', 'Subject: Hello\n\nHi'),
+    ];
+    expect(failedTwin(thread, 'Subject: Hello\n\nHi')?.id).toBe(2);
+  });
+
+  it('sends a new bubble when the text or the subject differs, or nothing failed', () => {
+    const thread = [bubble(1, 'failed', 'Subject: Hello\n\nHi'), bubble(2, 'sent', 'Hi')];
+    expect(failedTwin(thread, 'Hi')).toBeUndefined();
+    expect(failedTwin(thread, 'Subject: Job offer\n\nHi')).toBeUndefined();
+    expect(failedTwin([{ id: 3, status: 'failed' }], 'Hi')).toBeUndefined();
   });
 });
