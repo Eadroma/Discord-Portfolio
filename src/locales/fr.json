@@ -106,7 +106,6 @@
       }
     },
     "conversation": {
-      "online": "En ligne · ton message arrive sur mon Discord",
       "reach": "Ton message arrive sur mon Discord",
       "auto": "auto",
       "greeting": "Salut ! Dis-moi qui tu es et ce que tu cherches. Choisis un sujet pour aller plus vite :",

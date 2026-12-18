@@ -143,22 +143,14 @@ const Contact: React.FC = () => {
         className="grid min-h-[min(760px,calc(100dvh-104px))] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-2xl border bg-card dark:border-transparent"
       >
         <header className="flex items-center gap-3 border-b px-4 py-3">
-          <span className="relative shrink-0">
-            <OwnerAvatar className="size-10" />
-            {profile.status && (
-              <span
-                className="absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full border-3 border-card bg-online"
-                aria-hidden="true"
-              />
-            )}
-          </span>
+          <OwnerAvatar className="size-10 shrink-0" />
           <div className="min-w-0">
             <h1 id="dm-title" className="text-lg leading-tight font-bold">
               {profile.name}
             </h1>
             <p className="text-sm text-muted-foreground">
-              {/* "Online" only with a real status: the same one that shows the green dot. */}
-              {t(profile.status ? 'contact.conversation.online' : 'contact.conversation.reach')}
+              {/* No presence dot nor "Online" until real Discord presence (Lanyard, #19) is wired. */}
+              {t('contact.conversation.reach')}
             </p>
           </div>
         </header>
