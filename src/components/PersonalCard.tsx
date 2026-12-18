@@ -1,7 +1,8 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import {
+  BriefcaseBusiness,
   Code2,
   Download,
   FolderGit2,
@@ -124,8 +125,81 @@ interface PersonalCardProps {
   presence?: keyof typeof presenceStyle;
 }
 
+const reducedMotion = '(prefers-reduced-motion: reduce)';
+
+/** "Online" ring: 3 pings after 600 ms, then stops. Reduced motion: one fade, no scale. */
+const useOnlineRing = (online: boolean) => {
+  const ringRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const ring = ringRef.current;
+    if (!online || !ring) return;
+    const still = window.matchMedia(reducedMotion).matches;
+    const easing = getComputedStyle(ring).getPropertyValue('--ease-out').trim() || 'ease-out';
+    const animation = ring.animate(
+      still
+        ? { opacity: [0.6, 0] }
+        : { transform: ['scale(0.8)', 'scale(1.6)'], opacity: [0.6, 0] },
+      { duration: 2400, delay: 600, iterations: still ? 1 : 3, easing },
+    );
+    return () => {
+      animation.cancel();
+    };
+  }, [online]);
+  return ringRef;
+};
+
+/** Banner light following a mouse pointer. Writes the transform in a frame, never a render per move. */
+const useBannerGlow = () => {
+  const cardRef = useRef<HTMLElement>(null);
+  const glowRef = useRef<HTMLDivElement>(null);
+  const [enabled, setEnabled] = useState(false);
+
+  // Layout effect: the glow is in place before the first paint, no pop-in.
+  useLayoutEffect(() => {
+    const mouse = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const reduce = window.matchMedia(reducedMotion);
+    const update = () => {
+      setEnabled(mouse.matches && !reduce.matches);
+    };
+    update();
+    mouse.addEventListener('change', update);
+    reduce.addEventListener('change', update);
+    return () => {
+      mouse.removeEventListener('change', update);
+      reduce.removeEventListener('change', update);
+    };
+  }, []);
+
+  useEffect(() => {
+    const card = cardRef.current;
+    const glow = glowRef.current;
+    const banner = glow?.parentElement;
+    if (!enabled || !card || !glow || !banner) return;
+    let frame = 0;
+    let offset = 0;
+    const onMove = (event: PointerEvent) => {
+      const box = banner.getBoundingClientRect();
+      // The glow rests at 70% of the banner (CSS left), so move it by the distance from there.
+      offset = Math.min(Math.max(event.clientX - box.left, 0), box.width) - box.width * 0.7;
+      frame ||= requestAnimationFrame(() => {
+        frame = 0;
+        glow.style.transform = `translateX(${String(offset)}px)`;
+      });
+    };
+    card.addEventListener('pointermove', onMove);
+    return () => {
+      card.removeEventListener('pointermove', onMove);
+      cancelAnimationFrame(frame);
+    };
+  }, [enabled]);
+
+  return { cardRef, glowRef, enabled };
+};
+
 const PersonalCard: React.FC<PersonalCardProps> = ({ presence }) => {
   const { t, i18n } = useTranslation();
+  const ringRef = useOnlineRing(presence === 'online');
+  const glow = useBannerGlow();
   const language = i18n.resolvedLanguage;
   const { discord } = user.socials;
   const location = localize(user.location, language);
@@ -135,9 +209,19 @@ const PersonalCard: React.FC<PersonalCardProps> = ({ presence }) => {
 
   return (
     <div className="flex w-full flex-col gap-3 lg:w-[40%]">
-      <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
+      <section ref={glow.cardRef} className="overflow-hidden rounded-xl border bg-card shadow-sm">
         {/* Gradient from profile.json `theme`, like a Discord profile banner. Fixed height: no layout shift. */}
-        <div className="h-24 bg-linear-to-br from-profile-primary to-profile-accent sm:h-28" />
+        <div
+          aria-hidden="true"
+          className="relative h-24 overflow-hidden bg-linear-to-br from-profile-primary to-profile-accent sm:h-28"
+        >
+          {glow.enabled && (
+            <div
+              ref={glow.glowRef}
+              className="pointer-events-none absolute -top-36 left-[70%] -ml-80 h-80 w-160 rounded-full bg-radial-[closest-side] from-primary-foreground/25 to-transparent transition-transform duration-600 ease-(--ease-out) will-change-transform"
+            />
+          )}
+        </div>
         <div className="flex flex-col gap-4 px-4 pb-5 sm:px-5">
           <div className="relative -mt-10 w-fit">
             <img
@@ -150,7 +234,17 @@ const PersonalCard: React.FC<PersonalCardProps> = ({ presence }) => {
             {presence && (
               <span
                 className={`absolute right-0.5 bottom-0.5 size-5 rounded-full border-4 border-card ${presenceStyle[presence].dot}`}
-              />
+              >
+                {/* Only for a real "online" status: never a fake presence. Hidden at rest; the animation shows it. */}
+                {presence === 'online' && (
+                  <span
+                    ref={ringRef}
+                    data-ring=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -inset-1 rounded-full border-2 border-online opacity-0"
+                  />
+                )}
+              </span>
             )}
           </div>
 
@@ -207,7 +301,12 @@ const PersonalCard: React.FC<PersonalCardProps> = ({ presence }) => {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <Slot label={t('profileHeader.yearsSlot')} value={undefined} />
+            <Slot label={t('profileHeader.yearsSlot')} value={user.yearsOfExperience}>
+              <Badge variant="secondary" className={badge}>
+                <BriefcaseBusiness className="text-profile-accent" aria-hidden="true" />
+                {t('personalCard.years', { count: user.yearsOfExperience })}
+              </Badge>
+            </Slot>
             <Slot label={t('profileHeader.stackSlot')} value={user.skills}>
               <Badge variant="secondary" className={badge}>
                 <Code2 className="text-profile-accent" aria-hidden="true" />
