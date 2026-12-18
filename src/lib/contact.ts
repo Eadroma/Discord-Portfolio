@@ -22,3 +22,30 @@ export function validateContact(input: ContactInput): ContactError | null {
   }
   return null;
 }
+
+/** Longest `mailto:` link we build: some mail clients drop longer ones. */
+export const MAILTO_MAX = 1800;
+
+/**
+ * A `mailto:` link with the subject and message filled in, for when the form cannot send.
+ * Over MAILTO_MAX, the message is cut (by characters, before encoding) and ends with "…".
+ */
+export function mailtoLink(to: string, subject: string, message: string): string {
+  // "?", "&" and "#" are valid in the local part but would break the link: encode it, keep "@domain".
+  const at = to.lastIndexOf('@');
+  const address = `${encodeURIComponent(to.slice(0, at))}${to.slice(at)}`;
+  const link = (body: string) =>
+    `mailto:${address}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  const full = link(message);
+  if (full.length <= MAILTO_MAX) return full;
+  // Code points, so an emoji is never split; the longest prefix that fits, by bisection.
+  const chars = Array.from(message);
+  let low = 0;
+  let high = chars.length;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (link(`${chars.slice(0, mid).join('')}…`).length <= MAILTO_MAX) low = mid;
+    else high = mid - 1;
+  }
+  return link(`${chars.slice(0, low).join('')}…`);
+}

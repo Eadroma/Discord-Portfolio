@@ -142,6 +142,11 @@
       "retry": "Réessayer",
       "typing": "Réponse automatique…",
       "autoReply": "Merci {{name}}, ton message est bien arrivé. Je te répondrai à {{email}}."
+    },
+    "fallback": {
+      "text": "Le message n’est pas parti. Tu peux me l’envoyer par email à la place.",
+      "button": "Envoyer par email",
+      "subject": "Contact portfolio : {{name}}"
     }
   },
   "notification": {

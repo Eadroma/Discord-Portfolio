@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateContact } from './contact';
+import { MAILTO_MAX, mailtoLink, validateContact } from './contact';
 
 const ok = { name: 'Ada', email: 'ada@example.com', phone: '', message: 'Hello' };
 
@@ -21,5 +21,61 @@ describe('validateContact', () => {
   it('rejects a malformed email and over-long fields', () => {
     expect(validateContact({ ...ok, email: 'ada@' })).toBe('invalidEmail');
     expect(validateContact({ ...ok, message: 'x'.repeat(1501) })).toBe('tooLong');
+  });
+});
+
+describe('mailtoLink', () => {
+  const parts = (link: string) => {
+    const url = new URL(link);
+    return {
+      to: url.pathname,
+      subject: url.searchParams.get('subject'),
+      body: url.searchParams.get('body'),
+    };
+  };
+
+  it('fills in the subject and keeps a short message intact', () => {
+    const link = mailtoLink('me@example.com', 'Contact portfolio : Ada', 'Hello');
+    expect(link).toBe('mailto:me@example.com?subject=Contact%20portfolio%20%3A%20Ada&body=Hello');
+  });
+
+  it('encodes accents and line breaks so they come back unchanged', () => {
+    const message = 'Bonjour Saif,\n\nÉtude d’un projet & café ? 100 % sûr.\r\nÀ bientôt';
+    const link = mailtoLink('me@example.com', 'Contact portfolio : Zoé', message);
+    expect(link).toContain('%0A');
+    expect(link).not.toMatch(/[\sé]/);
+    expect(parts(link)).toEqual({
+      to: 'me@example.com',
+      subject: 'Contact portfolio : Zoé',
+      body: message,
+    });
+  });
+
+  it('cuts a long accented message to fit and ends it with an ellipsis', () => {
+    const message = 'é'.repeat(1500);
+    const link = mailtoLink('me@example.com', 'Contact portfolio : Ada', message);
+    expect(link.length).toBeLessThanOrEqual(MAILTO_MAX);
+    expect(link.endsWith(encodeURIComponent('…'))).toBe(true);
+    const { body } = parts(link);
+    expect(body).toMatch(/^é+…$/);
+    // As long as it can be: one more character would not fit.
+    const kept = Array.from(body ?? '').length - 1;
+    const longer = link.replace(
+      /&body=.*/,
+      `&body=${encodeURIComponent(`${'é'.repeat(kept + 1)}…`)}`,
+    );
+    expect(longer.length).toBeGreaterThan(MAILTO_MAX);
+  });
+
+  it('encodes "?", "&" and "#" in the address so they do not break the link', () => {
+    const link = mailtoLink('a?b&c#d@exemple.fr', 'Hi', 'Hello');
+    expect(link).toBe('mailto:a%3Fb%26c%23d@exemple.fr?subject=Hi&body=Hello');
+    expect(parts(link)).toEqual({ to: 'a%3Fb%26c%23d@exemple.fr', subject: 'Hi', body: 'Hello' });
+    expect(decodeURIComponent(parts(link).to)).toBe('a?b&c#d@exemple.fr');
+  });
+
+  it('never splits an emoji when cutting', () => {
+    const link = mailtoLink('me@example.com', 'Hi', '👋'.repeat(600));
+    expect(parts(link).body).toMatch(/^(👋)+…$/u);
   });
 });

@@ -102,12 +102,27 @@ describe('postContact', () => {
     vi.unstubAllGlobals();
   });
 
-  it('tells the rate limit apart from other failures', async () => {
+  it('tells the rate limit and a refused message apart from other failures', async () => {
+    vi.stubGlobal('fetch', reply(400));
+    await expect(postContact({}, null)).resolves.toBe('invalid');
     vi.stubGlobal('fetch', reply(429));
     await expect(postContact({}, null)).resolves.toBe('tooMany');
     vi.stubGlobal('fetch', reply(500));
     await expect(postContact({}, null)).resolves.toBe('failed');
+    vi.stubGlobal('fetch', reply(403));
+    await expect(postContact({}, null)).resolves.toBe('failed');
     vi.unstubAllGlobals();
+  });
+
+  it('turns a network error into a failed send', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))),
+    );
+    await expect(postContact({}, null)).resolves.toBe('failed');
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it('turns a timeout into a failed send instead of throwing', async () => {
