@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/figtree';
+@import '@fontsource-variable/jetbrains-mono';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -38,6 +39,8 @@
    Components use these utilities (bg-card, text-muted-foreground, bg-primary…), never hex: lint enforces it. */
 @theme inline {
   --font-sans: 'Figtree Variable', 'Segoe UI', system-ui, sans-serif;
+  /* Dates and code; self-hosted like Figtree (CSP font-src 'self'). */
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
   /* Running text; text-xs stays for uppercase labels and badges. */
   --text-body: 0.9375rem;
   --text-body--line-height: 1.5;
@@ -103,7 +106,7 @@
   --online-text: #18773f;
   --idle-text: #8a6200;
   /* Error text; borders keep --destructive. */
-  --destructive-text: #da373c;
+  --destructive-text: #b42318;
   /* Overridden at runtime from profile.json `theme`. */
   --profile-primary: #5865f2;
   --profile-accent: #eb459e;
