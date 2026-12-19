@@ -403,5 +403,11 @@
   "personalCard": {
     "years_one": "{{count}} year of experience",
     "years_other": "{{count}} years of experience"
+  },
+  "profileTabs": {
+    "label": "Profile",
+    "about": "About",
+    "projects": "Projects",
+    "experience": "Experience"
   }
 }
