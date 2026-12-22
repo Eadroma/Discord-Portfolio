@@ -89,6 +89,30 @@ it('follows the ARIA tabs pattern', () => {
   expect(animate).not.toHaveBeenCalled();
 });
 
+it("marks the active tab by its text too, keeping each tab's width", () => {
+  render();
+  const marks = () =>
+    tabs().map((tab) =>
+      ['font-semibold', 'text-foreground', 'font-medium', 'text-muted-foreground'].filter((name) =>
+        tab.classList.contains(name),
+      ),
+    );
+  expect(marks()).toEqual([
+    ['font-semibold', 'text-foreground'],
+    ['font-medium', 'text-muted-foreground'],
+    ['font-medium', 'text-muted-foreground'],
+  ]);
+  // The width is reserved by a semibold copy of the label, in every state.
+  expect(tabs().map((tab) => tab.dataset.label)).toEqual(['A', 'B', 'C']);
+  for (const tab of tabs()) expect(tab.className).toContain('after:font-semibold');
+  act(() => {
+    tabs()[1].click();
+  });
+  expect(marks()[0]).toEqual(['font-medium', 'text-muted-foreground']);
+  expect(marks()[1]).toEqual(['font-semibold', 'text-foreground']);
+  expect(container.querySelector('[role=tablist] > span')?.className).toContain('bg-primary');
+});
+
 it('moves selection and focus with the arrows, Home and End, wrapping', () => {
   render();
   tabs()[0].focus();

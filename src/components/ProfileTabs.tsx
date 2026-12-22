@@ -160,7 +160,10 @@ const ProfileTabs: React.FC<ProfileTabsProps> = ({
                 onSelect(tab.id);
               }}
               onKeyDown={onKeyDown}
-              className="min-h-13 shrink-0 rounded-md px-3.5 text-body font-semibold whitespace-nowrap text-muted-foreground outline-none transition-colors duration-(--dur-fast) hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-selected:text-foreground"
+              // The ink alone is too faint in dark mode: the label marks the active tab too. The
+              // invisible semibold copy (::after) keeps the width, so the weight change moves nothing.
+              data-label={tab.label}
+              className={`inline-flex min-h-13 shrink-0 flex-col items-center justify-center rounded-md px-3.5 text-body whitespace-nowrap outline-none transition-colors duration-(--dur-fast) after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-label)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${active ? 'font-semibold text-foreground' : 'font-medium text-muted-foreground hover:text-foreground'}`}
             >
               {tab.label}
             </button>
@@ -169,7 +172,7 @@ const ProfileTabs: React.FC<ProfileTabsProps> = ({
         <span
           ref={inkRef}
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-0 h-[3px] w-[100px] origin-left rounded-t-[3px] bg-foreground transition-transform duration-(--dur-base) ease-(--ease-out) motion-reduce:transition-none"
+          className="pointer-events-none absolute bottom-0 left-0 h-[3px] w-[100px] origin-left rounded-t-[3px] bg-primary transition-transform duration-(--dur-base) ease-(--ease-out) motion-reduce:transition-none"
         />
       </div>
 
