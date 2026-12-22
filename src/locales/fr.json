@@ -403,5 +403,14 @@
   "personalCard": {
     "years_one": "{{count}} an de métier",
     "years_other": "{{count}} ans de métier"
+  },
+  "profileTabs": {
+    "label": "Sections du profil",
+    "projects": "Projets",
+    "experience": "Parcours",
+    "repos": "Dépôts",
+    "reposCount": "Dépôts · {{count}}",
+    "repoResults_one": "{{count}} résultat",
+    "repoResults_other": "{{count}} résultats"
   }
 }

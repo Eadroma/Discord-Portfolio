@@ -1,50 +1,101 @@
-import React, { useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ExperienceCard, GithubRepo, PersonalCard, PinnedProjects } from '@/components';
+import ProfileTabs from '@/components/ProfileTabs';
+import { profile } from '@/content/profile';
 
-// Clears the fixed navbar: two rows (100px) below sm, one (56px) above.
-const anchorClass = 'scroll-mt-28 outline-none sm:scroll-mt-20';
+// Tab ids are also the anchors: /#projets, /#parcours and /#depots open their tab; anything else opens Projects.
+// Without a GitHub username there is no repos tab.
+const TABS_ID = 'profil-onglets';
+
+const hasRepos = () => profile.socials.github.trim() !== '';
+
+const tabFromHash = (hash: string): string => {
+  const id = hash.slice(1);
+  return id === 'parcours' || (id === 'depots' && hasRepos()) ? id : 'projets';
+};
+
+/** Set on the history entry a tab click writes, so the hash effect leaves it alone. */
+interface TabState {
+  fromTab?: boolean;
+}
 
 const Home: React.FC = () => {
-  const { hash, key } = useLocation();
+  const { t } = useTranslation();
+  const location = useLocation();
+  const { hash, key } = location;
+  const fromTab = (location.state as TabState | null)?.fromTab === true;
+  const navigate = useNavigate();
+  const [selected, setSelected] = useState(() => tabFromHash(hash));
+  // Displayable repos: undefined while the list loads, null if it failed.
+  const [repoCount, setRepoCount] = useState<number | null>();
 
-  // React Router does not scroll to #hash; key re-runs it when the same link is clicked again.
+  // A link to /#projets (on load or from the navbar) opens its tab, shows the tabs and focuses it.
+  // key re-runs it when the same link is clicked again.
   useEffect(() => {
-    const target = hash ? document.getElementById(hash.slice(1)) : null;
-    if (!target) return;
+    if (fromTab) return;
+    const id = tabFromHash(hash);
+    setSelected(id);
+    if (id !== hash.slice(1)) return;
+    const list = document.getElementById(TABS_ID);
+    if (!list) return;
     const align = () => {
-      target.scrollIntoView();
+      list.scrollIntoView({ block: 'start' });
     };
     align();
-    target.focus({ preventScroll: true });
-    // GitHub repos load after this and push the sections down: follow the target until the visitor takes over.
-    const observer = new ResizeObserver(align);
-    observer.observe(document.body);
-    const stop = () => {
-      observer.disconnect();
-    };
-    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
-    for (const e of events) window.addEventListener(e, stop, { once: true, passive: true });
-    return () => {
-      stop();
-      for (const e of events) window.removeEventListener(e, stop);
-    };
-  }, [hash, key]);
+    document.getElementById(`${id}-tab`)?.focus({ preventScroll: true });
+    // The profile card above can change height once the font loads.
+    void document.fonts.ready.then(align);
+  }, [hash, key, fromTab]);
+
+  const select = (id: string) => {
+    // Local state answers at once: the router's update lands a render later (PageTransition).
+    setSelected(id);
+    // The URL (and the navbar's current link) follow the tab; replace: Back skips tabs.
+    void navigate(`/#${id}`, {
+      replace: true,
+      state: { fromTab: true } satisfies TabState,
+    });
+  };
+
+  const tabs = [
+    { id: 'projets', label: t('profileTabs.projects'), panel: <PinnedProjects /> },
+    {
+      id: 'parcours',
+      label: t('profileTabs.experience'),
+      panel: <ExperienceCard variant="full" />,
+    },
+    ...(hasRepos()
+      ? [
+          {
+            id: 'depots',
+            label:
+              typeof repoCount === 'number'
+                ? t('profileTabs.reposCount', { count: repoCount })
+                : t('profileTabs.repos'),
+            panel: (
+              // Holds a full first page while the list loads, so it does not push the page when it arrives.
+              <div className={repoCount === undefined ? 'min-h-[38rem]' : undefined}>
+                <GithubRepo onCount={setRepoCount} />
+              </div>
+            ),
+          },
+        ]
+      : []),
+  ];
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-4 px-3 py-4 sm:px-4 md:gap-6">
-      <div className="flex w-full flex-col gap-4 lg:flex-row lg:items-start">
-        <PersonalCard />
-        <div className="flex min-w-0 flex-1 flex-col gap-4 md:gap-6">
-          <div id="projets" tabIndex={-1} className={anchorClass}>
-            <PinnedProjects />
-          </div>
-          <GithubRepo />
-        </div>
-      </div>
-      <div id="parcours" tabIndex={-1} className={`w-full ${anchorClass}`}>
-        <ExperienceCard />
-      </div>
+    <div className="mx-auto flex max-w-7xl flex-col gap-4 px-3 py-4 sm:px-4 lg:flex-row lg:items-start">
+      <PersonalCard />
+      <ProfileTabs
+        id={TABS_ID}
+        label={t('profileTabs.label')}
+        tabs={tabs}
+        selected={selected}
+        onSelect={select}
+        className="min-w-0 flex-1"
+      />
     </div>
   );
 };

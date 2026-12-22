@@ -30,11 +30,17 @@ function loadRepos(username: string): Promise<Repository[]> {
   return reposRequest;
 }
 
-const GitHubRepos: React.FC = () => {
+interface GitHubReposProps {
+  /** Called with the number of displayable repos (before search and language filter) once loaded, null if loading failed. */
+  onCount?: (count: number | null) => void;
+}
+
+const GitHubRepos: React.FC<GitHubReposProps> = ({ onCount }) => {
   const { t, i18n } = useTranslation();
   const username = profile.socials.github;
   const [allRepos, setAllRepos] = useState<Repository[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<'rateLimit' | 'loadError' | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedLanguage, setSelectedLanguage] = useState('');
@@ -46,7 +52,11 @@ const GitHubRepos: React.FC = () => {
     setLoading(true);
     setError(null);
     loadRepos(username)
-      .then((data) => active && setAllRepos(data))
+      .then((data) => {
+        if (!active) return;
+        setAllRepos(data);
+        setLoaded(true);
+      })
       .catch((err: unknown) => {
         if (active)
           setError(err instanceof Error && err.message === 'rateLimit' ? 'rateLimit' : 'loadError');
@@ -59,6 +69,11 @@ const GitHubRepos: React.FC = () => {
 
   // Filtered at render time so the cached request keeps the raw list.
   const repos = useMemo(() => visibleRepos(allRepos, profile.hiddenRepos), [allRepos]);
+
+  useEffect(() => {
+    if (error) onCount?.(null);
+    else if (loaded) onCount?.(repos.length);
+  }, [error, loaded, repos, onCount]);
 
   const languages = useMemo(
     () => [...new Set(repos.flatMap((repo) => (repo.language ? [repo.language] : [])))].sort(),
@@ -74,6 +89,8 @@ const GitHubRepos: React.FC = () => {
         (!selectedLanguage || repo.language === selectedLanguage),
     );
   }, [repos, searchTerm, selectedLanguage]);
+
+  const filtering = searchTerm !== '' || selectedLanguage !== '';
 
   // The push date, the one the list is sorted by; none for a repo never pushed to.
   const pushedDate = (repo: Repository) => {
@@ -152,6 +169,14 @@ const GitHubRepos: React.FC = () => {
             </select>
           )}
         </div>
+      )}
+
+      {repos.length > 0 && (
+        // Live, so a screen reader hears the count while typing; empty until a search or a language narrows the list.
+        // One line reserved, so the list does not move on the first letter typed.
+        <p role="status" className="mb-2 min-h-5 text-sm text-muted-foreground">
+          {filtering ? t('profileTabs.repoResults', { count: filteredRepos.length }) : null}
+        </p>
       )}
 
       {error && (

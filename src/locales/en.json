@@ -403,5 +403,14 @@
   "personalCard": {
     "years_one": "{{count}} year of experience",
     "years_other": "{{count}} years of experience"
+  },
+  "profileTabs": {
+    "label": "Profile sections",
+    "projects": "Projects",
+    "experience": "Experience",
+    "repos": "Repositories",
+    "reposCount": "Repositories · {{count}}",
+    "repoResults_one": "{{count}} result",
+    "repoResults_other": "{{count}} results"
   }
 }
