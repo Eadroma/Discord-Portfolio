@@ -60,6 +60,19 @@ export async function exclusive(
   }
 }
 
+/** The message counter shows from 80 % of the limit: until then it is noise. */
+export const COUNTER_FROM = Math.floor(CONTACT_LIMITS.message * 0.8);
+
+/** Whether the counter shows, and whether the message has hit the limit (maxLength stops typing there). */
+export function messageCounter(length: number): { show: boolean; full: boolean } {
+  return { show: length >= COUNTER_FROM, full: length >= CONTACT_LIMITS.message };
+}
+
+/** A count as the language writes it: "1 500" in French, "1,500" in English. */
+export function formatCount(count: number, language: string | undefined): string {
+  return new Intl.NumberFormat(language).format(count);
+}
+
 /** A slow server must not leave the visitor waiting forever: past this, the send counts as failed. */
 export const SEND_TIMEOUT = 15_000;
 /** "Delivered", then the typing dots after 400 ms, then the auto reply 1.4 s later. */

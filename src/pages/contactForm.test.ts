@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  COUNTER_FROM,
   errorField,
   exclusive,
   failedTwin,
+  formatCount,
+  messageCounter,
   NEW_DRAFT,
   postContact,
   prepareContact,
@@ -60,6 +63,29 @@ describe('prepareContact', () => {
 describe('NEW_DRAFT', () => {
   it('clears the subject along with the message after a send', () => {
     expect(NEW_DRAFT).toEqual({ message: '', subject: null });
+  });
+});
+
+describe('messageCounter', () => {
+  it('shows from 80 % of the 1500 limit', () => {
+    expect(COUNTER_FROM).toBe(1200);
+    expect(messageCounter(0)).toEqual({ show: false, full: false });
+    expect(messageCounter(1199)).toEqual({ show: false, full: false });
+    expect(messageCounter(1200)).toEqual({ show: true, full: false });
+    expect(messageCounter(1499)).toEqual({ show: true, full: false });
+  });
+
+  it('is full at the limit', () => {
+    expect(messageCounter(1500)).toEqual({ show: true, full: true });
+  });
+});
+
+describe('formatCount', () => {
+  it('groups digits as the language does', () => {
+    expect(formatCount(1500, 'en')).toBe('1,500');
+    // French groups with a narrow no-break space, so the number never wraps.
+    expect(formatCount(1500, 'fr')).toBe('1\u202f500');
+    expect(formatCount(42, 'fr')).toBe('42');
   });
 });
 

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { isContactSubject, MAILTO_MAX, mailtoLink, validateContact } from './contact';
+import {
+  isContactSubject,
+  MAILTO_MAX,
+  mailtoLink,
+  mailtoTruncates,
+  validateContact,
+} from './contact';
 
 const ok = { name: 'Ada', email: 'ada@example.com', phone: '', message: 'Hello' };
 
@@ -21,6 +27,32 @@ describe('validateContact', () => {
   it('rejects a malformed email and over-long fields', () => {
     expect(validateContact({ ...ok, email: 'ada@' })).toBe('invalidEmail');
     expect(validateContact({ ...ok, message: 'x'.repeat(1501) })).toBe('tooLong');
+  });
+});
+
+describe('mailtoTruncates', () => {
+  const subject = 'Contact portfolio : Ada';
+
+  it('flags a full-length message, ASCII prose or accented', () => {
+    // Spaces and punctuation take 3 characters once encoded, as real text does.
+    const prose = 'Hello, I saw your portfolio. '.repeat(60).slice(0, 1500);
+    expect(prose).toHaveLength(1500);
+    expect(mailtoTruncates('me@example.com', subject, prose)).toBe(true);
+    expect(mailtoTruncates('me@example.com', subject, 'é'.repeat(1500))).toBe(true);
+  });
+
+  it('does not flag a short message', () => {
+    expect(mailtoTruncates('me@example.com', subject, 'Hello, I have a job offer for you.')).toBe(
+      false,
+    );
+  });
+
+  it('agrees with mailtoLink at the limit', () => {
+    for (const length of [1000, 1700, 1750, 1760, 1800]) {
+      const message = 'a'.repeat(length);
+      const cut = mailtoLink('me@example.com', subject, message).endsWith(encodeURIComponent('…'));
+      expect(mailtoTruncates('me@example.com', subject, message), String(length)).toBe(cut);
+    }
   });
 });
 

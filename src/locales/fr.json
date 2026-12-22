@@ -93,6 +93,8 @@
       "sentReply": "Je te répondrai à {{contact}}.",
       "placeholder": "Envoyer un message à @{{name}}",
       "hint": "Entrée pour envoyer, Maj + Entrée pour aller à la ligne.",
+      "counter": "{{n}} / {{max}}",
+      "limitReached": "Limite de {{max}} caractères atteinte",
       "quick": {
         "job": {
           "label": "Proposer un poste",
@@ -147,8 +149,14 @@
       "autoReply": "Merci {{name}}, ton message est bien arrivé. Je te répondrai à {{email}}."
     },
     "fallback": {
-      "text": "Le message n’est pas parti. Tu peux me l’envoyer par email à la place.",
-      "button": "Envoyer par email",
+      "title": "Le message n’est pas parti",
+      "text": "Le serveur ne répond pas. Ton texte est gardé dans le champ : envoie-le plutôt par e-mail.",
+      "long": "Ton message est trop long pour être repris en entier dans l’e-mail. Copie-le, puis colle-le dans l’e-mail.",
+      "button": "Envoyer par e-mail",
+      "copy": "Copier le message",
+      "copied": "Message copié",
+      "copiedNote": "Le message complet est dans ton presse-papiers.",
+      "copyFailed": "Sélectionne le message et copie-le à la main.",
       "subject": "Contact portfolio : {{name}}"
     }
   },

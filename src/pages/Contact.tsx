@@ -1,16 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { CheckCheck, CircleAlert, Mail, SendHorizontal } from 'lucide-react';
+import { CheckCheck, CircleAlert, SendHorizontal } from 'lucide-react';
 import { profile } from '@/content/profile';
 import { avatarUrl, DISCORD_TOKEN_KEY, readDiscordUser } from '@/lib/discord';
-import { CONTACT_LIMITS, mailtoLink } from '@/lib/contact';
+import { copyText } from '@/lib/clipboard';
+import { CONTACT_LIMITS, mailtoLink, mailtoTruncates } from '@/lib/contact';
 import type { ContactError, ContactInput } from '@/lib/contact';
 import type { DiscordUser } from '@/types/user';
 import {
   AUTO_REPLY_DELAY,
   exclusive,
   failedTwin,
+  formatCount,
+  messageCounter,
   NEW_DRAFT,
   postContact,
   prepareContact,
@@ -34,6 +37,8 @@ type Entry =
       /** The message under its subject line, as the bubble and the email fallback show it. */
       shown: string;
       status: Delivery;
+      /** Failed because of the server, not the fields: the error box offers email and copy. */
+      byEmail?: boolean;
     }
   | { id: number; kind: 'auto'; name: string; email: string };
 
@@ -60,6 +65,48 @@ const FieldError: React.FC<{ id: string; text: string }> = ({ id, text }) => (
   </p>
 );
 
+const boxButton =
+  'flex min-h-11 items-center rounded-md px-4 font-semibold outline-none transition-[background-color] duration-(--dur-fast) ease-(--ease-out) focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-secondary';
+
+// Under a message the server did not take: email, copy and retry. `copied`: null before any copy.
+const ErrorBox: React.FC<{
+  mailto: string;
+  long: boolean;
+  copied: boolean | null;
+  onCopy: () => void;
+  onRetry: () => void;
+}> = ({ mailto, long, copied, onCopy, onRetry }) => {
+  const { t } = useTranslation();
+  return (
+    <div
+      role="alert"
+      className="mt-2 flex max-w-[560px] flex-col gap-2.5 rounded-lg border-t-3 border-destructive bg-secondary p-3.5 transition-[opacity,translate] duration-(--dur-fast) ease-(--ease-out) starting:opacity-0 motion-safe:starting:-translate-y-(--dist-sm)"
+    >
+      <p className="font-bold">{t('contact.fallback.title')}</p>
+      <p className="text-body">{t('contact.fallback.text')}</p>
+      {long && <p className="text-body">{t('contact.fallback.long')}</p>}
+      <div className="flex flex-wrap gap-2">
+        <a
+          href={mailto}
+          className={`${boxButton} bg-primary font-bold text-primary-foreground hover:bg-primary-hover`}
+        >
+          {t('contact.fallback.button')}
+        </a>
+        <button type="button" onClick={onCopy} className={`${boxButton} bg-accent hover:bg-border`}>
+          {copied ? t('contact.fallback.copied') : t('contact.fallback.copy')}
+        </button>
+        <button type="button" onClick={onRetry} className={`${boxButton} hover:bg-accent`}>
+          {t('contact.delivery.retry')}
+        </button>
+      </div>
+      <p aria-live="polite" className="text-sm text-muted-foreground">
+        {copied === true && t('contact.fallback.copiedNote')}
+        {copied === false && t('contact.fallback.copyFailed')}
+      </p>
+    </div>
+  );
+};
+
 const Contact: React.FC = () => {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage;
@@ -72,8 +119,8 @@ const Contact: React.FC = () => {
   const [sending, setSending] = useState(false);
   const [thread, setThread] = useState<Entry[]>([]);
   const [typing, setTyping] = useState(false);
-  // The last message that could not be sent, offered by email under the form until the next send.
-  const [fallback, setFallback] = useState<{ name: string; message: string } | null>(null);
+  // The last copy from an error box: "Message copied" for 2 s, or the manual-copy hint.
+  const [copied, setCopied] = useState<{ id: number; ok: boolean } | null>(null);
   const nextId = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -98,8 +145,8 @@ const Contact: React.FC = () => {
     if (gap <= 0) return;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollBy({ top: gap, behavior: reduce ? 'auto' : 'smooth' });
-    // Again when the email box opens: the taller composer must not hide the failed message.
-  }, [thread.length, fallback]);
+    // Again when an error box opens under a failed message, so its buttons are on screen.
+  }, [thread]);
 
   // The typing dots and auto reply run on timers: leaving the page mid-way cancels them.
   const timers = useRef(new Set<number>());
@@ -138,26 +185,23 @@ const Contact: React.FC = () => {
       ? { 'aria-invalid': true, 'aria-describedby': `contact-${target}-error` }
       : {};
 
-  const setStatus = (id: number, status: Delivery) =>
+  const setStatus = (id: number, status: Delivery, byEmail = false) =>
     setThread((list) =>
-      list.map((e) => (e.id === id && e.kind === 'visitor' ? { ...e, status } : e)),
+      list.map((e) => (e.id === id && e.kind === 'visitor' ? { ...e, status, byEmail } : e)),
     );
 
   // Posts one thread entry; the caller holds the `busy` guard. Fields are never emptied on failure.
   const deliver = async (entry: Extract<Entry, { kind: 'visitor' }>) => {
     setStatus(entry.id, 'sending');
     setSending(true);
-    setFallback(null);
+    setCopied(null);
     try {
       // The server asks Discord who owns this token and signs the message with that account.
       const token = user ? sessionStorage.getItem(DISCORD_TOKEN_KEY) : null;
       const result = await postContact(entry.body, token);
       if (result !== 'sent') {
-        setStatus(entry.id, 'failed');
         // A refused message (400) would be refused by email too: only offer it when the server failed.
-        if (result !== 'invalid') {
-          setFallback({ name: entry.name.trim(), message: entry.shown });
-        }
+        setStatus(entry.id, 'failed', result !== 'invalid');
         if (result === 'tooMany') toast.error(t('notification.contact.tooManyRequests'));
         return;
       }
@@ -236,6 +280,29 @@ const Contact: React.FC = () => {
 
   const retry = (entry: Extract<Entry, { kind: 'visitor' }>) =>
     exclusive(busy, () => deliver(entry));
+
+  // Copies the whole message, subject line included, as the email would hold it.
+  const copy = async (entry: Extract<Entry, { kind: 'visitor' }>) => {
+    const ok = await copyText(entry.shown);
+    const result = { id: entry.id, ok };
+    setCopied(result);
+    if (ok) {
+      later(2000, () => setCopied((c) => (c === result ? null : c)));
+    } else {
+      // Select the bubble's text, so copying by hand is one shortcut away.
+      const bubble = document.getElementById(`contact-sent-${entry.id}`);
+      if (bubble) getSelection()?.selectAllChildren(bubble);
+    }
+  };
+
+  const counter = messageCounter(message.length);
+  const describedBy =
+    [
+      error?.field === 'message' && 'contact-message-error',
+      counter.show && 'contact-message-counter',
+    ]
+      .filter(Boolean)
+      .join(' ') || undefined;
 
   const errorText = (target: ContactField) =>
     error?.field === target && (
@@ -339,43 +406,66 @@ const Contact: React.FC = () => {
                       <span className="font-bold">{m.name}</span>
                       <span className="text-sm text-muted-foreground">{time(m.at)}</span>
                     </p>
-                    <p className="text-body break-words whitespace-pre-wrap">{m.shown}</p>
-                    {/* One fixed 20px line whatever the state, so nothing below moves. */}
-                    <p role="status" className="mt-1 flex h-5 items-center gap-1.5 text-sm">
-                      {m.status === 'sending' && (
-                        <>
-                          <span
-                            aria-hidden="true"
-                            className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent text-muted-foreground [animation-duration:700ms] motion-reduce:animate-none motion-reduce:border-r-current motion-reduce:opacity-60"
-                          />
-                          <span className="text-muted-foreground">
-                            {t('contact.delivery.sending')}
-                          </span>
-                        </>
-                      )}
-                      {m.status === 'sent' && (
-                        <span className="flex items-center gap-1.5 text-online-text">
-                          <CheckCheck
-                            aria-hidden="true"
-                            className="size-4 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) starting:opacity-0 motion-safe:starting:scale-50"
-                          />
-                          {t('contact.delivery.sent', { name: ownerFirstName })}
-                        </span>
-                      )}
-                      {m.status === 'failed' && (
-                        <span className="flex items-center gap-1.5 text-destructive-text">
-                          <CircleAlert aria-hidden="true" className="size-4" />
-                          {t('contact.delivery.failed')}
-                          <button
-                            type="button"
-                            onClick={() => void retry(m)}
-                            className="-my-3 min-h-11 rounded px-1 font-semibold text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-                          >
-                            {t('contact.delivery.retry')}
-                          </button>
-                        </span>
-                      )}
+                    <p
+                      id={`contact-sent-${m.id}`}
+                      className="text-body break-words whitespace-pre-wrap"
+                    >
+                      {m.shown}
                     </p>
+                    {m.status === 'failed' && m.byEmail ? (
+                      <ErrorBox
+                        mailto={mailtoLink(
+                          profile.email,
+                          t('contact.fallback.subject', { name: m.name.trim() }),
+                          m.shown,
+                        )}
+                        long={mailtoTruncates(
+                          profile.email,
+                          t('contact.fallback.subject', { name: m.name.trim() }),
+                          m.shown,
+                        )}
+                        copied={copied?.id === m.id ? copied.ok : null}
+                        onCopy={() => void copy(m)}
+                        onRetry={() => void retry(m)}
+                      />
+                    ) : (
+                      /* One fixed 20px line whatever the state, so nothing below moves. */
+                      <p role="status" className="mt-1 flex h-5 items-center gap-1.5 text-sm">
+                        {m.status === 'sending' && (
+                          <>
+                            <span
+                              aria-hidden="true"
+                              className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent text-muted-foreground [animation-duration:700ms] motion-reduce:animate-none motion-reduce:border-r-current motion-reduce:opacity-60"
+                            />
+                            <span className="text-muted-foreground">
+                              {t('contact.delivery.sending')}
+                            </span>
+                          </>
+                        )}
+                        {m.status === 'sent' && (
+                          <span className="flex items-center gap-1.5 text-online-text">
+                            <CheckCheck
+                              aria-hidden="true"
+                              className="size-4 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) starting:opacity-0 motion-safe:starting:scale-50"
+                            />
+                            {t('contact.delivery.sent', { name: ownerFirstName })}
+                          </span>
+                        )}
+                        {m.status === 'failed' && (
+                          <span className="flex items-center gap-1.5 text-destructive-text">
+                            <CircleAlert aria-hidden="true" className="size-4" />
+                            {t('contact.delivery.failed')}
+                            <button
+                              type="button"
+                              onClick={() => void retry(m)}
+                              className="-my-3 min-h-11 rounded px-1 font-semibold text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              {t('contact.delivery.retry')}
+                            </button>
+                          </span>
+                        )}
+                      </p>
+                    )}
                   </div>
                 </li>
               ),
@@ -494,7 +584,8 @@ const Contact: React.FC = () => {
                 }}
                 placeholder={t('contact.dm.placeholder', { name: handle ?? profile.name })}
                 className={`${field} field-sizing-content max-h-40 resize-none`}
-                {...invalid('message')}
+                aria-invalid={error?.field === 'message' || undefined}
+                aria-describedby={describedBy}
               />
               <button
                 type="submit"
@@ -508,27 +599,28 @@ const Contact: React.FC = () => {
             </div>
             {errorText('message')}
           </div>
-          <p className="text-sm text-muted-foreground">
-            {user || !import.meta.env.VITE_DISCORD_CLIENT_ID
-              ? t('contact.dm.hint')
-              : `${t('contact.dm.hint')} ${t('contact.sender.signIn')}`}
+          <div className="flex items-start justify-between gap-3 text-sm text-muted-foreground">
+            <p className="min-w-0">
+              {user || !import.meta.env.VITE_DISCORD_CLIENT_ID
+                ? t('contact.dm.hint')
+                : `${t('contact.dm.hint')} ${t('contact.sender.signIn')}`}
+            </p>
+            {counter.show && (
+              <p id="contact-message-counter" className="shrink-0 tabular-nums">
+                {t('contact.dm.counter', {
+                  n: formatCount(message.length, language),
+                  max: formatCount(CONTACT_LIMITS.message, language),
+                })}
+              </p>
+            )}
+          </div>
+          {/* Announced once, when maxLength starts refusing characters. */}
+          <p aria-live="polite" className="sr-only">
+            {counter.full &&
+              t('contact.dm.limitReached', {
+                max: formatCount(CONTACT_LIMITS.message, language),
+              })}
           </p>
-          {fallback && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border bg-secondary px-3 py-2.5">
-              <p className="min-w-0 flex-1 basis-48 text-body">{t('contact.fallback.text')}</p>
-              <a
-                href={mailtoLink(
-                  profile.email,
-                  t('contact.fallback.subject', { name: fallback.name }),
-                  fallback.message,
-                )}
-                className="flex min-h-11 items-center gap-2 rounded-lg bg-primary px-3.5 font-semibold text-primary-foreground outline-none transition-[background-color] duration-(--dur-fast) ease-(--ease-out) hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-              >
-                <Mail className="size-5" aria-hidden="true" />
-                {t('contact.fallback.button')}
-              </a>
-            </div>
-          )}
         </form>
       </section>
     </div>

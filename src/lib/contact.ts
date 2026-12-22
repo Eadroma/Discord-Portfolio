@@ -42,16 +42,25 @@ export function validateContact(input: ContactInput): ContactError | null {
 /** Longest `mailto:` link we build: some mail clients drop longer ones. */
 export const MAILTO_MAX = 1800;
 
+/** The untruncated link, whatever its length. */
+function fullMailto(to: string, subject: string, body: string): string {
+  // "?", "&" and "#" are valid in the local part but would break the link: encode it, keep "@domain".
+  const at = to.lastIndexOf('@');
+  const address = `${encodeURIComponent(to.slice(0, at))}${to.slice(at)}`;
+  return `mailto:${address}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+/** True when mailtoLink would cut the message: its encoded link is over MAILTO_MAX. */
+export function mailtoTruncates(to: string, subject: string, message: string): boolean {
+  return fullMailto(to, subject, message).length > MAILTO_MAX;
+}
+
 /**
  * A `mailto:` link with the subject and message filled in, for when the form cannot send.
  * Over MAILTO_MAX, the message is cut (by characters, before encoding) and ends with "…".
  */
 export function mailtoLink(to: string, subject: string, message: string): string {
-  // "?", "&" and "#" are valid in the local part but would break the link: encode it, keep "@domain".
-  const at = to.lastIndexOf('@');
-  const address = `${encodeURIComponent(to.slice(0, at))}${to.slice(at)}`;
-  const link = (body: string) =>
-    `mailto:${address}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  const link = (body: string) => fullMailto(to, subject, body);
   const full = link(message);
   if (full.length <= MAILTO_MAX) return full;
   // Code points, so an emoji is never split; the longest prefix that fits, by bisection.
