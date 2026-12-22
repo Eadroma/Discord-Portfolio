@@ -99,6 +99,7 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ draft, patch, errorAt, ha
           onChange={(v) => patch((d) => (d.status = v))}
           errors={localizedErrors('status')}
           maxLength={PROFILE_LIMITS.status}
+          path="status"
         />
         <Field
           id="yearsOfExperience"

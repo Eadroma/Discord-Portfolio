@@ -44,7 +44,7 @@ const Admin: React.FC = () => {
   const [conflict, setConflict] = useState(false);
   const [lastCommit, setLastCommit] = useState<string | null>(null);
   // A counter past its limit blocks Publier right away, before any try (other errors wait for one).
-  const [overLimit, setOverLimit] = useState(false);
+  const [overLimit, setOverLimit] = useState<ReadonlySet<string>>(() => new Set());
 
   const load = useCallback(async () => {
     setPage({ kind: 'loading' });
@@ -176,14 +176,17 @@ const Admin: React.FC = () => {
     const issue = issues.find((i) => i.path === path);
     return issue && t(`admin.issues.${issue.code}`);
   };
-  const hasErrorsUnder = (prefix: string) => issues.some((i) => i.path.startsWith(prefix));
+  // A counter past its limit lights its section too, from the first character over.
+  const hasErrorsUnder = (prefix: string) =>
+    issues.some((i) => i.path.startsWith(prefix)) ||
+    [...overLimit].some((path) => path.startsWith(prefix));
   // Server issues stay listed until the next try; any edit lifts their block, local errors still apply.
   const localInvalid = attempted && !validateProfile(draft).ok;
-  const blocked = conflict || serverBlocked || localInvalid || overLimit;
+  const blocked = conflict || serverBlocked || localInvalid || overLimit.size > 0;
   // After an edit, the server's issues stay on their fields but no longer set the bar's title.
   const barState = conflict
     ? 'conflict'
-    : serverBlocked || localInvalid || overLimit
+    : serverBlocked || localInvalid || overLimit.size > 0
       ? 'errors'
       : dirty
         ? 'dirty'
@@ -310,6 +313,7 @@ const Admin: React.FC = () => {
           </div>
         )}
 
+        {/* Covers every field, ProjectsEditor included: ProfileEditor renders it. */}
         <OverLimitProvider onChange={setOverLimit}>
           <ProfileEditor
             draft={draft}
