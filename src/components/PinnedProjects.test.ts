@@ -58,7 +58,7 @@ afterEach(() => {
 
 const card = (title: string) => {
   const found = [...container.querySelectorAll('article')].find(
-    (a) => a.querySelector('h2')?.textContent === title,
+    (a) => a.querySelector('h3')?.textContent === title,
   );
   if (!found) throw new Error(`no card for ${title}`);
   return found;
@@ -70,20 +70,38 @@ const link = (title: string) => {
   return found;
 };
 
-it('shows at most three cards, titled with h2', () => {
-  expect([...container.querySelectorAll('article h2')].map((h) => h.textContent)).toEqual([
+it('names the section with a visually hidden h2, like the tab', () => {
+  const heading = container.querySelector('section > h2');
+  expect(heading?.textContent).toBe('Projets');
+  expect(heading?.classList.contains('sr-only')).toBe(true);
+  expect(container.querySelector('section')?.getAttribute('aria-labelledby')).toBe(heading?.id);
+});
+
+it('shows at most three cards, titled with h3', () => {
+  expect(container.querySelectorAll('article h2')).toHaveLength(0);
+  expect([...container.querySelectorAll('article h3')].map((h) => h.textContent)).toEqual([
     'With study',
     'No study',
     'Alt is title',
   ]);
 });
 
-it('names each link with its project title', () => {
-  expect(link('With study').getAttribute('aria-label')).toBe('Étude de cas : With study');
-  expect(link('With study').textContent).toBe('Étude de cas');
-  expect(link('No study').getAttribute('aria-label')).toBe(
-    'Voir le code : No study (nouvel onglet)',
-  );
+// textContent includes the sr-only text, so it is the accessible name (the arrows are aria-hidden SVGs).
+const visible = (a: HTMLAnchorElement) =>
+  [...a.querySelectorAll('span')].find((s) => !s.classList.contains('sr-only'))?.firstChild
+    ?.textContent;
+
+it('says where each link leads and names it with the project title', () => {
+  const study = link('With study');
+  expect(visible(study)).toBe('Étude de cas');
+  expect(study.textContent).toBe('Étude de cas : With study');
+  expect(study.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+
+  const code = link('No study');
+  expect(visible(code)).toBe('Voir sur GitHub');
+  expect(code.textContent).toBe('Voir sur GitHub : No study (nouvel onglet)');
+  expect(code.querySelector('.sr-only')?.textContent).toBe(' : No study (nouvel onglet)');
+  expect(code.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
 });
 
 it('renders no img for a project without images, only the 16:9 background', () => {

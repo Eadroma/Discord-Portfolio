@@ -417,9 +417,10 @@
     "repoResults_other": "{{count}} résultats"
   },
   "pinnedProjects": {
+    "title": "Projets",
     "caseStudy": "Étude de cas",
-    "caseStudyOf": "Étude de cas : {{title}}",
-    "code": "Voir le code",
-    "codeOf": "Voir le code : {{title}} (nouvel onglet)"
+    "github": "Voir sur GitHub",
+    "about": " : {{title}}",
+    "aboutNewTab": " : {{title}} (nouvel onglet)"
   }
 }

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Pin } from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { localize, profile } from '@/content/profile';
 import type { Project } from '@/content/types';
 import { hasCaseStudy } from '@/lib/projects';
@@ -44,7 +44,7 @@ const PinnedCard: React.FC<{ project: Project }> = ({ project }) => {
           )}
         </div>
         <div className="flex flex-1 flex-col gap-2 p-3.5">
-          <h2 className="text-lg font-extrabold">{project.title}</h2>
+          <h3 className="text-[17px] font-extrabold">{project.title}</h3>
           <Slot block value={project.summary} label={t('projects.card.summary')}>
             <p className="flex-1 text-body text-muted-foreground">
               {localize(project.summary, lang)}
@@ -58,12 +58,13 @@ const PinnedCard: React.FC<{ project: Project }> = ({ project }) => {
             ))}
           </ul>
           {study ? (
-            <Link
-              to={`/projets/${project.slug}`}
-              aria-label={t('pinnedProjects.caseStudyOf', { title: project.title })}
-              className={linkClass}
-            >
-              {t('pinnedProjects.caseStudy')}
+            <Link to={`/projets/${project.slug}`} className={linkClass}>
+              <span>
+                {t('pinnedProjects.caseStudy')}
+                <span className="sr-only">
+                  {t('pinnedProjects.about', { title: project.title })}
+                </span>
+              </span>
               <ArrowRight
                 className="size-4 transition-transform duration-(--dur-fast) ease-out motion-safe:group-hover:translate-x-[3px]"
                 aria-hidden="true"
@@ -74,12 +75,16 @@ const PinnedCard: React.FC<{ project: Project }> = ({ project }) => {
               href={`https://github.com/${profile.socials.github}/${project.repo}`}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={t('pinnedProjects.codeOf', { title: project.title })}
               className={linkClass}
             >
-              {t('pinnedProjects.code')}
-              <ArrowRight
-                className="size-4 transition-transform duration-(--dur-fast) ease-out motion-safe:group-hover:translate-x-[3px]"
+              <span>
+                {t('pinnedProjects.github')}
+                <span className="sr-only">
+                  {t('pinnedProjects.aboutNewTab', { title: project.title })}
+                </span>
+              </span>
+              <ArrowUpRight
+                className="size-4 transition-transform duration-(--dur-fast) ease-out motion-safe:group-hover:translate-x-[2px] motion-safe:group-hover:-translate-y-[2px]"
                 aria-hidden="true"
               />
             </a>
@@ -94,16 +99,11 @@ const PinnedProjects: React.FC = () => {
   const { t } = useTranslation();
   if (!pinned.length) return null;
 
-  // Card titles are h2 (design F, where the tabs name the panel), so the label above them is not a heading.
   return (
     <section aria-labelledby="pinned-title" className="w-full">
-      <p
-        id="pinned-title"
-        className="mb-3 flex items-center gap-2 text-xs font-bold tracking-wider text-muted-foreground uppercase"
-      >
-        <Pin className="size-4 text-primary" aria-hidden="true" />
-        {t('projects.pinned')}
-      </p>
+      <h2 id="pinned-title" className="sr-only">
+        {t('pinnedProjects.title')}
+      </h2>
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-3.5">
         {pinned.map((project) => (
           <PinnedCard key={project.slug} project={project} />
