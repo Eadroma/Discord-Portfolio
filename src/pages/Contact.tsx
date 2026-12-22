@@ -65,6 +65,10 @@ const FieldError: React.FC<{ id: string; text: string }> = ({ id, text }) => (
   </p>
 );
 
+// The short line's links: 20px of text, 44px of target.
+const lineButton =
+  '-my-3 min-h-11 rounded px-1 font-semibold text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring';
+
 const boxButton =
   'flex min-h-11 items-center rounded-md px-4 font-semibold outline-none transition-[background-color] duration-(--dur-fast) ease-(--ease-out) focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-secondary';
 
@@ -102,13 +106,9 @@ const ErrorBox: React.FC<{
           </button>
         )}
       </div>
-      {/* The visible note is not announced: the polite region below says each result once. */}
+      {/* The visible note is not announced: the page's copy region says each result once. */}
       <p aria-hidden="true" className="text-sm text-muted-foreground">
         {copied === true && t('contact.fallback.copiedNote')}
-        {copied === false && t('contact.fallback.copyFailed')}
-      </p>
-      <p aria-live="polite" className="sr-only">
-        {copied === true && t('contact.fallback.copied')}
         {copied === false && t('contact.fallback.copyFailed')}
       </p>
     </div>
@@ -270,8 +270,7 @@ const Contact: React.FC = () => {
       );
       if (twin) {
         const entry = { ...twin, ...fields };
-        setThread((list) => list.map((e) => (e.id === twin.id ? entry : e)));
-        await deliver(entry);
+        await deliver(moveToEnd(entry));
         return;
       }
       const entry = {
@@ -285,8 +284,16 @@ const Contact: React.FC = () => {
       await deliver(entry);
     });
 
+  // A message sent again goes to the end of the thread, like a new one: if it fails again it is
+  // the last message, so the error box (always under the last one) is its own.
+  const moveToEnd = (entry: Extract<Entry, { kind: 'visitor' }>) => {
+    const moved = { ...entry, at: new Date() };
+    setThread((list) => [...list.filter((e) => e.id !== entry.id), moved]);
+    return moved;
+  };
+
   const retry = (entry: Extract<Entry, { kind: 'visitor' }>) =>
-    exclusive(busy, () => deliver(entry));
+    exclusive(busy, () => deliver(moveToEnd(entry)));
 
   // Copies the whole message, subject line included, as the email would hold it.
   const copy = async (entry: Extract<Entry, { kind: 'visitor' }>) => {
@@ -426,42 +433,64 @@ const Contact: React.FC = () => {
                         {m.shown}
                       </p>
                       {m === boxed ? null : (
-                        /* One fixed 20px line whatever the state, so nothing below moves. */
-                        <p role="status" className="mt-1 flex h-5 items-center gap-1.5 text-sm">
-                          {m.status === 'sending' && (
-                            <>
-                              <span
-                                aria-hidden="true"
-                                className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent text-muted-foreground [animation-duration:700ms] motion-reduce:animate-none motion-reduce:border-r-current motion-reduce:opacity-60"
-                              />
-                              <span className="text-muted-foreground">
-                                {t('contact.delivery.sending')}
+                        /* One fixed 20px line whatever the state, so nothing below moves. The buttons sit
+                           outside role="status": a label change must not be announced a second time. */
+                        <div className="mt-1 flex h-5 items-center gap-1.5 text-sm">
+                          <p role="status" className="flex items-center gap-1.5">
+                            {m.status === 'sending' && (
+                              <>
+                                <span
+                                  aria-hidden="true"
+                                  className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent text-muted-foreground [animation-duration:700ms] motion-reduce:animate-none motion-reduce:border-r-current motion-reduce:opacity-60"
+                                />
+                                <span className="text-muted-foreground">
+                                  {t('contact.delivery.sending')}
+                                </span>
+                              </>
+                            )}
+                            {m.status === 'sent' && (
+                              <span className="flex items-center gap-1.5 text-online-text">
+                                <CheckCheck
+                                  aria-hidden="true"
+                                  className="size-4 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) starting:opacity-0 motion-safe:starting:scale-50"
+                                />
+                                {t('contact.delivery.sent', { name: ownerFirstName })}
                               </span>
-                            </>
-                          )}
-                          {m.status === 'sent' && (
-                            <span className="flex items-center gap-1.5 text-online-text">
-                              <CheckCheck
-                                aria-hidden="true"
-                                className="size-4 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) starting:opacity-0 motion-safe:starting:scale-50"
-                              />
-                              {t('contact.delivery.sent', { name: ownerFirstName })}
-                            </span>
-                          )}
+                            )}
+                            {m.status === 'failed' && (
+                              <span className="flex items-center gap-1.5 text-destructive-text">
+                                <CircleAlert aria-hidden="true" className="size-4" />
+                                {t('contact.delivery.failed')}
+                              </span>
+                            )}
+                          </p>
                           {m.status === 'failed' && (
-                            <span className="flex items-center gap-1.5 text-destructive-text">
-                              <CircleAlert aria-hidden="true" className="size-4" />
-                              {t('contact.delivery.failed')}
+                            <>
+                              <span aria-hidden="true" className="text-muted-foreground">
+                                ·
+                              </span>
                               <button
                                 type="button"
                                 onClick={() => void retry(m)}
-                                className="-my-3 min-h-11 rounded px-1 font-semibold text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                                className={lineButton}
                               >
                                 {t('contact.delivery.retry')}
                               </button>
-                            </span>
+                              <span aria-hidden="true" className="text-muted-foreground">
+                                ·
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => void copy(m)}
+                                className={lineButton}
+                              >
+                                {copied?.id === m.id && copied.ok
+                                  ? t('contact.fallback.copied')
+                                  : t('contact.delivery.copy')}
+                              </button>
+                            </>
                           )}
-                        </p>
+                        </div>
                       )}
                     </div>
                   </li>
@@ -490,6 +519,11 @@ const Contact: React.FC = () => {
               />
             </div>
           )}
+          {/* One polite region for every copy, from the box or a short line: each result is said once. */}
+          <p id="contact-copy-status" aria-live="polite" className="sr-only">
+            {copied?.ok === true && t('contact.fallback.copied')}
+            {copied?.ok === false && t('contact.fallback.copyFailed')}
+          </p>
           {/* Reserved 28px line, so the dots never push the thread. Decorative: the reply itself is announced. */}
           <div ref={endRef} aria-hidden="true" className="h-7 px-4">
             {typing && (
