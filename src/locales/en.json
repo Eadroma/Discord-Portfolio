@@ -151,6 +151,8 @@
     "fallback": {
       "title": "The message did not go through",
       "text": "The server is not responding. Your text is kept in the field: send it by email instead.",
+      "tooMany": "Too many messages sent. Try again in a few minutes or send it by email.",
+      "refused": "Your message couldn't be sent.",
       "long": "Your message is too long to fit in full in the email. Copy it, then paste it into the email.",
       "button": "Send by email",
       "copy": "Copy the message",

@@ -4,6 +4,7 @@ import {
   errorField,
   exclusive,
   failedTwin,
+  failureBox,
   formatCount,
   messageCounter,
   NEW_DRAFT,
@@ -111,6 +112,22 @@ describe('exclusive', () => {
   });
 });
 
+describe('failureBox', () => {
+  it('has no box when sent, nor for refused fields (400)', () => {
+    expect(failureBox('sent')).toBeNull();
+    expect(failureBox('invalid')).toBeNull();
+  });
+
+  it('picks the text from the status', () => {
+    expect(failureBox('failed')).toEqual({ text: 'contact.fallback.text', retry: true });
+    expect(failureBox('refused')).toEqual({ text: 'contact.fallback.refused', retry: true });
+  });
+
+  it('hides Retry on the rate limit (429)', () => {
+    expect(failureBox('tooMany')).toEqual({ text: 'contact.fallback.tooMany', retry: false });
+  });
+});
+
 describe('postContact', () => {
   const reply = (status: number) => vi.fn(() => Promise.resolve(new Response(null, { status })));
 
@@ -134,8 +151,12 @@ describe('postContact', () => {
     await expect(postContact({}, null)).resolves.toBe('tooMany');
     vi.stubGlobal('fetch', reply(500));
     await expect(postContact({}, null)).resolves.toBe('failed');
-    vi.stubGlobal('fetch', reply(403));
+    vi.stubGlobal('fetch', reply(502));
     await expect(postContact({}, null)).resolves.toBe('failed');
+    vi.stubGlobal('fetch', reply(403));
+    await expect(postContact({}, null)).resolves.toBe('refused');
+    vi.stubGlobal('fetch', reply(404));
+    await expect(postContact({}, null)).resolves.toBe('refused');
     vi.unstubAllGlobals();
   });
 

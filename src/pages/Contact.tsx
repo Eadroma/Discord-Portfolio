@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { CheckCheck, CircleAlert, SendHorizontal } from 'lucide-react';
 import { profile } from '@/content/profile';
 import { avatarUrl, DISCORD_TOKEN_KEY, readDiscordUser } from '@/lib/discord';
@@ -12,6 +11,7 @@ import {
   AUTO_REPLY_DELAY,
   exclusive,
   failedTwin,
+  failureBox,
   formatCount,
   messageCounter,
   NEW_DRAFT,
@@ -20,7 +20,7 @@ import {
   SUBJECTS,
   TYPING_DELAY,
 } from './contactForm';
-import type { ContactField } from './contactForm';
+import type { ContactField, FailureBox } from './contactForm';
 
 type Delivery = 'sending' | 'sent' | 'failed';
 
@@ -38,7 +38,7 @@ type Entry =
       shown: string;
       status: Delivery;
       /** Failed because of the server, not the fields: the error box offers email and copy. */
-      byEmail?: boolean;
+      box?: FailureBox | null;
     }
   | { id: number; kind: 'auto'; name: string; email: string };
 
@@ -71,20 +71,21 @@ const boxButton =
 // Under a message the server did not take: email, copy and retry. `copied`: null before any copy.
 const ErrorBox: React.FC<{
   mailto: string;
+  box: FailureBox;
   long: boolean;
   copied: boolean | null;
   onCopy: () => void;
   onRetry: () => void;
-}> = ({ mailto, long, copied, onCopy, onRetry }) => {
+}> = ({ mailto, box, long, copied, onCopy, onRetry }) => {
   const { t } = useTranslation();
   return (
-    <div
-      role="alert"
-      className="mt-2 flex max-w-[560px] flex-col gap-2.5 rounded-lg border-t-3 border-destructive bg-secondary p-3.5 transition-[opacity,translate] duration-(--dur-fast) ease-(--ease-out) starting:opacity-0 motion-safe:starting:-translate-y-(--dist-sm)"
-    >
-      <p className="font-bold">{t('contact.fallback.title')}</p>
-      <p className="text-body">{t('contact.fallback.text')}</p>
-      {long && <p className="text-body">{t('contact.fallback.long')}</p>}
+    <div className="mt-2 flex max-w-[560px] flex-col gap-2.5 rounded-lg border-t-3 border-destructive bg-secondary p-3.5 transition-[opacity,translate] duration-(--dur-fast) ease-(--ease-out) starting:opacity-0 motion-safe:starting:-translate-y-(--dist-sm)">
+      {/* Only the explanation is the alert: the buttons and the copy note below stay out of it. */}
+      <div role="alert" className="flex flex-col gap-2.5">
+        <p className="font-bold">{t('contact.fallback.title')}</p>
+        <p className="text-body">{t(box.text)}</p>
+        {long && <p className="text-body">{t('contact.fallback.long')}</p>}
+      </div>
       <div className="flex flex-wrap gap-2">
         <a
           href={mailto}
@@ -95,9 +96,11 @@ const ErrorBox: React.FC<{
         <button type="button" onClick={onCopy} className={`${boxButton} bg-accent hover:bg-border`}>
           {copied ? t('contact.fallback.copied') : t('contact.fallback.copy')}
         </button>
-        <button type="button" onClick={onRetry} className={`${boxButton} hover:bg-accent`}>
-          {t('contact.delivery.retry')}
-        </button>
+        {box.retry && (
+          <button type="button" onClick={onRetry} className={`${boxButton} hover:bg-accent`}>
+            {t('contact.delivery.retry')}
+          </button>
+        )}
       </div>
       <p aria-live="polite" className="text-sm text-muted-foreground">
         {copied === true && t('contact.fallback.copiedNote')}
@@ -185,9 +188,9 @@ const Contact: React.FC = () => {
       ? { 'aria-invalid': true, 'aria-describedby': `contact-${target}-error` }
       : {};
 
-  const setStatus = (id: number, status: Delivery, byEmail = false) =>
+  const setStatus = (id: number, status: Delivery, box: FailureBox | null = null) =>
     setThread((list) =>
-      list.map((e) => (e.id === id && e.kind === 'visitor' ? { ...e, status, byEmail } : e)),
+      list.map((e) => (e.id === id && e.kind === 'visitor' ? { ...e, status, box } : e)),
     );
 
   // Posts one thread entry; the caller holds the `busy` guard. Fields are never emptied on failure.
@@ -200,9 +203,8 @@ const Contact: React.FC = () => {
       const token = user ? sessionStorage.getItem(DISCORD_TOKEN_KEY) : null;
       const result = await postContact(entry.body, token);
       if (result !== 'sent') {
-        // A refused message (400) would be refused by email too: only offer it when the server failed.
-        setStatus(entry.id, 'failed', result !== 'invalid');
-        if (result === 'tooMany') toast.error(t('notification.contact.tooManyRequests'));
+        // A refused message (400) gets no box: an email would be refused too. The box says the rest.
+        setStatus(entry.id, 'failed', failureBox(result));
         return;
       }
       setStatus(entry.id, 'sent');
@@ -412,8 +414,9 @@ const Contact: React.FC = () => {
                     >
                       {m.shown}
                     </p>
-                    {m.status === 'failed' && m.byEmail ? (
+                    {m.status === 'failed' && m.box ? (
                       <ErrorBox
+                        box={m.box}
                         mailto={mailtoLink(
                           profile.email,
                           t('contact.fallback.subject', { name: m.name.trim() }),

@@ -151,6 +151,8 @@
     "fallback": {
       "title": "Le message n’est pas parti",
       "text": "Le serveur ne répond pas. Ton texte est gardé dans le champ : envoie-le plutôt par e-mail.",
+      "tooMany": "Trop de messages envoyés. Réessaie dans quelques minutes ou envoie-le par e-mail.",
+      "refused": "Le message n’a pas pu être envoyé.",
       "long": "Ton message est trop long pour être repris en entier dans l’e-mail. Copie-le, puis colle-le dans l’e-mail.",
       "button": "Envoyer par e-mail",
       "copy": "Copier le message",

@@ -79,8 +79,11 @@ export const SEND_TIMEOUT = 15_000;
 export const TYPING_DELAY = 400;
 export const AUTO_REPLY_DELAY = TYPING_DELAY + 1400;
 
-/** `invalid`: the server refused the fields (400), so an email would not help. */
-export type SendResult = 'sent' | 'failed' | 'tooMany' | 'invalid';
+/**
+ * `invalid`: the server refused the fields (400), so an email would not help.
+ * `refused`: any other 4xx but 429 (a 403, say). `failed`: network error, timeout or 5xx.
+ */
+export type SendResult = 'sent' | 'failed' | 'tooMany' | 'refused' | 'invalid';
 
 /** Posts a checked message. Never throws: a network error or the timeout is a failed send. */
 export async function postContact(body: unknown, token: string | null): Promise<SendResult> {
@@ -96,10 +99,36 @@ export async function postContact(body: unknown, token: string | null): Promise<
     });
     if (response.ok) return 'sent';
     if (response.status === 400) return 'invalid';
-    return response.status === 429 ? 'tooMany' : 'failed';
+    if (response.status === 429) return 'tooMany';
+    return response.status >= 400 && response.status < 500 ? 'refused' : 'failed';
   } catch (error) {
     console.error('Failed to send message:', error);
     return 'failed';
+  }
+}
+
+/** What the error box under a failed message says, and whether it offers to retry. */
+export interface FailureBox {
+  text: 'contact.fallback.text' | 'contact.fallback.tooMany' | 'contact.fallback.refused';
+  retry: boolean;
+}
+
+/**
+ * The error box for a send result, or null when there is none: sent, or refused fields (400),
+ * which keep the short "Not sent · Retry" line since an email would be refused too.
+ */
+export function failureBox(result: SendResult): FailureBox | null {
+  switch (result) {
+    case 'sent':
+    case 'invalid':
+      return null;
+    // Retrying right away would hit the rate limit again: only email and copy are offered.
+    case 'tooMany':
+      return { text: 'contact.fallback.tooMany', retry: false };
+    case 'refused':
+      return { text: 'contact.fallback.refused', retry: true };
+    case 'failed':
+      return { text: 'contact.fallback.text', retry: true };
   }
 }
 
