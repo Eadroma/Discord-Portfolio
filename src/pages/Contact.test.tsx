@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
 import fr from '@/locales/fr.json';
+import { SITE_HEADER_ID } from '@/components/Navbar';
 import Contact from './Contact';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -210,35 +211,41 @@ describe('Contact short line', () => {
     expect(button(item(bubbles()[0]), fr.contact.delivery.retry)).toBeDefined();
   });
 
-  it('scrolls the focused box clear of the navbar and of the sticky composer', async () => {
-    // A 360x640 phone, as happy-dom has no layout: navbar to 101 px, composer from 311 px,
-    // and the box laid out under the composer.
-    const navbar = document.createElement('header');
-    navbar.className = 'fixed';
-    document.body.prepend(navbar);
-    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(640);
-    const rect = (top: number, bottom: number) => ({ top, bottom }) as DOMRect;
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: Element,
-    ) {
-      if (this === navbar) return rect(0, 101);
-      if (this.id === 'contact-error-box') return rect(420, 600);
-      return rect(0, 0);
-    });
-    const form = container.querySelector('form');
-    if (!form) throw new Error('no form');
-    // On the instance: happy-dom's form does not go through the prototype spy.
-    vi.spyOn(form, 'getBoundingClientRect').mockReturnValue(rect(311, 640));
-    const scrollBy = vi.fn();
-    vi.stubGlobal('scrollBy', scrollBy);
+  // A 360x640 phone, as happy-dom has no layout: navbar to 101 px, composer from 311 px.
+  // 194 px of space once the 8 px gaps are off: a 180 px box under the composer lands with its
+  // bottom 8 px above it; a box under the navbar lands with its top 8 px below it.
+  it.each([
+    ['under the composer', 420, 600, 600 - 303],
+    ['under the navbar', 50, 150, 50 - 109],
+  ])(
+    'scrolls the focused box clear of the navbar and of the sticky composer (%s)',
+    async (_case, boxTop, boxBottom, expected) => {
+      const navbar = document.createElement('header');
+      navbar.id = SITE_HEADER_ID;
+      document.body.prepend(navbar);
+      vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(640);
+      const rect = (top: number, bottom: number) => ({ top, bottom }) as DOMRect;
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: Element,
+      ) {
+        if (this === navbar) return rect(0, 101);
+        if (this.id === 'contact-error-box') return rect(boxTop, boxBottom);
+        return rect(0, 0);
+      });
+      const form = container.querySelector('form');
+      if (!form) throw new Error('no form');
+      // On the instance: happy-dom's form does not go through the prototype spy.
+      vi.spyOn(form, 'getBoundingClientRect').mockReturnValue(rect(311, 640));
+      const scrollBy = vi.fn();
+      vi.stubGlobal('scrollBy', scrollBy);
 
-    await send('Premier');
-    await send('Second');
-    scrollBy.mockClear();
-    await click(button(item(bubbles()[0]), fr.contact.delivery.retry));
-    expect(document.activeElement?.id).toBe('contact-error-box');
-    // 180 px of box in 194 px of space: its bottom lands 8 px above the composer.
-    expect(scrollBy).toHaveBeenLastCalledWith({ top: 600 - 303, behavior: 'smooth' });
-    navbar.remove();
-  });
+      await send('Premier');
+      await send('Second');
+      scrollBy.mockClear();
+      await click(button(item(bubbles()[0]), fr.contact.delivery.retry));
+      expect(document.activeElement?.id).toBe('contact-error-box');
+      expect(scrollBy).toHaveBeenLastCalledWith({ top: expected, behavior: 'smooth' });
+      navbar.remove();
+    },
+  );
 });

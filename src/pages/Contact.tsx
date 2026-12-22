@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCheck, CircleAlert, SendHorizontal } from 'lucide-react';
+import { SITE_HEADER_ID } from '@/components/Navbar';
 import { profile } from '@/content/profile';
 import { avatarUrl, DISCORD_TOKEN_KEY, readDiscordUser } from '@/lib/discord';
 import { copyText } from '@/lib/clipboard';
@@ -171,7 +172,7 @@ const Contact: React.FC = () => {
     if (!target) return;
     target.focus({ preventScroll: true });
     // Not scrollIntoView: it ignores the fixed navbar and the composer, sticky on phones.
-    const navbar = document.querySelector('header.fixed')?.getBoundingClientRect().bottom ?? 0;
+    const navbar = document.getElementById(SITE_HEADER_ID)?.getBoundingClientRect().bottom ?? 0;
     const form = formRef.current?.getBoundingClientRect().top ?? window.innerHeight;
     const top = revealDelta(target.getBoundingClientRect(), {
       top: Math.max(0, navbar),

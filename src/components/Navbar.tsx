@@ -8,6 +8,9 @@ import Slot from '@/components/Slot';
 import { PAGE_CONTENT_ID } from '@/components/PageTransition';
 import { profile } from '@/content/profile';
 
+// The fixed header: Contact measures it to scroll a focused element clear of it.
+export const SITE_HEADER_ID = 'site-header';
+
 // The router keeps the scroll position and focus on the same page: links to '/' bring the visitor back
 // to the top (instant jump, no motion) and move the focus to the start of the main content, the
 // page wrapper PageTransition already focuses on a path change.
@@ -60,7 +63,10 @@ const Navbar: React.FC = () => {
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-50 border-b bg-background px-3 sm:px-5">
+      <header
+        id={SITE_HEADER_ID}
+        className="fixed inset-x-0 top-0 z-50 border-b bg-background px-3 sm:px-5"
+      >
         <div className="flex h-14 items-center gap-2">
           <Link
             to="/"
