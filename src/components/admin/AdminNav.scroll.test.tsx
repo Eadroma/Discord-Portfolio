@@ -120,6 +120,9 @@ async function clickAnchor(id: string) {
 
 describe.each([
   ['360×700', PHONE],
+  // Real phones: the same page, shorter screens.
+  ['360×640', { ...PHONE, height: 640 }],
+  ['375×667', { ...PHONE, height: 667 }],
   ['1440×900', DESKTOP],
 ])('AdminNav at %s', (_size, l) => {
   it.each(IDS)('keeps %s current after a click on its anchor, from the top', async (id) => {
@@ -152,4 +155,13 @@ describe.each([
     await scrollTo(l.tops[1] - l.margin + 10);
     expect(current()).toBe('admin-contact');
   });
+});
+
+it('marks Projets after a click on it from the top at 1440×900, though it stops below its margin', async () => {
+  render(DESKTOP);
+  expect(current()).toBe('admin-profile');
+  await clickAnchor('admin-projects');
+  // The page ends first: the heading stays below where an anchor would put it.
+  expect(DESKTOP.tops[5] - window.scrollY).toBeGreaterThan(DESKTOP.margin);
+  expect(current()).toBe('admin-projects');
 });

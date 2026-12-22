@@ -143,6 +143,50 @@ describe('Admin publish after a server refusal', () => {
     expect(badges()).toBe(0);
   });
 
+  it('keeps server errors gone after a keyboard return to the saved profile, then a new edit', async () => {
+    const badges = () => container.querySelectorAll('nav a span').length;
+    const invalid = () => container.querySelectorAll('[aria-invalid="true"]').length;
+    await type('name', `${profile.name}!`);
+    await publish(refused());
+    expect(badges()).toBe(1);
+    expect(invalid()).toBe(1);
+
+    // Erase the field, then type the saved name back one key at a time.
+    await type('name', '');
+    for (let i = 1; i <= profile.name.length; i++) await type('name', profile.name.slice(0, i));
+    expect(barTitle()).toBe('À jour');
+
+    await type('name', `${profile.name} B.`);
+    expect(barTitle()).toBe('Modifications non publiées');
+    expect(badges()).toBe(0);
+    expect(invalid()).toBe(0);
+  });
+
+  it('is up to date again after adding then removing a skill', async () => {
+    const skills = () => container.querySelector('#admin-skills')?.closest('section');
+    const click = async (button: Element | null | undefined) => {
+      if (!(button instanceof HTMLElement)) throw new Error('no button');
+      await act(async () => {
+        button.click();
+        await Promise.resolve();
+      });
+    };
+    const count = profile.skills.length;
+    await click(
+      [...(skills()?.querySelectorAll('button') ?? [])].find(
+        (b) => b.textContent === 'Ajouter une compétence',
+      ),
+    );
+    expect(skills()?.querySelectorAll('li')).toHaveLength(count + 1);
+    expect(barTitle()).toBe('Modifications non publiées');
+
+    const removes = skills()?.querySelectorAll('button[aria-label^="Retirer"]');
+    await click(removes?.[removes.length - 1]);
+    expect(skills()?.querySelectorAll('li')).toHaveLength(count);
+    expect(barTitle()).toBe('À jour');
+    expect(publishButton().hasAttribute('disabled')).toBe(true);
+  });
+
   it.each([
     ['a 500', () => Response.json({ error: 'upstream' }, { status: 500 })],
     ['a network failure', () => null],
