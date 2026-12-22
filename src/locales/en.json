@@ -1,8 +1,7 @@
 {
   "bio": {
     "skills": "Skills",
-    "showLess": "Show less",
-    "linkedin": "LinkedIn"
+    "showLess": "Show less"
   },
   "header": {
     "CTA": {
@@ -19,15 +18,12 @@
     },
     "navigation": {
       "home": "Home",
-      "contact": "Contact",
-      "experience": "Experience"
+      "contact": "Contact"
     }
   },
   "github": {
     "search": "Search a project...",
-    "updatedAt": "Last updated:",
     "filter": "Filter by language",
-    "language": "Language",
     "noRepositories": "No repositories found",
     "noRepositoriesConfigured": "No GitHub account configured",
     "allHidden": "No repositories to show here.",
@@ -47,73 +43,28 @@
   },
   "discord": {
     "success": "You are successfully logged in to Discord!",
-    "error": "Error logging in to Discord. Please try again.",
-    "message": {
-      "label": "Send me a message",
-      "placeholder": "Enter your message here..."
-    }
+    "error": "Error logging in to Discord. Please try again."
   },
   "contact": {
-    "title": "Contact Form",
     "form": {
-      "name": {
-        "label": "Name",
-        "placeholder": "Enter your name"
-      },
-      "email": {
-        "label": "Email",
-        "placeholder": "Enter your email"
-      },
-      "phone": {
-        "label": "Phone",
-        "placeholder": "Enter your phone number"
-      },
       "message": {
-        "label": "Message",
-        "placeholder": "Enter your message"
+        "label": "Message"
       },
-      "submit": "Send",
-      "sending": "Sending..."
+      "submit": "Send"
     },
     "card": {
-      "about": "About me",
-      "since": "In the trade since",
-      "roles": "Skills",
-      "connections": "Connections",
-      "more": "+{{count}}",
-      "email": "Email",
-      "phone": "Phone",
-      "status": "Status"
+      "more": "+{{count}}"
     },
     "sender": {
       "as": "Sending as",
       "signIn": "Sign in with Discord to fill in your name."
     },
     "dm": {
-      "start": "This is the beginning of your conversation with {{name}}. Your message goes straight to Discord, not to a forgotten inbox.",
       "today": "Today",
-      "auto": "Automatic message",
-      "greeting": "Hi! Tell me who you are and what you are looking for. Leave an email or a phone number so I can reply.",
-      "sentTitle": "Message sent",
-      "sentReply": "I will reply to {{contact}}.",
       "placeholder": "Message @{{name}}",
       "hint": "Enter to send, Shift + Enter for a new line.",
       "counter": "{{n}} / {{max}}",
-      "limitReached": "{{max}} character limit reached",
-      "quick": {
-        "job": {
-          "label": "Offer a job",
-          "text": "Hi Saif, I am hiring a frontend developer for "
-        },
-        "mission": {
-          "label": "Propose a freelance project",
-          "text": "Hi Saif, I have a freelance project: "
-        },
-        "hello": {
-          "label": "Just say hi",
-          "text": "Hi Saif! "
-        }
-      }
+      "limitReached": "{{max}} character limit reached"
     },
     "conversation": {
       "reach": "Your message lands on my Discord",
@@ -166,17 +117,6 @@
       "copiedNote": "The full message is in your clipboard.",
       "copyFailed": "Select the message and copy it by hand.",
       "subject": "Portfolio contact: {{name}}"
-    }
-  },
-  "notification": {
-    "contact": {
-      "success": "Your message has been sent successfully!",
-      "error": "An error occurred while sending your message. Please try again.",
-      "missingName": "Please enter your name.",
-      "missingContact": "Please leave an email or a phone number so I can reply.",
-      "missingMessage": "Please write a message.",
-      "invalidEmail": "This email address doesn't look right.",
-      "tooLong": "One of the fields is too long. Please shorten it."
     }
   },
   "experience": {
@@ -342,8 +282,6 @@
     "newProject": "New project"
   },
   "projects": {
-    "pinned": "Pinned projects",
-    "read": "Read the case study",
     "breadcrumb": "Projects",
     "viewCode": "View the code",
     "demo": "Try it",
@@ -352,7 +290,6 @@
       "period": "Period",
       "stack": "Stack"
     },
-    "toc": "On this page",
     "sections": {
       "problem": "The problem",
       "choices": "My choices",
@@ -364,11 +301,6 @@
     "previous": "Previous project",
     "next": "Next project",
     "others": "Other projects",
-    "cta": {
-      "title": "A similar project in mind?",
-      "text": "Write to me: the message lands straight in Discord.",
-      "button": "Send a message"
-    },
     "newTab": "(opens in a new tab)",
     "projectStatus": {
       "label": "Status",
@@ -377,9 +309,7 @@
       "done": "Finished"
     },
     "card": {
-      "shot": "Project screenshot",
-      "summary": "Project summary",
-      "stack": "Project stack"
+      "summary": "Project summary"
     }
   },
   "accounts": {

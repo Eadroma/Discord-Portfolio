@@ -1,8 +1,7 @@
 {
   "bio": {
     "skills": "Compétences",
-    "showLess": "Voir moins",
-    "linkedin": "LinkedIn"
+    "showLess": "Voir moins"
   },
   "header": {
     "CTA": {
@@ -19,15 +18,12 @@
     },
     "navigation": {
       "home": "Accueil",
-      "contact": "Contact",
-      "experience": "Parcours"
+      "contact": "Contact"
     }
   },
   "github": {
     "search": "Rechercher un projet...",
-    "updatedAt": "Màj le :",
     "filter": "Filtrer par langage",
-    "language": "Langage",
     "noRepositories": "Aucun dépôt trouvé",
     "noRepositoriesConfigured": "Aucun compte GitHub configuré",
     "allHidden": "Aucun dépôt à afficher ici.",
@@ -47,73 +43,28 @@
   },
   "discord": {
     "success": "Vous êtes connecté à Discord avec succès !",
-    "error": "Erreur de connexion à Discord. Veuillez réessayer.",
-    "message": {
-      "label": "Envoyez-moi un message",
-      "placeholder": "Entrez votre message ici..."
-    }
+    "error": "Erreur de connexion à Discord. Veuillez réessayer."
   },
   "contact": {
-    "title": "Formulaire de contact",
     "form": {
-      "name": {
-        "label": "Nom",
-        "placeholder": "Entrez votre nom"
-      },
-      "email": {
-        "label": "Email",
-        "placeholder": "Entrez votre email"
-      },
-      "phone": {
-        "label": "Téléphone",
-        "placeholder": "Entrez votre numéro de téléphone"
-      },
       "message": {
-        "label": "Message",
-        "placeholder": "Entrez votre message"
+        "label": "Message"
       },
-      "submit": "Envoyer",
-      "sending": "Envoi en cours..."
+      "submit": "Envoyer"
     },
     "card": {
-      "about": "À propos de moi",
-      "since": "Dans le métier depuis",
-      "roles": "Compétences",
-      "connections": "Comptes connectés",
-      "more": "+{{count}}",
-      "email": "Email",
-      "phone": "Téléphone",
-      "status": "Statut"
+      "more": "+{{count}}"
     },
     "sender": {
       "as": "Tu écris en tant que",
       "signIn": "Connecte-toi avec Discord pour préremplir ton nom."
     },
     "dm": {
-      "start": "C’est le début de ta conversation avec {{name}}. Ton message arrive directement sur son Discord, pas dans une boîte mail oubliée.",
       "today": "Aujourd’hui",
-      "auto": "Message automatique",
-      "greeting": "Salut ! Dis-moi qui tu es et ce que tu cherches. Laisse un email ou un téléphone pour que je puisse te répondre.",
-      "sentTitle": "Message envoyé",
-      "sentReply": "Je te répondrai à {{contact}}.",
       "placeholder": "Envoyer un message à @{{name}}",
       "hint": "Entrée pour envoyer, Maj + Entrée pour aller à la ligne.",
       "counter": "{{n}} / {{max}}",
-      "limitReached": "Limite de {{max}} caractères atteinte",
-      "quick": {
-        "job": {
-          "label": "Proposer un poste",
-          "text": "Bonjour Saif, je recrute un développeur frontend pour "
-        },
-        "mission": {
-          "label": "Proposer une mission",
-          "text": "Bonjour Saif, j’ai une mission freelance à te proposer : "
-        },
-        "hello": {
-          "label": "Juste dire bonjour",
-          "text": "Salut Saif ! "
-        }
-      }
+      "limitReached": "Limite de {{max}} caractères atteinte"
     },
     "conversation": {
       "reach": "Ton message arrive sur mon Discord",
@@ -166,17 +117,6 @@
       "copiedNote": "Le message complet est dans ton presse-papiers.",
       "copyFailed": "Sélectionne le message et copie-le à la main.",
       "subject": "Contact portfolio : {{name}}"
-    }
-  },
-  "notification": {
-    "contact": {
-      "success": "Votre message a été envoyé avec succès !",
-      "error": "Une erreur s'est produite lors de l'envoi de votre message. Veuillez réessayer.",
-      "missingName": "Veuillez entrer votre nom.",
-      "missingContact": "Laissez un email ou un numéro de téléphone pour que je puisse vous répondre.",
-      "missingMessage": "Veuillez écrire un message.",
-      "invalidEmail": "Cette adresse email ne semble pas valide.",
-      "tooLong": "Un des champs est trop long. Merci de le raccourcir."
     }
   },
   "experience": {
@@ -342,8 +282,6 @@
     "newProject": "Nouveau projet"
   },
   "projects": {
-    "pinned": "Projets épinglés",
-    "read": "Lire l’étude de cas",
     "breadcrumb": "Projets",
     "viewCode": "Voir le code",
     "demo": "Essayer",
@@ -352,7 +290,6 @@
       "period": "Période",
       "stack": "Pile"
     },
-    "toc": "Sur cette page",
     "sections": {
       "problem": "Le problème",
       "choices": "Mes choix",
@@ -364,11 +301,6 @@
     "previous": "Projet précédent",
     "next": "Projet suivant",
     "others": "Autres projets",
-    "cta": {
-      "title": "Un projet du même genre ?",
-      "text": "Écris-moi : le message arrive directement sur Discord.",
-      "button": "Envoyer un message"
-    },
     "newTab": "(nouvel onglet)",
     "projectStatus": {
       "label": "Statut",
@@ -377,9 +309,7 @@
       "done": "Terminé"
     },
     "card": {
-      "shot": "Capture du projet",
-      "summary": "Résumé du projet",
-      "stack": "Pile du projet"
+      "summary": "Résumé du projet"
     }
   },
   "accounts": {
