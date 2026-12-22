@@ -9,6 +9,9 @@ const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
 const FAST = 150;
 const BASE = 240;
 
+/** Id of the focusable wrapper around the page: the start of the main content. */
+export const PAGE_CONTENT_ID = 'page-content';
+
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
@@ -90,7 +93,14 @@ const PageTransition: React.FC<{ children: (location: Location) => React.ReactNo
   }, [title]);
 
   return (
-    <div ref={ref} tabIndex={-1} role="region" aria-label={title} className="outline-none">
+    <div
+      ref={ref}
+      id={PAGE_CONTENT_ID}
+      tabIndex={-1}
+      role="region"
+      aria-label={title}
+      className="outline-none"
+    >
       {children(shown)}
     </div>
   );
