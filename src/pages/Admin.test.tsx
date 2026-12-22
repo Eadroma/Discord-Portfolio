@@ -197,3 +197,42 @@ describe('Admin publish after a server refusal', () => {
     expect(publishButton().hasAttribute('disabled')).toBe(false);
   });
 });
+
+describe('Admin counters past their limit', () => {
+  it('blocks Publier as soon as the status passes 120 characters, and lets it go back at 120', async () => {
+    await type('status-fr', 'a'.repeat(121));
+    expect(blocked()).toBe(true);
+    expect(barTitle()).toBe('Certains champs sont à corriger avant de publier.');
+
+    await type('status-fr', 'a'.repeat(120));
+    expect(blocked()).toBe(false);
+    expect(barTitle()).toBe('Modifications non publiées');
+  });
+
+  it('lights the Profil badge in the nav at 121 characters, and turns it off at 120', async () => {
+    const badged = () =>
+      [...container.querySelectorAll('nav a')]
+        .filter((a) => a.textContent?.includes('À corriger'))
+        .map((a) => a.getAttribute('href'));
+    expect(badged()).toEqual([]);
+    await type('status-fr', 'a'.repeat(121));
+    expect(badged()).toEqual(['#admin-profile']);
+    await type('status-fr', 'a'.repeat(120));
+    expect(badged()).toEqual([]);
+  });
+
+  it('accepts exactly 120 characters', async () => {
+    await type('status-en', 'b'.repeat(120));
+    expect(blocked()).toBe(false);
+    expect(barTitle()).toBe('Modifications non publiées');
+  });
+
+  it('stays blocked while one language is still too long', async () => {
+    await type('status-fr', 'a'.repeat(121));
+    await type('status-en', 'b'.repeat(121));
+    await type('status-fr', 'a');
+    expect(blocked()).toBe(true);
+    await type('status-en', 'b');
+    expect(blocked()).toBe(false);
+  });
+});

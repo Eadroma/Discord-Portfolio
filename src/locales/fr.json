@@ -271,7 +271,7 @@
       "hiddenRepos": "Dépôts masqués"
     },
     "hints": {
-      "status": "Affiché sous ton nom. Laisse les deux langues vides pour le masquer.",
+      "status": "Affiché sous ton nom, dans une bulle. Laisse les deux langues vides pour le masquer.",
       "github": "Sert à lister tes dépôts publics.",
       "experiences": "Affichées de la plus récente à la plus ancienne, quel que soit l’ordre ici.",
       "endDate": "Laisse vide pour ton poste actuel.",
@@ -440,5 +440,10 @@
     "github": "Voir sur GitHub",
     "about": " : {{title}}",
     "aboutNewTab": " : {{title}} (nouvel onglet)"
+  },
+  "adminStatus": {
+    "count": "{{count}} / {{max}}",
+    "tooLong": "{{count}} / {{max}} · Trop long.",
+    "preview": "Aperçu"
   }
 }

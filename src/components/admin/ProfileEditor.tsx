@@ -2,7 +2,9 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { Experience, Profile } from '@/content/profile';
+import { localize, type Experience, type Profile } from '@/content/profile';
+import { STATUS_BUBBLE_CLASS } from '@/components/PersonalCard';
+import { PROFILE_LIMITS } from '@/lib/profileSchema';
 import { Field, ListField, LocalizedField, Section } from './fields';
 import ProjectsEditor from './ProjectsEditor';
 
@@ -21,6 +23,49 @@ const iconButton = 'size-11 shrink-0 text-muted-foreground hover:text-foreground
 function move(list: unknown[], from: number, to: number) {
   list.splice(to, 0, ...list.splice(from, 1));
 }
+
+/** The profile header's status bubble (PersonalCard), fed by the draft: avatar, name, French status. */
+const StatusPreview: React.FC<{ draft: Profile }> = ({ draft }) => {
+  const { t } = useTranslation();
+  const status = draft.status ? localize(draft.status, 'fr').trim() : '';
+
+  return (
+    <section
+      aria-labelledby="status-preview"
+      className="overflow-hidden rounded-xl border bg-popover"
+    >
+      {/* Draft colors in style, not classes: they are data. */}
+      <div
+        aria-hidden="true"
+        className="h-16"
+        style={{
+          backgroundImage: `linear-gradient(to bottom right, ${draft.theme.primary}, ${draft.theme.accent})`,
+        }}
+      />
+      <div className="flex flex-col gap-2 px-4 pb-4">
+        <img
+          src="/icon.png"
+          alt=""
+          width={56}
+          height={56}
+          className="-mt-7 size-14 rounded-full border-4 border-popover bg-popover object-cover"
+        />
+        <h3
+          id="status-preview"
+          className="text-xs font-bold tracking-wider text-muted-foreground uppercase"
+        >
+          {t('adminStatus.preview')}
+        </h3>
+        <p className="text-lg font-extrabold break-words">{draft.name}</p>
+        {status && (
+          <p lang="fr" className={STATUS_BUBBLE_CLASS}>
+            {status}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+};
 
 const ProfileEditor: React.FC<ProfileEditorProps> = ({ draft, patch, errorAt, hasErrorsUnder }) => {
   const { t } = useTranslation();
@@ -53,6 +98,8 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ draft, patch, errorAt, ha
           value={draft.status ?? { en: '', fr: '' }}
           onChange={(v) => patch((d) => (d.status = v))}
           errors={localizedErrors('status')}
+          maxLength={PROFILE_LIMITS.status}
+          path="status"
         />
         <Field
           id="yearsOfExperience"
@@ -84,6 +131,7 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ draft, patch, errorAt, ha
           errors={localizedErrors('description')}
           multiline
         />
+        <StatusPreview draft={draft} />
       </Section>
 
       <Section id="admin-contact" title={t('admin.sections.contact')}>

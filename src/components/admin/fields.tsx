@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import type { Localized } from '@/content/profile';
@@ -6,6 +6,29 @@ import { cn } from '@/lib/utils';
 
 const control =
   'w-full border-input bg-secondary text-base placeholder:text-muted-foreground aria-invalid:border-destructive';
+
+// Fields whose counter is past its limit, by issue path (or id), reported through OverLimitProvider.
+const OverLimit = createContext<((id: string, over: boolean) => void) | null>(null);
+
+/**
+ * Gives `onChange` the fields with a counter (maxLength) below it that are past their limit: their
+ * `path` ("status.fr"), or their id when they have none. Empty when all are within their limit.
+ */
+export const OverLimitProvider: React.FC<{
+  onChange: (over: ReadonlySet<string>) => void;
+  children: React.ReactNode;
+}> = ({ onChange, children }) => {
+  const ids = useRef(new Set<string>());
+  const report = useCallback(
+    (id: string, over: boolean) => {
+      if (over) ids.current.add(id);
+      else ids.current.delete(id);
+      onChange(new Set(ids.current));
+    },
+    [onChange],
+  );
+  return <OverLimit.Provider value={report}>{children}</OverLimit.Provider>;
+};
 
 interface FieldProps {
   id: string;
@@ -18,6 +41,10 @@ interface FieldProps {
   type?: 'text' | 'email' | 'tel' | 'url' | 'date';
   placeholder?: string;
   lang?: string;
+  /** Issue path of the value ("status.fr"): an over-limit counter lights its section in the nav. */
+  path?: string;
+  /** Shows an "n / max" counter under the field; past max the field is invalid. */
+  maxLength?: number;
 }
 
 export const Field: React.FC<FieldProps> = ({
@@ -31,14 +58,35 @@ export const Field: React.FC<FieldProps> = ({
   type = 'text',
   placeholder,
   lang,
+  path,
+  maxLength,
 }) => {
-  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
+  const { t } = useTranslation();
+  // Trimmed, like validateProfile counts it.
+  const count = value.trim().length;
+  const tooLong = maxLength !== undefined && count > maxLength;
+  const reportOverLimit = useContext(OverLimit);
+  useEffect(() => {
+    if (!reportOverLimit || !tooLong) return;
+    const key = path ?? id;
+    reportOverLimit(key, true);
+    return () => {
+      reportOverLimit(key, false);
+    };
+  }, [reportOverLimit, path, id, tooLong]);
+  const describedBy =
+    [
+      error ? `${id}-error` : hint ? `${id}-hint` : undefined,
+      maxLength === undefined ? undefined : `${id}-count`,
+    ]
+      .filter(Boolean)
+      .join(' ') || undefined;
   const shared = {
     id,
     value,
     placeholder,
     lang,
-    'aria-invalid': error ? true : undefined,
+    'aria-invalid': error || tooLong ? true : undefined,
     'aria-describedby': describedBy,
   };
 
@@ -75,6 +123,21 @@ export const Field: React.FC<FieldProps> = ({
             {hint}
           </p>
         )
+      )}
+      {/* With an error shown, the counter drops its own "Too long.": a screen reader hears it once. */}
+      {maxLength !== undefined && (
+        <p
+          id={`${id}-count`}
+          className={cn(
+            'text-sm tabular-nums',
+            tooLong ? 'text-destructive-text' : 'text-muted-foreground',
+          )}
+        >
+          {t(tooLong && !error ? 'adminStatus.tooLong' : 'adminStatus.count', {
+            count,
+            max: maxLength,
+          })}
+        </p>
       )}
     </div>
   );
@@ -124,9 +187,13 @@ interface LocalizedFieldProps {
   errors: { en?: string; fr?: string };
   multiline?: boolean;
   hint?: string;
+  /** Character limit of each language, shown as a counter. */
+  maxLength?: number;
+  /** Issue path of the value ("status"); each language adds ".fr" or ".en". */
+  path?: string;
 }
 
-/** English and French side by side on wide screens, stacked on phones. */
+/** French and English side by side from md (768 px), stacked below. */
 export const LocalizedField: React.FC<LocalizedFieldProps> = ({
   id,
   label,
@@ -135,6 +202,8 @@ export const LocalizedField: React.FC<LocalizedFieldProps> = ({
   errors,
   multiline,
   hint,
+  maxLength,
+  path,
 }) => {
   const { t } = useTranslation();
 
@@ -142,24 +211,28 @@ export const LocalizedField: React.FC<LocalizedFieldProps> = ({
     <fieldset className="flex min-w-0 flex-col gap-2">
       <legend className="mb-2 text-base font-bold">{label}</legend>
       {hint && <p className="-mt-1 text-sm text-muted-foreground">{hint}</p>}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Field
-          id={`${id}-en`}
-          label={t('admin.lang.en')}
-          lang="en"
-          value={value.en}
-          onChange={(en) => onChange({ ...value, en })}
-          error={errors.en}
-          multiline={multiline}
-        />
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <Field
           id={`${id}-fr`}
+          path={path && `${path}.fr`}
           label={t('admin.lang.fr')}
           lang="fr"
           value={value.fr}
           onChange={(fr) => onChange({ ...value, fr })}
           error={errors.fr}
           multiline={multiline}
+          maxLength={maxLength}
+        />
+        <Field
+          id={`${id}-en`}
+          path={path && `${path}.en`}
+          label={t('admin.lang.en')}
+          lang="en"
+          value={value.en}
+          onChange={(en) => onChange({ ...value, en })}
+          error={errors.en}
+          multiline={multiline}
+          maxLength={maxLength}
         />
       </div>
     </fieldset>
