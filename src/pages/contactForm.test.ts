@@ -10,6 +10,7 @@ import {
   NEW_DRAFT,
   postContact,
   prepareContact,
+  insertReply,
   revealDelta,
   revealView,
 } from './contactForm';
@@ -261,5 +262,18 @@ describe('revealView', () => {
     // Already whole between the navbar and the window bottom: no scroll, though a sticky
     // composer from 311 px would have covered it.
     expect(revealDelta({ top: 350, bottom: 600 }, view)).toBe(0);
+  });
+});
+
+describe('insertReply', () => {
+  const reply = { id: 9 };
+
+  it('puts the reply right after its message, before messages sent since', () => {
+    expect(insertReply([{ id: 1 }, { id: 2 }], 1, reply)).toEqual([{ id: 1 }, reply, { id: 2 }]);
+  });
+
+  it('appends after the last message, or when its message is gone', () => {
+    expect(insertReply([{ id: 1 }], 1, reply)).toEqual([{ id: 1 }, reply]);
+    expect(insertReply([{ id: 1 }], 5, reply)).toEqual([{ id: 1 }, reply]);
   });
 });

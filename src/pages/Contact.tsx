@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCheck, CircleAlert, SendHorizontal } from 'lucide-react';
 import { SITE_HEADER_ID } from '@/components/Navbar';
@@ -18,6 +18,7 @@ import {
   NEW_DRAFT,
   postContact,
   prepareContact,
+  insertReply,
   revealDelta,
   revealView,
   SUBJECTS,
@@ -85,8 +86,22 @@ const ErrorBox: React.FC<{
   copied: boolean | null;
   onCopy: () => void;
   onRetry: () => void;
-}> = ({ mailto, box, long, copied, onCopy, onRetry }) => {
+  /** The box goes while it holds focus: focus must land somewhere, never on <body>. */
+  onFocusLost: () => void;
+}> = ({ mailto, box, long, copied, onCopy, onRetry, onFocusLost }) => {
   const { t } = useTranslation();
+  const ref = useRef<HTMLDivElement>(null);
+  const focusLost = useRef(onFocusLost);
+  useLayoutEffect(() => {
+    focusLost.current = onFocusLost;
+  });
+  // A layout cleanup runs while the box is still in the page, so it can tell where focus is.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    return () => {
+      if (el?.contains(document.activeElement)) focusLost.current();
+    };
+  }, []);
   return (
     // Not an alert: every send that opens it moves focus here, which says its title and text.
     // The ring shows on that focus too, even after a click on Send (hence focus:, not focus-visible:).
@@ -96,6 +111,7 @@ const ErrorBox: React.FC<{
       role="group"
       aria-labelledby={`${ERROR_BOX_ID}-title`}
       aria-describedby={`${ERROR_BOX_ID}-text`}
+      ref={ref}
       className="flex max-w-[560px] flex-col gap-2.5 outline-none focus:ring-2 focus:ring-ring rounded-lg border-t-3 border-destructive bg-secondary p-3.5 transition-[opacity,translate] duration-(--dur-fast) ease-(--ease-out) starting:opacity-0 motion-safe:starting:-translate-y-(--dist-sm)"
     >
       <p id={`${ERROR_BOX_ID}-title`} className="font-bold">
@@ -272,15 +288,14 @@ const Contact: React.FC = () => {
       later(TYPING_DELAY, () => setTyping(true));
       later(AUTO_REPLY_DELAY, () => {
         setTyping(false);
-        setThread((list) => [
-          ...list,
-          {
+        setThread((list) =>
+          insertReply<Entry>(list, entry.id, {
             id: nextId.current++,
             kind: 'auto',
             name: entry.name.trim().split(/\s+/)[0],
             email: entry.body.email,
-          },
-        ]);
+          }),
+        );
       });
     } finally {
       setSending(false);
@@ -589,6 +604,9 @@ const Contact: React.FC = () => {
                 copied={copied?.id === boxed.id ? copied.ok : null}
                 onCopy={() => void copy(boxed)}
                 onRetry={() => void retry(boxed)}
+                onFocusLost={() => {
+                  setFocusTo({ id: boxed.id, box: false });
+                }}
               />
             </div>
           )}

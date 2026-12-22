@@ -6,6 +6,7 @@ import i18n from '@/i18n';
 import fr from '@/locales/fr.json';
 import { SITE_HEADER_ID } from '@/components/Navbar';
 import Contact from './Contact';
+import { AUTO_REPLY_DELAY } from './contactForm';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const container = document.createElement('div');
@@ -136,6 +137,54 @@ describe('Contact error box', () => {
       'contact-email',
       'contact-message',
     ]);
+  });
+});
+
+describe('Contact error box and the auto reply', () => {
+  // The auto reply comes AUTO_REPLY_DELAY after a sent message: a second message that fails
+  // before then must keep its box, and the focus, once the reply lands.
+  it('keeps the box and its focus when an earlier auto reply lands', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    await send('Premier', 200);
+    await send('Second');
+    const box = errorBox();
+    expect(document.activeElement).toBe(box);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(AUTO_REPLY_DELAY + 100);
+    });
+    // The reply to "Premier" is in, before "Second": the failed message stays the last one.
+    const items = [...container.querySelectorAll('ol > li')];
+    // The greeting, "Premier", its reply, then "Second".
+    expect(items).toHaveLength(4);
+    expect(items[1].textContent).toContain('Premier');
+    expect(items[2].textContent).toContain(fr.contact.conversation.auto);
+    expect(items[3].textContent).toContain('Second');
+    expect(errorBox()).toBe(box);
+    expect(document.activeElement).toBe(box);
+  });
+
+  it('never drops focus to <body> when the box goes while focused', async () => {
+    const box = await failSend();
+    const [failed] = bubbles();
+    expect(document.activeElement).toBe(box);
+    // A new message from the composer (submitted from elsewhere) takes the last place: the box
+    // goes with focus inside. The send stays pending, so nothing else moves focus yet.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => {})),
+    );
+    act(() => {
+      type('#contact-message', 'Autre chose');
+    });
+    await act(async () => {
+      container.querySelector('form')?.requestSubmit();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(errorBox()).toBeNull();
+    expect(document.activeElement).toBe(failed);
   });
 });
 

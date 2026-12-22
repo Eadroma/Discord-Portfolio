@@ -110,6 +110,16 @@ export function revealDelta(
   return Math.min(Math.max(wanted, target.bottom - bottom), target.top - top);
 }
 
+/**
+ * The auto reply goes right after the message it answers, not at the end: a message sent since
+ * (failed, say) stays the last one, and keeps its error box. Appended if that message is gone.
+ */
+export function insertReply<T extends { id: number }>(thread: T[], after: number, reply: T): T[] {
+  const at = thread.findIndex((e) => e.id === after);
+  if (at < 0) return [...thread, reply];
+  return [...thread.slice(0, at + 1), reply, ...thread.slice(at + 1)];
+}
+
 /** A slow server must not leave the visitor waiting forever: past this, the send counts as failed. */
 export const SEND_TIMEOUT = 15_000;
 /** "Delivered", then the typing dots after 400 ms, then the auto reply 1.4 s later. */
