@@ -102,6 +102,18 @@ const literals = new Set(
   sources.flatMap(([, code]) => [...code.matchAll(/(['"`])([\w.-]+)\1/g)].map((m) => m[2])),
 );
 
+/**
+ * Keys that reach t() through a variable (`t(key)` in Navbar.tsx, `t(box.text)` in Contact.tsx):
+ * every dotted literal that starts with a section of the locale files, with the file it sits in.
+ */
+const sections = new Set(Object.keys(en));
+const indirectKeys = sources.flatMap(([file, code]) =>
+  [...code.matchAll(/(['"`])([\w-]+(?:\.[\w-]+)+)\1/g)]
+    .map((m) => m[2])
+    .filter((literal) => sections.has(literal.split('.')[0] ?? ''))
+    .map((key) => ({ file, key })),
+);
+
 describe('locales', () => {
   it('have the same keys in English and French, plural forms counted once', () => {
     expect(baseKeys(fr)).toEqual(baseKeys(en));
@@ -110,6 +122,10 @@ describe('locales', () => {
   it('read the source files', () => {
     expect(sources.length).toBeGreaterThan(20);
     expect(keysPassedToT.length).toBeGreaterThan(100);
+    expect(indirectKeys).toContainEqual({
+      file: '/src/components/Navbar.tsx',
+      key: 'header.navigation.contact',
+    });
   });
 
   it.each([
@@ -118,7 +134,7 @@ describe('locales', () => {
   ] as const)('define in %s every key the code uses', (_, locale) => {
     const defined = new Set(baseKeys(locale));
     const missing = [
-      ...keysPassedToT.map(({ file, key }) => `${key} (${file})`),
+      ...[...keysPassedToT, ...indirectKeys].map(({ file, key }) => `${key} (${file})`),
       ...dynamicKeys,
     ].filter((entry) => !defined.has(entry.split(' ')[0] ?? ''));
     expect(missing).toEqual([]);
