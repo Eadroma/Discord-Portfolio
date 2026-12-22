@@ -209,4 +209,36 @@ describe('Contact short line', () => {
     // "Second" is now an older failure, with the short line.
     expect(button(item(bubbles()[0]), fr.contact.delivery.retry)).toBeDefined();
   });
+
+  it('scrolls the focused box clear of the navbar and of the sticky composer', async () => {
+    // A 360x640 phone, as happy-dom has no layout: navbar to 101 px, composer from 311 px,
+    // and the box laid out under the composer.
+    const navbar = document.createElement('header');
+    navbar.className = 'fixed';
+    document.body.prepend(navbar);
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(640);
+    const rect = (top: number, bottom: number) => ({ top, bottom }) as DOMRect;
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      if (this === navbar) return rect(0, 101);
+      if (this.id === 'contact-error-box') return rect(420, 600);
+      return rect(0, 0);
+    });
+    const form = container.querySelector('form');
+    if (!form) throw new Error('no form');
+    // On the instance: happy-dom's form does not go through the prototype spy.
+    vi.spyOn(form, 'getBoundingClientRect').mockReturnValue(rect(311, 640));
+    const scrollBy = vi.fn();
+    vi.stubGlobal('scrollBy', scrollBy);
+
+    await send('Premier');
+    await send('Second');
+    scrollBy.mockClear();
+    await click(button(item(bubbles()[0]), fr.contact.delivery.retry));
+    expect(document.activeElement?.id).toBe('contact-error-box');
+    // 180 px of box in 194 px of space: its bottom lands 8 px above the composer.
+    expect(scrollBy).toHaveBeenLastCalledWith({ top: 600 - 303, behavior: 'smooth' });
+    navbar.remove();
+  });
 });

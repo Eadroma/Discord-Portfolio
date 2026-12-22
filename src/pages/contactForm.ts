@@ -73,6 +73,26 @@ export function formatCount(count: number, language: string | undefined): string
   return new Intl.NumberFormat(language).format(count);
 }
 
+/** Space kept between a revealed element and the bars around it. */
+export const REVEAL_GAP = 8;
+
+/**
+ * How far to scroll so `target` shows whole between `view.top` (under the fixed navbar) and
+ * `view.bottom` (above the composer, sticky on phones). An element taller than that space gets
+ * its top under the navbar. Positive scrolls down; 0 when it is already in view.
+ */
+export function revealDelta(
+  target: { top: number; bottom: number },
+  view: { top: number; bottom: number },
+  gap = REVEAL_GAP,
+): number {
+  const top = view.top + gap;
+  const bottom = view.bottom - gap;
+  if (target.top < top || target.bottom - target.top > bottom - top) return target.top - top;
+  if (target.bottom > bottom) return target.bottom - bottom;
+  return 0;
+}
+
 /** A slow server must not leave the visitor waiting forever: past this, the send counts as failed. */
 export const SEND_TIMEOUT = 15_000;
 /** "Delivered", then the typing dots after 400 ms, then the auto reply 1.4 s later. */

@@ -17,6 +17,7 @@ import {
   NEW_DRAFT,
   postContact,
   prepareContact,
+  revealDelta,
   SUBJECTS,
   TYPING_DELAY,
 } from './contactForm';
@@ -169,8 +170,16 @@ const Contact: React.FC = () => {
     );
     if (!target) return;
     target.focus({ preventScroll: true });
+    // Not scrollIntoView: it ignores the fixed navbar and the composer, sticky on phones.
+    const navbar = document.querySelector('header.fixed')?.getBoundingClientRect().bottom ?? 0;
+    const form = formRef.current?.getBoundingClientRect().top ?? window.innerHeight;
+    const top = revealDelta(target.getBoundingClientRect(), {
+      top: Math.max(0, navbar),
+      bottom: Math.min(window.innerHeight, form),
+    });
+    if (!top) return;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    target.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+    window.scrollBy({ top, behavior: reduce ? 'auto' : 'smooth' });
     // Set in the same batch as the thread change, so one run per request: later updates never steal focus.
   }, [focusTo]);
 

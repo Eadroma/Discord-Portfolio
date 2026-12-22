@@ -10,6 +10,7 @@ import {
   NEW_DRAFT,
   postContact,
   prepareContact,
+  revealDelta,
 } from './contactForm';
 
 const valid = { name: 'Ada', email: 'ada@example.com', phone: '', message: 'Hello' };
@@ -201,5 +202,31 @@ describe('failedTwin', () => {
     expect(failedTwin(thread, { message: 'Hi', subject: 'job' })).toBeUndefined();
     expect(failedTwin(thread, { message: 'Hello' })).toBeUndefined();
     expect(failedTwin([{ id: 3, status: 'failed' }], { message: 'Hi' })).toBeUndefined();
+  });
+});
+
+describe('revealDelta', () => {
+  // A 360x640 phone: navbar down to 101 px, sticky composer from 311 px.
+  const phone = { top: 101, bottom: 311 };
+
+  it('leaves an element already between the bars alone', () => {
+    expect(revealDelta({ top: 150, bottom: 250 }, phone)).toBe(0);
+  });
+
+  it('lifts an element hidden under the composer above it', () => {
+    expect(revealDelta({ top: 400, bottom: 550 }, phone)).toBe(550 - (311 - 8));
+  });
+
+  it('brings an element under the navbar down below it', () => {
+    expect(revealDelta({ top: 0, bottom: 101 }, phone)).toBe(0 - (101 + 8));
+  });
+
+  it('puts the top of an element taller than the space under the navbar', () => {
+    expect(revealDelta({ top: 400, bottom: 700 }, phone)).toBe(400 - 109);
+    expect(revealDelta({ top: 20, bottom: 320 }, phone)).toBe(20 - 109);
+  });
+
+  it('uses the window bottom when the composer is off screen (desktop)', () => {
+    expect(revealDelta({ top: 600, bottom: 950 }, { top: 57, bottom: 900 })).toBe(950 - 892);
   });
 });
