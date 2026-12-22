@@ -85,17 +85,43 @@ const ErrorBox: React.FC<{
   copied: boolean | null;
   onCopy: () => void;
   onRetry: () => void;
-}> = ({ mailto, box, long, copied, onCopy, onRetry }) => {
+  /** Shift+Tab from the box itself: back to the field that still holds the message. */
+  onBack: () => void;
+}> = ({ mailto, box, long, copied, onCopy, onRetry, onBack }) => {
   const { t } = useTranslation();
+  const ref = useRef<HTMLDivElement>(null);
+  const back = useRef(onBack);
+  back.current = onBack;
+  // A native listener: jsx-a11y bars key handlers on a group, though this one only moves focus.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || !e.shiftKey || e.target !== el) return;
+      e.preventDefault();
+      back.current();
+    };
+    el.addEventListener('keydown', onKey);
+    return () => {
+      el.removeEventListener('keydown', onKey);
+    };
+  }, []);
   return (
+    // Not an alert: every send that opens it moves focus here, which says its title and text.
+    // The ring shows on that focus too, even after a click on Send (hence focus:, not focus-visible:).
     <div
       id={ERROR_BOX_ID}
       tabIndex={-1}
-      className="flex max-w-[560px] flex-col gap-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg border-t-3 border-destructive bg-secondary p-3.5 transition-[opacity,translate] duration-(--dur-fast) ease-(--ease-out) starting:opacity-0 motion-safe:starting:-translate-y-(--dist-sm)"
+      role="group"
+      aria-labelledby={`${ERROR_BOX_ID}-title`}
+      aria-describedby={`${ERROR_BOX_ID}-text`}
+      ref={ref}
+      className="flex max-w-[560px] flex-col gap-2.5 outline-none focus:ring-2 focus:ring-ring rounded-lg border-t-3 border-destructive bg-secondary p-3.5 transition-[opacity,translate] duration-(--dur-fast) ease-(--ease-out) starting:opacity-0 motion-safe:starting:-translate-y-(--dist-sm)"
     >
-      {/* Only the explanation is the alert: the buttons and the copy note below stay out of it. */}
-      <div role="alert" className="flex flex-col gap-2.5">
-        <p className="font-bold">{t('contact.fallback.title')}</p>
+      <p id={`${ERROR_BOX_ID}-title`} className="font-bold">
+        {t('contact.fallback.title')}
+      </p>
+      <div id={`${ERROR_BOX_ID}-text`} className="flex flex-col gap-2.5">
         <p className="text-body">{t(box.text)}</p>
         {long && <p className="text-body">{t('contact.fallback.long')}</p>}
       </div>
@@ -278,8 +304,9 @@ const Contact: React.FC = () => {
       });
     } finally {
       setSending(false);
-      if (fromThread) {
-        // The bubble moved to the end: focus follows it, or its error box when one opens.
+      if (fromThread || boxed) {
+        // The bubble moved to the end: focus follows it. An error box that opens takes focus
+        // wherever the send came from, so its buttons are next on Tab, even on a short screen.
         setFocusTo({ id: entry.id, box: boxed });
       } else {
         // The disabled send button dropped focus to <body>: give it back to the message.
@@ -582,6 +609,7 @@ const Contact: React.FC = () => {
                 copied={copied?.id === boxed.id ? copied.ok : null}
                 onCopy={() => void copy(boxed)}
                 onRetry={() => void retry(boxed)}
+                onBack={() => messageRef.current?.focus()}
               />
             </div>
           )}

@@ -65,11 +65,11 @@ async function click(button: Element | undefined) {
   });
 }
 
-/** The error box: there is at most one, and its explanation is the only alert. */
+/** The error box: there is at most one. */
 function errorBox() {
-  const alerts = container.querySelectorAll('[role="alert"]');
-  expect(alerts.length).toBeLessThanOrEqual(1);
-  return alerts.length ? alerts[0].parentElement : null;
+  const boxes = container.querySelectorAll('#contact-error-box');
+  expect(boxes.length).toBeLessThanOrEqual(1);
+  return boxes.length ? boxes[0] : null;
 }
 
 async function failSend() {
@@ -89,15 +89,47 @@ const copyRegion = () => container.querySelector('#contact-copy-status');
 const live = '[aria-live], [role="log"], [role="status"], [role="alert"]';
 
 describe('Contact error box', () => {
-  it('stays out of every live region, buttons included; only its explanation is the alert', async () => {
+  it('is no alert and stays out of every live region: focus announces it, named by its title', async () => {
     const box = await failSend();
     expect(box.textContent).toContain(fr.contact.fallback.title);
     const buttons = box.querySelectorAll('a, button');
     expect(buttons.length).toBe(3);
-    for (const b of buttons) expect(b.closest(live)).toBeNull();
-    expect(box.parentElement?.closest(live)).toBeNull();
-    expect(box.querySelector('[role="alert"]')?.textContent).toContain(fr.contact.fallback.text);
-    expect(box.querySelector('[aria-live]')).toBeNull();
+    expect(box.closest(live)).toBeNull();
+    expect(box.querySelector(live)).toBeNull();
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    const ref = (attr: string) =>
+      document.getElementById(box.getAttribute(attr) ?? '')?.textContent;
+    expect(ref('aria-labelledby')).toBe(fr.contact.fallback.title);
+    expect(ref('aria-describedby')).toContain(fr.contact.fallback.text);
+  });
+
+  it('takes focus after a failed send from the composer; Shift+Tab goes back to the kept text', async () => {
+    const box = await failSend();
+    expect(document.activeElement).toBe(box);
+    expect(box.getAttribute('tabindex')).toBe('-1');
+    const back = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, cancelable: true });
+    act(() => {
+      box.dispatchEvent(back);
+    });
+    expect(back.defaultPrevented).toBe(true);
+    expect(document.activeElement?.id).toBe('contact-message');
+    expect(container.querySelector<HTMLTextAreaElement>('#contact-message')?.value).toBe('Bonjour');
+  });
+
+  it('leaves Shift+Tab alone on the box buttons', async () => {
+    const box = await failSend();
+    const first = box.querySelector('a');
+    if (!first) throw new Error('no link');
+    first.focus();
+    const back = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    first.dispatchEvent(back);
+    expect(back.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(first);
   });
 
   it('announces "Message copié" once, in a single polite region', async () => {
@@ -174,8 +206,8 @@ describe('Contact short line', () => {
     expect(document.activeElement).toBe(bubbles()[0]);
 
     await send('Second');
-    // Back from the composer: focus stays in the field.
-    expect(document.activeElement?.id).toBe('contact-message');
+    // From the composer too, the box that opens takes focus.
+    expect(document.activeElement?.id).toBe('contact-error-box');
     const [first] = bubbles();
     expect(first.textContent).toBe('Bonjour');
     await click(button(item(first), fr.contact.delivery.retry));
@@ -194,7 +226,7 @@ describe('Contact short line', () => {
     await send('Premier');
     await send('Second');
     // The newer failure has the box; the older one keeps the short line.
-    expect(errorBox()?.querySelector('[role="alert"]')).not.toBeNull();
+    expect(errorBox()).not.toBeNull();
     const [first] = bubbles();
     expect(first.textContent).toBe('Premier');
     await click(button(item(first), fr.contact.delivery.retry));
@@ -224,6 +256,8 @@ describe('Contact short line', () => {
     ['360x640, retried, below the window', true, 640, false, 720, 500, 700, 500 - 109],
     ['360x640, retried, under the navbar', true, 640, false, 720, 50, 150, 50 - 109],
     ['360x640, from the composer', false, 640, false, 720, 500, 700, 500 - 109],
+    // 1440x900: the box is short and the composer comes whole on screen, 84 px down.
+    ['1440x900, from the composer', false, 900, false, 655, 377, 551, 655 + 329 - 900],
     // Only the computed position counts: a composer in the flow covers nothing, wherever it is.
     ['360x640, composer in the flow on screen', true, 640, false, 311, 500, 700, 700 - 632],
   ])(
@@ -260,11 +294,11 @@ describe('Contact short line', () => {
         await send('Second');
         scrollBy.mockClear();
         await click(button(item(bubbles()[0]), fr.contact.delivery.retry));
-        expect(document.activeElement?.id).toBe('contact-error-box');
       } else {
         await send('Premier');
-        expect(document.activeElement?.id).toBe('contact-message');
       }
+      // Wherever the send came from, the box that opened holds the focus.
+      expect(document.activeElement?.id).toBe('contact-error-box');
       expect(scrollBy).toHaveBeenLastCalledWith({ top: expected, behavior: 'smooth' });
     },
   );
