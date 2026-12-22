@@ -10,26 +10,18 @@ import { profile } from '@/content/profile';
 // The router keeps the scroll position on the same page: links to '/' bring the visitor back to the top.
 const scrollToTop = () => window.scrollTo({ top: 0 });
 
-// '#projets' opens the Projects tab on the home page (pages/Home.tsx); case studies count as Projects.
+// Profile covers the whole home page (every tab hash) and the case studies under /projets/:slug.
 const pageLinks = [
   { id: 'profile', to: '/', key: 'navbar.profile', onClick: scrollToTop },
-  {
-    id: 'projects',
-    to: { pathname: '/', hash: '#projets' },
-    key: 'header.navigation.projects',
-    onClick: undefined,
-  },
   { id: 'contact', to: '/contact', key: 'header.navigation.contact', onClick: undefined },
 ] as const;
 
-const currentPage = (pathname: string, hash: string) =>
-  pathname === '/' && hash !== '#projets'
+const currentPage = (pathname: string) =>
+  pathname === '/' || pathname.startsWith('/projets/')
     ? 'profile'
-    : pathname === '/' || pathname.startsWith('/projets/')
-      ? 'projects'
-      : pathname === '/contact'
-        ? 'contact'
-        : null;
+    : pathname === '/contact'
+      ? 'contact'
+      : null;
 
 // Underline: scaleX 0→1 from the left (motion.md, Navbar); reduced motion shows it without movement.
 const linkClass =
@@ -43,8 +35,8 @@ const initials = profile.name
 
 const Navbar: React.FC = () => {
   const { t } = useTranslation();
-  const { pathname, hash } = useLocation();
-  const current = currentPage(pathname, hash);
+  const { pathname } = useLocation();
+  const current = currentPage(pathname);
   const { VITE_DISCORD_CLIENT_ID: clientId, VITE_DISCORD_REDIRECT_URI: redirectUri } = import.meta
     .env;
 

@@ -14,19 +14,27 @@ describe('Navbar page links', () => {
 
   it('leaves the other links to the router', () => {
     const others = Navbar.pageLinks.filter((link) => link.id !== 'profile');
-    expect(others.map((link) => link.onClick)).toEqual([undefined, undefined]);
+    expect(others.map((link) => link.onClick)).toEqual([undefined]);
   });
 });
 
 describe('Navbar current page', () => {
+  it('has no Projects link: the Projects tab sits under the profile header', () => {
+    expect(Navbar.pageLinks.map((link) => link.id)).toEqual(['profile', 'contact']);
+    expect(Navbar.pageLinks.find((link) => link.id === 'profile')?.to).toBe('/');
+  });
+
+  // The hash (#projets, #parcours, #depots) only picks a tab: Profile stays the current page.
   it.each([
-    ['/', '', 'profile'],
-    ['/', '#projets', 'projects'],
-    ['/projets/x', '', 'projects'],
-    ['/contact', '', 'contact'],
-    ['/nope', '', null],
-    ['/admin', '', null],
-  ])('%s%s marks %s', (pathname, hash, expected) => {
-    expect(Navbar.currentPage(pathname, hash)).toBe(expected);
+    ['/', 'profile'],
+    ['/#projets', 'profile'],
+    ['/#parcours', 'profile'],
+    ['/#depots', 'profile'],
+    ['/projets/arkan', 'profile'],
+    ['/contact', 'contact'],
+    ['/nope', null],
+    ['/admin', null],
+  ])('%s marks %s', (url, expected) => {
+    expect(Navbar.currentPage(new URL(url, 'https://eadroma.dev').pathname)).toBe(expected);
   });
 });
