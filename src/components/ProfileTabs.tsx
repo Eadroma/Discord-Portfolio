@@ -56,7 +56,7 @@ const ProfileTabs: React.FC<ProfileTabsProps> = ({
   selectedRef.current = selected;
 
   // Ink: measured from the selected tab. A new selection slides from where the ink is;
-  // the first placement, resizes and the font swap (labels change width) jump.
+  // the first placement, resizes, the font swap and label changes (tabs change width) jump.
   const placeInk = useRef((slide: boolean) => {
     const ink = inkRef.current;
     const tab = tabRefs.current.get(selectedRef.current);
@@ -85,6 +85,8 @@ const ProfileTabs: React.FC<ProfileTabsProps> = ({
     jump();
     const observer = new ResizeObserver(jump);
     observer.observe(list);
+    // A label can change width on its own (a count that arrives later).
+    for (const tab of tabRefs.current.values()) observer.observe(tab);
     void document.fonts.ready.then(jump);
     return () => {
       mounted = false;

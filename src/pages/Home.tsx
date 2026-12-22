@@ -2,16 +2,18 @@ import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ExperienceCard, GithubRepo, PersonalCard, PinnedProjects } from '@/components';
-import ConnectedAccounts from '@/components/ConnectedAccounts';
 import ProfileTabs from '@/components/ProfileTabs';
+import { profile } from '@/content/profile';
 
-// Tab ids are also the anchors: /#projets and /#parcours open their tab; anything else opens "About".
-const TAB_IDS = ['profil', 'projets', 'parcours'] as const;
+// Tab ids are also the anchors: /#projets, /#parcours and /#depots open their tab; anything else opens Projects.
+// Without a GitHub username there is no repos tab.
 const TABS_ID = 'profil-onglets';
+
+const hasRepos = () => profile.socials.github.trim() !== '';
 
 const tabFromHash = (hash: string): string => {
   const id = hash.slice(1);
-  return (TAB_IDS as readonly string[]).includes(id) ? id : 'profil';
+  return id === 'parcours' || (id === 'depots' && hasRepos()) ? id : 'projets';
 };
 
 /** Set on the history entry a tab click writes, so the hash effect leaves it alone. */
@@ -26,6 +28,8 @@ const Home: React.FC = () => {
   const fromTab = (location.state as TabState | null)?.fromTab === true;
   const navigate = useNavigate();
   const [selected, setSelected] = useState(() => tabFromHash(hash));
+  // Displayable repos: undefined while the list loads, null if it failed.
+  const [repoCount, setRepoCount] = useState<number | null>();
 
   // A link to /#projets (on load or from the navbar) opens its tab, shows the tabs and focuses it.
   // key re-runs it when the same link is clicked again.
@@ -49,34 +53,36 @@ const Home: React.FC = () => {
     // Local state answers at once: the router's update lands a render later (PageTransition).
     setSelected(id);
     // The URL (and the navbar's current link) follow the tab; replace: Back skips tabs.
-    void navigate(id === 'profil' ? '/' : `/#${id}`, {
+    void navigate(`/#${id}`, {
       replace: true,
       state: { fromTab: true } satisfies TabState,
     });
   };
 
   const tabs = [
-    {
-      id: 'profil',
-      label: t('profileTabs.about'),
-      panel: (
-        <div className="grid gap-4 md:gap-6">
-          <PinnedProjects />
-          <div className="grid items-start gap-4 md:grid-cols-2">
-            <ExperienceCard variant="compact" />
-            <div className="rounded-xl border">
-              <ConnectedAccounts />
-            </div>
-          </div>
-        </div>
-      ),
-    },
-    { id: 'projets', label: t('profileTabs.projects'), panel: <GithubRepo /> },
+    { id: 'projets', label: t('profileTabs.projects'), panel: <PinnedProjects /> },
     {
       id: 'parcours',
       label: t('profileTabs.experience'),
       panel: <ExperienceCard variant="full" />,
     },
+    ...(hasRepos()
+      ? [
+          {
+            id: 'depots',
+            label:
+              typeof repoCount === 'number'
+                ? t('profileTabs.reposCount', { count: repoCount })
+                : t('profileTabs.repos'),
+            panel: (
+              // Holds a full first page while the list loads, so it does not push the page when it arrives.
+              <div className={repoCount === undefined ? 'min-h-[38rem]' : undefined}>
+                <GithubRepo onCount={setRepoCount} />
+              </div>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (

@@ -405,9 +405,12 @@
     "years_other": "{{count}} ans de métier"
   },
   "profileTabs": {
-    "label": "Profil",
-    "about": "À propos",
+    "label": "Sections du profil",
     "projects": "Projets",
-    "experience": "Parcours"
+    "experience": "Parcours",
+    "repos": "Dépôts",
+    "reposCount": "Dépôts · {{count}}",
+    "repoResults_one": "{{count}} résultat",
+    "repoResults_other": "{{count}} résultats"
   }
 }

@@ -54,11 +54,11 @@ afterAll(() => {
   vi.unstubAllGlobals();
 });
 
-const render = async () => {
+const render = async (onCount?: (count: number | null) => void) => {
   await i18n.changeLanguage('fr');
   root = createRoot(container);
   await act(async () => {
-    root.render(createElement(GitHubRepos));
+    root.render(createElement(GitHubRepos, { onCount }));
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 };
@@ -124,4 +124,40 @@ it('says so and links to GitHub when every repo is hidden', async () => {
   expect(container.querySelector('h3')?.textContent).toBe('Aucun dépôt à afficher ici.');
   expect(container.textContent).not.toContain('Aucun dépôt trouvé');
   expectAllReposLink(allReposLink());
+});
+
+const search = (value: string) => {
+  const input = container.querySelector<HTMLInputElement>('input[type="search"]');
+  if (!input) throw new Error('no search field');
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+};
+
+it('reports the displayable repos once, without the forks, and not again while searching', async () => {
+  const onCount = vi.fn();
+  await render(onCount);
+  expect(onCount).toHaveBeenCalledTimes(1);
+  expect(onCount).toHaveBeenCalledWith(3);
+  search('newer');
+  expect(cards()).toHaveLength(1);
+  expect(onCount).toHaveBeenCalledTimes(1);
+});
+
+it('shows the number of results above the list only while searching', async () => {
+  await render();
+  const status = () => container.querySelector('p[role="status"]');
+  expect(status()?.textContent).toBe('');
+  search('er');
+  expect(status()?.textContent).toBe('3 résultats');
+  search('newer');
+  expect(status()?.textContent).toBe('1 résultat');
+  search('nothing');
+  expect(status()?.textContent).toBe('0 résultat');
+  const list = container.querySelector('ul');
+  if (!list) throw new Error('no list');
+  expect(status()?.compareDocumentPosition(list)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  search('');
+  expect(status()?.textContent).toBe('');
 });
