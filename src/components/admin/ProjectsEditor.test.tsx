@@ -132,3 +132,21 @@ describe('ProjectsEditor project status', () => {
     expect(admin.select()?.value).toBe('ongoing');
   });
 });
+
+describe('ProjectsEditor summary', () => {
+  it('shows the limit, and the schema still refuses a summary longer than 140 characters', () => {
+    const start = withStatus('ongoing');
+    const project = start.projects?.[0];
+    if (!project) throw new Error('no project');
+    project.summary = { en: 'x'.repeat(141), fr: 'Démo' };
+    const admin = mount(start);
+    expect(container.textContent).toContain(i18n.t('admin.hints.summary', { max: 140 }));
+
+    admin.publish();
+    expect(admin.put).not.toHaveBeenCalled();
+    expect(container.querySelector('[id="projects.0-summary-en-error"]')?.textContent).toBe(
+      i18n.t('admin.issues.tooLong'),
+    );
+    expect(container.querySelector('[id="projects.0-summary-fr-error"]')).toBeNull();
+  });
+});

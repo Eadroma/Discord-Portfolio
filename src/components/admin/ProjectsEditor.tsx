@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { AlertCircle, ArrowDown, ArrowUp, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Localized, Profile, Project } from '@/content/profile';
+import { PROFILE_LIMITS } from '@/lib/profileSchema';
 import { Field, ListField, LocalizedField, Section } from './fields';
 
 interface ProjectsEditorProps {
@@ -135,9 +136,12 @@ const ProjectsEditor: React.FC<ProjectsEditorProps> = ({
                   <LocalizedField
                     id={`${at}-summary`}
                     label={t('admin.fields.summary')}
+                    hint={t('admin.hints.summary', { max: PROFILE_LIMITS.summary })}
                     value={project.summary}
                     onChange={(v) => edit((p) => (p.summary = v))}
                     errors={localizedErrors(`${at}.summary`)}
+                    maxLength={PROFILE_LIMITS.summary}
+                    path={`${at}.summary`}
                     multiline
                   />
 

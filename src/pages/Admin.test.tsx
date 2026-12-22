@@ -236,3 +236,50 @@ describe('Admin counters past their limit', () => {
     expect(blocked()).toBe(false);
   });
 });
+
+describe('Admin project summary past 140 characters', () => {
+  const SUMMARY = 'projects.0-summary';
+  const typeSummary = async (lang: 'fr' | 'en', value: string) => {
+    const area = container.querySelector<HTMLTextAreaElement>(`[id="${SUMMARY}-${lang}"]`);
+    if (!area) throw new Error(`no ${SUMMARY}-${lang}`);
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(
+        area,
+        value,
+      );
+      area.dispatchEvent(new Event('input', { bubbles: true }));
+      await Promise.resolve();
+    });
+  };
+  const badged = () =>
+    [...container.querySelectorAll('nav a')]
+      .filter((a) => a.textContent?.includes('À corriger'))
+      .map((a) => a.getAttribute('href'));
+
+  it('blocks Publier, shows « à corriger » and lights the Projets badge at 141, without a click', async () => {
+    await typeSummary('fr', 'a'.repeat(141));
+    expect(blocked()).toBe(true);
+    expect(barTitle()).toBe('Certains champs sont à corriger avant de publier.');
+    expect(badged()).toEqual(['#admin-projects']);
+
+    await typeSummary('fr', 'a'.repeat(140));
+    expect(blocked()).toBe(false);
+    expect(barTitle()).toBe('Modifications non publiées');
+    expect(badged()).toEqual([]);
+  });
+
+  it('accepts exactly 140 characters', async () => {
+    await typeSummary('en', 'b'.repeat(140));
+    expect(blocked()).toBe(false);
+    expect(barTitle()).toBe('Modifications non publiées');
+    expect(badged()).toEqual([]);
+  });
+
+  it('flags the folded project holding the summary that is too long', async () => {
+    const row = () => container.querySelector(`[id="${SUMMARY}-fr"]`)?.closest('details');
+    expect(row()?.open).toBe(false);
+    await typeSummary('fr', 'a'.repeat(141));
+    expect(row()?.querySelector('summary')?.textContent).toContain('À corriger');
+    expect(row()?.open).toBe(false);
+  });
+});
