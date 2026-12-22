@@ -65,7 +65,7 @@ const Home: React.FC = () => {
     {
       id: 'parcours',
       label: t('profileTabs.experience'),
-      panel: <ExperienceCard variant="full" />,
+      panel: <ExperienceCard />,
     },
     ...(hasRepos()
       ? [
