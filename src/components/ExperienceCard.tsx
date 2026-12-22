@@ -9,26 +9,32 @@ import useReveal from './useReveal';
 // Most recent first. Dates are YYYY-MM-DD, so string order is date order.
 const experiences = [...user.experiences].sort((a, b) => b.startDate.localeCompare(a.startDate));
 
+// A job starting after the current month. It stops being upcoming by itself once its start month arrives.
+const isUpcoming = (e: Experience) => monthsBetween(e.startDate, null) < 1;
+
 function useDates() {
   const { t, i18n } = useTranslation();
   const formatDate = (date: string) =>
     formatMonthYear(date, i18n.resolvedLanguage?.startsWith('fr') ? 'fr-FR' : 'en-US');
   // Machine-readable dates, with "present" for the current job.
+  // An upcoming job without an end date shows its start month only: it is not "present" yet.
   const rangeElement = (e: Experience) => (
     <>
       <time dateTime={e.startDate}>{formatDate(e.startDate)}</time>
-      {' — '}
       {e.endDate ? (
-        <time dateTime={e.endDate}>{formatDate(e.endDate)}</time>
+        <>
+          {' — '}
+          <time dateTime={e.endDate}>{formatDate(e.endDate)}</time>
+        </>
       ) : (
-        t('experience.present')
+        !isUpcoming(e) && ` — ${t('experience.present')}`
       )}
     </>
   );
   const duration = (e: Experience) => {
-    // A job starting after the current month has no length yet: no negative or zero count.
+    // An upcoming job has no length yet: no negative or zero count.
     // It switches to "1 month" by itself once its start month arrives.
-    if (monthsBetween(e.startDate, null) < 1) return t('experience.upcoming');
+    if (isUpcoming(e)) return t('experience.upcoming');
     const months = monthsBetween(e.startDate, e.endDate);
     const years = t('experience.duration.years', { count: Math.floor(months / 12) });
     const rest = t('experience.duration.months', { count: months % 12 });
@@ -40,7 +46,8 @@ function useDates() {
 }
 
 // One step of the Parcours timeline: fades in on scroll, staggered with the steps entering with it.
-// The dot only repeats what the dates say (green for the current job), so it is hidden from screen readers.
+// The dot only repeats what the dates say (filled accent for a past job, green for the current one,
+// an outline for an upcoming one), so it is hidden from screen readers.
 const ExperienceItem: React.FC<{ experience: Experience }> = ({ experience }) => {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage;
@@ -53,7 +60,11 @@ const ExperienceItem: React.FC<{ experience: Experience }> = ({ experience }) =>
         <span
           className={cn(
             'mt-1.5 size-3 shrink-0 rounded-full',
-            experience.endDate === null ? 'bg-online' : 'bg-primary',
+            isUpcoming(experience)
+              ? 'border-2 border-muted-foreground bg-transparent'
+              : experience.endDate === null
+                ? 'bg-online'
+                : 'bg-primary',
           )}
         />
         {/* The line stops at the last dot; the text keeps its bottom padding, so the card's bottom space is unchanged. */}
