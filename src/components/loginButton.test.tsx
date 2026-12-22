@@ -109,4 +109,109 @@ describe('Discord login button', () => {
     expect(logout?.className).not.toMatch(/\btext-destructive(?!-)/);
     expect(logout?.className).toMatch(/\bhover:bg-secondary\b/);
   });
+
+  describe('account menu', () => {
+    function mountSignedIn() {
+      store.set(
+        DISCORD_USER_KEY,
+        JSON.stringify({ id: '1', username: 'nelly', globalName: null, avatar: null }),
+      );
+      const button = mount();
+      const logout = [...container.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Se déconnecter',
+      );
+      const menu = logout?.parentElement;
+      if (!logout || !menu) throw new Error('menu not found');
+      return { button, logout, menu };
+    }
+
+    // Shown or hidden by menuOpen alone: no hover/focus-within class may override it.
+    function expectOpen(button: HTMLButtonElement, menu: HTMLElement, open: boolean) {
+      expect(button.getAttribute('aria-expanded')).toBe(String(open));
+      expect(menu.classList.contains(open ? 'visible' : 'invisible')).toBe(true);
+      expect(menu.classList.contains(open ? 'invisible' : 'visible')).toBe(false);
+      expect(menu.className).not.toMatch(/group-(hover|focus-within):/);
+    }
+
+    function press(target: HTMLElement, key: string) {
+      act(() => {
+        target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      });
+    }
+
+    it('starts closed and opens on click', () => {
+      const { button, menu } = mountSignedIn();
+      expectOpen(button, menu, false);
+      act(() => {
+        button.click();
+      });
+      expectOpen(button, menu, true);
+    });
+
+    it('closes on Escape from the button, and the button keeps focus', () => {
+      const { button, menu } = mountSignedIn();
+      act(() => {
+        button.focus();
+        button.click();
+      });
+      press(button, 'Escape');
+      expectOpen(button, menu, false);
+      expect(document.activeElement).toBe(button);
+    });
+
+    it('closes on Escape from inside the menu and returns focus to the button', () => {
+      const { button, logout, menu } = mountSignedIn();
+      act(() => {
+        button.click();
+      });
+      act(() => {
+        logout.focus();
+      });
+      press(logout, 'Escape');
+      expectOpen(button, menu, false);
+      expect(document.activeElement).toBe(button);
+    });
+
+    it('closes on a second click', () => {
+      const { button, menu } = mountSignedIn();
+      act(() => {
+        button.focus();
+        button.click();
+      });
+      act(() => {
+        button.click();
+      });
+      expectOpen(button, menu, false);
+    });
+
+    it('closes on a click outside, but not on a click inside', () => {
+      const { button, menu } = mountSignedIn();
+      act(() => {
+        button.click();
+      });
+      act(() => {
+        menu.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      });
+      expectOpen(button, menu, true);
+      act(() => {
+        document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      });
+      expectOpen(button, menu, false);
+    });
+
+    it('closes when focus leaves the button and the menu', () => {
+      const { button, menu } = mountSignedIn();
+      const outside = document.createElement('button');
+      document.body.append(outside);
+      act(() => {
+        button.focus();
+        button.click();
+      });
+      act(() => {
+        outside.focus();
+      });
+      expectOpen(button, menu, false);
+      outside.remove();
+    });
+  });
 });

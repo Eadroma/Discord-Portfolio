@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -24,11 +24,25 @@ const DiscordLogin: React.FC<DiscordLoginProps> = ({ clientId, redirectUri }) =>
   const location = useLocation();
   const [user, setUser] = useState<DiscordUser | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
   // Re-read on navigation, on login/logout in this tab, and on changes from other tabs
   useEffect(() => {
     setUser(readDiscordUser());
   }, [location.pathname]);
+
+  // A click outside closes the menu even when the button never took focus (Safari doesn't focus clicked buttons).
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!wrapperRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     const refresh = () => setUser(readDiscordUser());
@@ -65,7 +79,11 @@ const DiscordLogin: React.FC<DiscordLoginProps> = ({ clientId, redirectUri }) =>
     void navigate('/');
   };
 
-  const closeOnEscape = (e: React.KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+  const closeOnEscape = (e: React.KeyboardEvent) => {
+    if (e.key !== 'Escape') return;
+    setMenuOpen(false);
+    buttonRef.current?.focus();
+  };
 
   if (!user) {
     return (
@@ -83,12 +101,14 @@ const DiscordLogin: React.FC<DiscordLoginProps> = ({ clientId, redirectUri }) =>
   }
 
   return (
-    // Opens on hover (mouse), on tap/Enter (touch, keyboard); closes when focus leaves.
+    // Shown only while menuOpen: opens on click/tap/Enter; Escape, a second click, a click outside or focus leaving close it.
     <div
-      className="group relative"
+      ref={wrapperRef}
+      className="relative"
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setMenuOpen(false)}
     >
       <button
+        ref={buttonRef}
         type="button"
         aria-haspopup="true"
         aria-expanded={menuOpen}
@@ -114,9 +134,8 @@ const DiscordLogin: React.FC<DiscordLoginProps> = ({ clientId, redirectUri }) =>
         </span>
       </button>
 
-      {/* pt-1 instead of a margin so the pointer never crosses a gap that ends the hover */}
       <div
-        className={`absolute top-full right-0 z-50 w-48 pt-1 transition-opacity duration-150 ease-out group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 ${
+        className={`absolute top-full right-0 z-50 w-48 pt-1 transition-opacity duration-150 ease-out ${
           menuOpen ? 'visible opacity-100' : 'invisible opacity-0'
         }`}
       >
