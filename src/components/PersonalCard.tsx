@@ -1,7 +1,16 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { Code2, FolderGit2, Link2, Mail, MessageSquare, Phone } from 'lucide-react';
+import {
+  BriefcaseBusiness,
+  Code2,
+  FolderGit2,
+  Link2,
+  Mail,
+  MessageSquare,
+  Phone,
+} from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { localize, profile as user } from '@/content/profile';
 import { languageColor } from '@/lib/languageColors';
 import { firstHiddenIndex } from '@/lib/lines';
@@ -253,6 +262,15 @@ export const ProfileDetails: React.FC = () => {
     <aside aria-label={t('profileHeader.details')} className="flex flex-col gap-3">
       <section className="flex flex-col gap-4 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
         <p className="text-body">{localize(user.description, i18n.resolvedLanguage)}</p>
+        {user.yearsOfExperience !== undefined && (
+          <Badge
+            variant="secondary"
+            className="w-fit max-w-full gap-2 rounded-full px-3 py-1 text-sm whitespace-normal [&>svg]:size-4"
+          >
+            <BriefcaseBusiness className="text-profile-accent" aria-hidden="true" />
+            {t('personalCard.years', { count: user.yearsOfExperience })}
+          </Badge>
+        )}
         {/* On phones each link is a 44 px tall line, so the rows need no extra gap. */}
         <ul className="flex flex-col gap-2 text-body text-muted-foreground max-sm:gap-0">
           <li className="flex items-center gap-2">

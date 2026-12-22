@@ -3,16 +3,21 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import { profile } from '@/content/profile';
-import PersonalCard from './PersonalCard';
+import PersonalCard, { ProfileDetails } from './PersonalCard';
 
 // No i18n init: t() returns the key, enough to find a label; localize() falls back to English.
 const render = () =>
   renderToStaticMarkup(createElement(MemoryRouter, null, createElement(PersonalCard)));
 
-const saved = structuredClone({ status: profile.status, socials: profile.socials });
+const saved = structuredClone({
+  status: profile.status,
+  socials: profile.socials,
+  years: profile.yearsOfExperience,
+});
 afterEach(() => {
   profile.status = saved.status;
   profile.socials = structuredClone(saved.socials);
+  profile.yearsOfExperience = saved.years;
 });
 
 describe('PersonalCard status bubble', () => {
@@ -52,5 +57,19 @@ describe('PersonalCard actions', () => {
   it('has no LinkedIn button without a LinkedIn URL', () => {
     profile.socials.linkedin = '';
     expect(render()).not.toContain('profileHeader.linkedinName');
+  });
+});
+
+describe('ProfileDetails years of experience', () => {
+  const renderDetails = () => renderToStaticMarkup(createElement(ProfileDetails));
+
+  it('shows nothing when absent', () => {
+    delete profile.yearsOfExperience;
+    expect(renderDetails()).not.toContain('personalCard.years');
+  });
+
+  it('shows the badge when written', () => {
+    profile.yearsOfExperience = 5;
+    expect(renderDetails()).toContain('personalCard.years');
   });
 });

@@ -32,7 +32,7 @@ const Home: React.FC = () => {
   // Displayable repos: undefined while the list loads, null if it failed.
   const [repoCount, setRepoCount] = useState<number | null>();
 
-  // A link to /#projets (on load or from the navbar) opens its tab, shows the tabs and focuses it.
+  // A link to /#projets (on load) opens its tab, shows the tabs and focuses it.
   // key re-runs it when the same link is clicked again.
   useEffect(() => {
     if (fromTab) return;
