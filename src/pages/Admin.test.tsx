@@ -1,0 +1,110 @@
+// @vitest-environment happy-dom
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import i18n from 'i18next';
+import { initReactI18next } from 'react-i18next';
+import fr from '@/locales/fr.json';
+import { profile } from '@/content/profile';
+import Admin from './Admin';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+const container = document.createElement('div');
+document.body.append(container);
+let root: ReturnType<typeof createRoot> | null = null;
+
+/** The answer to the next PUT; `null` for a network failure. */
+let put: Response | null = null;
+
+beforeAll(async () => {
+  await i18n.use(initReactI18next).init({ lng: 'fr', resources: { fr: { translation: fr } } });
+});
+
+beforeEach(async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((_url: string, init?: RequestInit) => {
+      if (init?.method !== 'PUT') {
+        return Promise.resolve(Response.json({ profile, sha: 'abc', branch: 'v3' }));
+      }
+      return put ? Promise.resolve(put) : Promise.reject(new TypeError('offline'));
+    }),
+  );
+  root = createRoot(container);
+  await act(async () => {
+    root?.render(
+      <MemoryRouter initialEntries={['/admin']}>
+        <Admin />
+      </MemoryRouter>,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+});
+
+afterEach(() => {
+  act(() => {
+    root?.unmount();
+  });
+  root = null;
+  vi.unstubAllGlobals();
+});
+
+const publishButton = () => {
+  const button = container.querySelector('button[type="submit"]');
+  if (!button) throw new Error('no Publier button');
+  return button;
+};
+const blocked = () => publishButton().getAttribute('aria-disabled') === 'true';
+const barTitle = () => container.querySelector('form p')?.textContent;
+
+async function type(id: string, value: string) {
+  const input = container.querySelector<HTMLInputElement>(`#${id}`);
+  if (!input) throw new Error(`no #${id}`);
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await Promise.resolve();
+  });
+}
+
+async function publish(response: Response | null) {
+  put = response;
+  await act(async () => {
+    container.querySelector('form')?.requestSubmit();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+const refused = () =>
+  Response.json({ error: 'invalid', issues: [{ path: 'name', code: 'tooLong' }] }, { status: 400 });
+
+describe('Admin publish after a server refusal', () => {
+  it('blocks Publier after a 400 that lists fields, until a field is edited', async () => {
+    await type('name', 'Saif B.');
+    await publish(refused());
+    expect(blocked()).toBe(true);
+    expect(barTitle()).toBe('Certains champs sont à corriger avant de publier.');
+    expect(container.querySelector('#name-error')?.textContent).toBe('Trop long.');
+
+    await type('name', 'Saif');
+    expect(blocked()).toBe(false);
+  });
+
+  it('keeps Publier blocked when the edited field is invalid locally', async () => {
+    await type('name', 'Saif B.');
+    await publish(refused());
+    await type('name', '');
+    expect(blocked()).toBe(true);
+  });
+
+  it.each([
+    ['a 500', () => Response.json({ error: 'upstream' }, { status: 500 })],
+    ['a network failure', () => null],
+  ])('leaves Publier active after %s', async (_label, response) => {
+    await type('name', 'Saif B.');
+    await publish(response());
+    expect(blocked()).toBe(false);
+    expect(publishButton().hasAttribute('disabled')).toBe(false);
+  });
+});

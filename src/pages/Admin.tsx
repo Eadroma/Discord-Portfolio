@@ -36,6 +36,8 @@ const Admin: React.FC = () => {
   const [branch, setBranch] = useState('');
   const [serverIssues, setServerIssues] = useState<Issue[]>([]);
   const [attempted, setAttempted] = useState(false);
+  // The server refused fields: Publier waits for an edit before trying again.
+  const [serverBlocked, setServerBlocked] = useState(false);
   const [message, setMessage] = useState('');
   const [publishing, setPublishing] = useState(false);
   const [conflict, setConflict] = useState(false);
@@ -77,6 +79,7 @@ const Admin: React.FC = () => {
     setSha(data.sha);
     setBranch(data.branch);
     setConflict(false);
+    setServerBlocked(false);
     setPage({ kind: 'ready' });
   }, [params]);
 
@@ -164,17 +167,19 @@ const Admin: React.FC = () => {
     return issue && t(`admin.issues.${issue.code}`);
   };
   const hasErrorsUnder = (prefix: string) => issues.some((i) => i.path.startsWith(prefix));
-  // Server issues stay listed until the next try, so only local ones (and a conflict) block it.
-  const blocked = conflict || (attempted && !validateProfile(draft).ok);
+  // Server issues stay listed until the next try; any edit lifts their block, local errors still apply.
+  const blocked = conflict || serverBlocked || (attempted && !validateProfile(draft).ok);
   const barState = conflict ? 'conflict' : issues.length ? 'errors' : dirty ? 'dirty' : 'clean';
 
-  const patch = (edit: (d: Profile) => void) =>
+  const patch = (edit: (d: Profile) => void) => {
+    setServerBlocked(false);
     setDraft((current) => {
       if (!current) return current;
       const next = structuredClone(current);
       edit(next);
       return next;
     });
+  };
 
   const publish = async () => {
     setAttempted(true);
@@ -217,7 +222,11 @@ const Admin: React.FC = () => {
         return;
       }
       const { error, issues } = await readApiError(response);
-      if (response.status === 400) setServerIssues(issues);
+      if (response.status === 400) {
+        setServerIssues(issues);
+        // A 400 without fields says nothing to fix: retrying stays possible.
+        setServerBlocked(issues.length > 0);
+      }
       toast.error(
         t(`admin.errors.${error}`, {
           defaultValue: t('admin.errors.upstream'),
