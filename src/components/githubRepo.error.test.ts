@@ -72,6 +72,20 @@ it('shows skeletons while loading, then the rate limit in an alert, and Try agai
   // Pulses only when the visitor has not asked for reduced motion.
   expect(skeleton?.classList.contains('motion-safe:animate-pulse')).toBe(true);
   expect(skeleton?.classList.contains('animate-pulse')).toBe(false);
+  // Same heights as the real toolbar and rows below sm: the search block is not squashed by flex-1 in a column.
+  const [search, filter] = [...(skeleton?.firstElementChild?.children ?? [])];
+  expect([...search.classList]).toEqual(expect.arrayContaining(['h-11', 'sm:flex-1']));
+  expect(search.classList.contains('flex-1')).toBe(false);
+  expect(filter.classList.contains('h-11')).toBe(true);
+  const row = skeleton?.querySelector('.divide-y > div');
+  const details = row?.children[1];
+  expect([...(details?.classList ?? [])]).toEqual(
+    expect.arrayContaining(['flex-col', 'gap-1', 'sm:flex-row']),
+  );
+  // Description on two lines (line-clamp-2), language on one.
+  expect(
+    [...(details?.children ?? [])].map((line) => [...line.classList].find((c) => /^h-\d/.test(c))),
+  ).toEqual(['h-10', 'h-5']);
 
   await act(async () => {
     answer(new Response('', { status: 403 }));

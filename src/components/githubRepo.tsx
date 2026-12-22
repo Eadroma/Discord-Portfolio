@@ -236,7 +236,7 @@ const GitHubRepos: React.FC<GitHubReposProps> = ({ onCount }) => {
         // A language alone always matches (the list is built from the repos): only a search gets here.
         <div className="flex flex-col items-center gap-2 rounded-lg bg-secondary px-5 py-7 text-center">
           <SearchX className="size-8 text-muted-foreground" aria-hidden="true" />
-          <h3 className="text-base font-bold break-words">
+          <h3 className="w-full min-w-0 text-base font-bold [overflow-wrap:anywhere]">
             {t('github.noMatch', { term: searchTerm })}
           </h3>
           <p className="text-body text-muted-foreground">{t('github.noMatchHint')}</p>
@@ -340,21 +340,29 @@ const GitHubRepos: React.FC<GitHubReposProps> = ({ onCount }) => {
           <span className="sr-only">{t('github.loading')}</span>
           {/* Same sizes as the toolbar, the result line and the rows, so nothing jumps when the list arrives. */}
           <div aria-hidden="true" className="motion-safe:animate-pulse">
+            {/* No flex-1 below sm: in a column its zero basis would squash the search block to nothing. */}
             <div className="mb-3 flex flex-col gap-2 sm:flex-row">
-              <div className="h-11 flex-1 rounded-md bg-secondary" />
+              <div className="h-11 rounded-md bg-secondary sm:flex-1" />
               <div className="h-11 rounded-md bg-secondary sm:w-40" />
             </div>
             <div className="mb-2 min-h-5" />
             <div className="flex flex-col divide-y overflow-hidden rounded-lg border">
               {Array.from({ length: SKELETON_ROWS }, (_, row) => (
                 <div key={row} className="flex flex-col gap-1 bg-secondary px-4 py-3">
-                  <span className="flex h-[1.375rem] items-center justify-between gap-3">
+                  {/* One text-body line (15px × 1.5), then the description (two lines) and language lines, stacked below sm like a real row. */}
+                  <span className="flex h-[1.40625rem] items-center justify-between gap-3">
                     <span className="h-3.5 w-2/5 rounded bg-muted-foreground/20" />
                     <span className="h-3 w-20 rounded bg-muted-foreground/15" />
                   </span>
-                  <span className="flex h-5 items-center justify-between gap-3">
-                    <span className="h-3 w-3/4 rounded bg-muted-foreground/15" />
-                    <span className="h-3 w-16 shrink-0 rounded bg-muted-foreground/15" />
+                  <span className="flex flex-col gap-1 sm:flex-row sm:justify-between sm:gap-3">
+                    {/* Two lines: descriptions usually fill their line-clamp-2 in this column. */}
+                    <span className="flex h-10 flex-col justify-center gap-2 sm:flex-1">
+                      <span className="h-3 w-full rounded bg-muted-foreground/15" />
+                      <span className="h-3 w-3/5 rounded bg-muted-foreground/15" />
+                    </span>
+                    <span className="flex h-5 items-center">
+                      <span className="h-3 w-16 rounded bg-muted-foreground/15" />
+                    </span>
                   </span>
                 </div>
               ))}

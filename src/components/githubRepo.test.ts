@@ -197,3 +197,14 @@ it('says when a search matches nothing, and clearing it brings back the whole li
   expect(select?.value ?? '').toBe('');
   expect(container.querySelector('p[role="status"]')?.textContent).toBe('');
 });
+
+it('wraps the no-match title for a 150-character word instead of widening the page', async () => {
+  await render();
+  const term = 'x'.repeat(150);
+  search(term);
+  const title = container.querySelector('h3');
+  expect(title?.textContent).toBe(`Aucun dépôt ne correspond à «\u00a0${term}\u00a0»`);
+  expect([...(title?.classList ?? [])]).toEqual(
+    expect.arrayContaining(['w-full', 'min-w-0', '[overflow-wrap:anywhere]']),
+  );
+});
