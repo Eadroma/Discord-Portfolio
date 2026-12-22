@@ -125,7 +125,7 @@ const DiscordLogin: React.FC<DiscordLoginProps> = ({ clientId, redirectUri }) =>
           <Link
             to="/admin"
             onKeyDown={closeOnEscape}
-            className="mb-1 flex min-h-11 w-full items-center gap-2 rounded-md border bg-popover px-3 py-2 text-left text-sm font-medium shadow-lg hover:bg-accent"
+            className="mb-1 flex min-h-11 w-full items-center gap-2 rounded-md border bg-popover px-3 py-2 text-left text-sm font-medium shadow-lg hover:bg-secondary"
           >
             <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
             {t('header.CTA.admin')}
@@ -135,7 +135,7 @@ const DiscordLogin: React.FC<DiscordLoginProps> = ({ clientId, redirectUri }) =>
           type="button"
           onClick={logout}
           onKeyDown={closeOnEscape}
-          className="flex min-h-11 w-full items-center gap-2 rounded-md border bg-popover px-3 py-2 text-left text-sm font-medium text-destructive shadow-lg hover:bg-accent"
+          className="flex min-h-11 w-full items-center gap-2 rounded-md border bg-popover px-3 py-2 text-left text-sm font-medium text-destructive-text shadow-lg hover:bg-secondary"
         >
           <LogOut className="size-4" aria-hidden="true" />
           {t('header.CTA.logout')}

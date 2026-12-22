@@ -104,5 +104,9 @@ describe('Discord login button', () => {
       (b) => b.textContent === 'Se déconnecter',
     );
     expect(logout?.className).toMatch(/\bmin-h-11\b/);
+    // text-destructive is under 4.5:1 on the light popover; the -text token passes, also on the secondary hover.
+    expect(logout?.className).toMatch(/\btext-destructive-text\b/);
+    expect(logout?.className).not.toMatch(/\btext-destructive(?!-)/);
+    expect(logout?.className).toMatch(/\bhover:bg-secondary\b/);
   });
 });
