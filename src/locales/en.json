@@ -182,6 +182,7 @@
   "experience": {
     "timeline": "Experience",
     "present": "present",
+    "upcoming": "Upcoming",
     "duration": {
       "years_one": "{{count}} year",
       "years_other": "{{count}} years",

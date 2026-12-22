@@ -26,6 +26,9 @@ function useDates() {
     </>
   );
   const duration = (e: Experience) => {
+    // A job starting after the current month has no length yet: no negative or zero count.
+    // It switches to "1 month" by itself once its start month arrives.
+    if (monthsBetween(e.startDate, null) < 1) return t('experience.upcoming');
     const months = monthsBetween(e.startDate, e.endDate);
     const years = t('experience.duration.years', { count: Math.floor(months / 12) });
     const rest = t('experience.duration.months', { count: months % 12 });

@@ -4,6 +4,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { profile } from '@/content/profile';
+import en from '@/locales/en.json';
 import fr from '@/locales/fr.json';
 import ExperienceCard from './ExperienceCard';
 
@@ -83,6 +84,47 @@ describe('ExperienceCard timeline', () => {
       first.startDate = startDate;
       first.endDate = endDate;
     }
+  });
+
+  describe('a job starting after the current month', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const durationOf = (startDate: string, endDate: string | null) => {
+      const [first] = profile.experiences;
+      const saved = { startDate: first.startDate, endDate: first.endDate };
+      first.startDate = startDate;
+      first.endDate = endDate;
+      try {
+        const item = items().find((li) => li.includes(`>${first.company}</h3>`));
+        return /<span aria-hidden="true"> · <\/span>([^<]*)<\/p>/.exec(item ?? '')?.[1];
+      } finally {
+        Object.assign(first, saved);
+      }
+    };
+
+    it('says "À venir" instead of a duration', () => {
+      vi.useFakeTimers({ now: new Date('2026-12-31T23:00:00Z') });
+      expect(durationOf('2027-01-01', null)).toBe('À venir');
+      expect(durationOf('2027-03-01', '2027-08-31')).toBe('À venir');
+    });
+
+    it('switches to "1 mois" by itself when the start month arrives', () => {
+      vi.useFakeTimers({ now: new Date('2027-01-01T00:00:00Z') });
+      expect(durationOf('2027-01-01', null)).toBe('1 mois');
+    });
+
+    it('says "Upcoming" in English', async () => {
+      vi.useFakeTimers({ now: new Date('2026-12-15') });
+      i18n.addResourceBundle('en', 'translation', en);
+      await i18n.changeLanguage('en');
+      try {
+        expect(durationOf('2027-01-01', null)).toBe('Upcoming');
+      } finally {
+        await i18n.changeLanguage('fr');
+      }
+    });
   });
 
   it('shows stack chips in monospace, without a color dot', () => {

@@ -12,6 +12,13 @@ describe('dates', () => {
     expect(monthsBetween('2022-11-01', null, new Date('2026-10-28'))).toBe(48);
   });
 
+  // ExperienceCard shows "upcoming" below 1: a start after the current month gives 0 or less.
+  it('drops below 1 for a start after the current month', () => {
+    expect(monthsBetween('2027-01-01', null, new Date('2026-12-31T23:59:59Z'))).toBe(0);
+    expect(monthsBetween('2027-03-01', null, new Date('2026-12-15'))).toBe(-2);
+    expect(monthsBetween('2027-01-01', null, new Date('2027-01-01'))).toBe(1);
+  });
+
   describe('west of UTC', () => {
     afterEach(() => {
       vi.unstubAllEnvs();
