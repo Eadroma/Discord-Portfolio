@@ -79,6 +79,8 @@ it('shows skeletons while loading, then the rate limit in an alert, and Try agai
   });
   expect(container.querySelector('div[role="status"]')).toBeNull();
   const alert = container.querySelector('[role="alert"]');
+  // A load nobody asked to retry leaves the focus where it was.
+  expect(document.activeElement).toBe(document.body);
   expect(alert?.textContent).toContain('Les dépôts ne se chargent pas pour l’instant');
   expect(alert?.textContent).toContain('GitHub limite les requêtes de ton réseau');
   const link = alert?.querySelector('a');
@@ -100,4 +102,40 @@ it('shows skeletons while loading, then the rate limit in an alert, and Try agai
   expect(container.querySelector('[role="alert"]')).toBeNull();
   expect(container.querySelectorAll('li')).toHaveLength(1);
   expect(onCount).toHaveBeenLastCalledWith(1);
+  expect(document.activeElement).toBe(container.querySelector('input[type="search"]'));
+});
+
+it('keeps the focus in the panel during a retry, and on the new alert when it fails again', async () => {
+  // The list loaded above is cached for the module's lifetime: load a fresh copy of the component.
+  vi.resetModules();
+  const { default: Fresh } = await import('./githubRepo');
+  let answer: (response: Response) => void = () => undefined;
+  fetchMock
+    .mockResolvedValueOnce(new Response('', { status: 500 }))
+    .mockReturnValueOnce(new Promise<Response>((resolve) => (answer = resolve)));
+  root = createRoot(container);
+  await act(async () => {
+    root.render(createElement(Fresh));
+    await settle();
+  });
+  const retry = [...container.querySelectorAll('[role="alert"] button')].find(
+    (b) => b.textContent === 'Réessayer',
+  );
+  if (!(retry instanceof HTMLButtonElement)) throw new Error('no retry button');
+  retry.focus();
+  await act(async () => {
+    retry.click();
+    await settle();
+  });
+  // Skeletons now: the focus waits on the panel, not on the body.
+  expect(container.querySelector('div[role="status"]')).not.toBeNull();
+  expect(document.activeElement).toBe(container.querySelector('section'));
+
+  await act(async () => {
+    answer(new Response('', { status: 403 }));
+    await settle();
+  });
+  const alert = container.querySelector('[role="alert"]');
+  expect(alert?.textContent).toContain('GitHub limite les requêtes');
+  expect(document.activeElement).toBe(alert);
 });

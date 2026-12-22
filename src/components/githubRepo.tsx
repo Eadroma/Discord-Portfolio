@@ -49,6 +49,10 @@ const GitHubRepos: React.FC<GitHubReposProps> = ({ onCount }) => {
   // Bumped by "Try again": reruns the effect, and the failed request was not cached.
   const [attempt, setAttempt] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
+  // Set by "Try again" only: a first load or a tab switch never moves the focus.
+  const retrying = useRef(false);
 
   useEffect(() => {
     if (!username.trim()) return;
@@ -70,6 +74,22 @@ const GitHubRepos: React.FC<GitHubReposProps> = ({ onCount }) => {
       active = false;
     };
   }, [username, attempt]);
+
+  // Once a retry settles, the focus leaves the panel for the search field, or the new alert if it failed again.
+  useEffect(() => {
+    if (!retrying.current || loading) return;
+    if (error) alertRef.current?.focus();
+    else if (loaded) searchRef.current?.focus();
+    else return;
+    retrying.current = false;
+  }, [loading, error, loaded]);
+
+  const retry = () => {
+    retrying.current = true;
+    // The button goes away with the alert: hold the focus on the panel meanwhile.
+    sectionRef.current?.focus();
+    setAttempt((count) => count + 1);
+  };
 
   // Filtered at render time so the cached request keeps the raw list.
   const repos = useMemo(() => visibleRepos(allRepos, profile.hiddenRepos), [allRepos]);
@@ -132,8 +152,10 @@ const GitHubRepos: React.FC<GitHubReposProps> = ({ onCount }) => {
 
   return (
     <section
+      ref={sectionRef}
+      tabIndex={-1}
       aria-label={t('github.profile')}
-      className="w-full rounded-xl border bg-card p-3 shadow-sm sm:p-4"
+      className="w-full rounded-xl border bg-card p-3 shadow-sm outline-none sm:p-4"
     >
       {repos.length > 0 && (
         <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -186,7 +208,12 @@ const GitHubRepos: React.FC<GitHubReposProps> = ({ onCount }) => {
 
       {error && (
         // Only before any list was loaded: a failed request never replaces repos already shown.
-        <div role="alert" className="flex flex-col gap-2 rounded-lg border bg-secondary p-4 sm:p-5">
+        <div
+          ref={alertRef}
+          role="alert"
+          tabIndex={-1}
+          className="flex flex-col gap-2 rounded-lg border bg-secondary p-4 outline-none sm:p-5"
+        >
           <h3 className="flex items-center gap-2 text-base font-bold">
             <AlertCircle className="size-4 shrink-0 text-destructive-text" aria-hidden="true" />
             {t('github.errorTitle')}
@@ -195,7 +222,7 @@ const GitHubRepos: React.FC<GitHubReposProps> = ({ onCount }) => {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setAttempt((count) => count + 1)}
+              onClick={retry}
               className="min-h-11 rounded-md bg-card px-4 text-sm font-bold outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
             >
               {t('github.retry')}
