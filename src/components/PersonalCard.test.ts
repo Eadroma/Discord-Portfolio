@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import { profile } from '@/content/profile';
+import en from '@/locales/en.json';
+import fr from '@/locales/fr.json';
 import PersonalCard, { ProfileDetails } from './PersonalCard';
 
 // No i18n init: t() returns the key, enough to find a label; localize() falls back to English.
@@ -26,6 +28,19 @@ describe('PersonalCard status bubble', () => {
     expect(render()).not.toContain('profileHeader.statusLabel');
     profile.status = { en: '  ', fr: '' };
     expect(render()).not.toContain('profileHeader.statusLabel');
+    profile.status = { en: '', fr: '' };
+    expect(render()).not.toContain('profileHeader.statusLabel');
+    profile.status = { en: ' \n\t ', fr: '   ' };
+    expect(render()).not.toContain('profileHeader.statusLabel');
+  });
+
+  it('starts a written status with a screen-reader-only "Status:" label', () => {
+    profile.status = { en: 'Open to offers', fr: 'Ouvert aux propositions' };
+    expect(render()).toMatch(
+      /<p [^>]*><span class="sr-only">profileHeader\.statusLabel <\/span>Open to offers<\/p>/,
+    );
+    expect(en.profileHeader.statusLabel).toBe('Status:');
+    expect(fr.profileHeader.statusLabel).toBe('Statut :');
   });
 
   it('renders a long status whole, never truncated', () => {
