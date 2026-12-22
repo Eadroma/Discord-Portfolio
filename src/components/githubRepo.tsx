@@ -173,7 +173,8 @@ const GitHubRepos: React.FC<GitHubReposProps> = ({ onCount }) => {
 
       {repos.length > 0 && (
         // Live, so a screen reader hears the count while typing; empty until a search or a language narrows the list.
-        <p role="status" className={`text-sm text-muted-foreground ${filtering ? 'mb-2' : ''}`}>
+        // One line reserved, so the list does not move on the first letter typed.
+        <p role="status" className="mb-2 min-h-5 text-sm text-muted-foreground">
           {filtering ? t('profileTabs.repoResults', { count: filteredRepos.length }) : null}
         </p>
       )}

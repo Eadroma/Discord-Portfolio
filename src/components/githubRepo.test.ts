@@ -149,6 +149,8 @@ it('shows the number of results above the list only while searching', async () =
   await render();
   const status = () => container.querySelector('p[role="status"]');
   expect(status()?.textContent).toBe('');
+  // Present from the start and one line high, so the list does not jump on the first letter.
+  expect(status()?.classList.contains('min-h-5')).toBe(true);
   search('er');
   expect(status()?.textContent).toBe('3 résultats');
   search('newer');

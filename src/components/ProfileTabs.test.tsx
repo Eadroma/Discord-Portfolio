@@ -104,13 +104,62 @@ it("marks the active tab by its text too, keeping each tab's width", () => {
   ]);
   // The width is reserved by a semibold copy of the label, in every state.
   expect(tabs().map((tab) => tab.dataset.label)).toEqual(['A', 'B', 'C']);
-  for (const tab of tabs()) expect(tab.className).toContain('after:font-semibold');
+  for (const tab of tabs()) {
+    expect(tab.className).toContain('after:font-semibold');
+    // Empty alt text: the copy never doubles the accessible name.
+    expect(tab.className).toContain('after:content-[attr(data-label)_/_""]');
+  }
   act(() => {
     tabs()[1].click();
   });
   expect(marks()[0]).toEqual(['font-medium', 'text-muted-foreground']);
   expect(marks()[1]).toEqual(['font-semibold', 'text-foreground']);
   expect(container.querySelector('[role=tablist] > span')?.className).toContain('bg-primary');
+});
+
+it('keeps the height of the panel it leaves, so the tab list does not move', () => {
+  render();
+  const panels = () => [...container.querySelectorAll<HTMLElement>('[role=tabpanel]')];
+  const area = () => panels()[0].parentElement as HTMLElement;
+  const heights = new Map([
+    ['a-panel', 900],
+    ['b-panel', 300],
+    ['c-panel', 500],
+  ]);
+  for (const panel of panels()) {
+    Object.defineProperty(panel, 'offsetHeight', {
+      configurable: true,
+      get: () => heights.get(panel.id) ?? 0,
+    });
+  }
+  expect(area().style.minHeight).toBe('');
+  act(() => {
+    tabs()[1].click();
+  });
+  expect(area().style.minHeight).toBe('900px');
+  tabs()[1].focus();
+  press('ArrowRight');
+  expect(selectedId()).toBe('c-tab');
+  expect(area().style.minHeight).toBe('300px');
+  // Clicking the open tab leaves it as it is; no focus is moved by any of this.
+  act(() => {
+    tabs()[2].click();
+  });
+  expect(area().style.minHeight).toBe('300px');
+  expect(document.activeElement?.id).toBe('c-tab');
+});
+
+it('narrows the tabs below sm so three labels fit at 360 px, keeping 44 px targets', () => {
+  render();
+  const list = container.querySelector('[role=tablist]');
+  expect(list?.className).toContain('px-1.5');
+  expect(list?.className).toContain('gap-0.5');
+  expect(list?.className).toContain('sm:px-4');
+  for (const tab of tabs()) {
+    expect(tab.classList.contains('px-2.5')).toBe(true);
+    expect(tab.classList.contains('sm:px-3.5')).toBe(true);
+    expect(tab.classList.contains('min-h-13')).toBe(true);
+  }
 });
 
 it('moves selection and focus with the arrows, Home and End, wrapping', () => {

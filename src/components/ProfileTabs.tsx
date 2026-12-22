@@ -21,9 +21,8 @@ interface ProfileTabsProps {
 const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
 const FAST = 150;
 const BASE = 240;
-// The ink is drawn 100 px wide and scaled to the label, inset by the tab's horizontal padding.
+// The ink is drawn 100 px wide and scaled to the label, inset by the tab's horizontal padding (smaller below sm).
 const INK_WIDTH = 100;
-const INK_INSET = 14;
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -51,6 +50,10 @@ const ProfileTabs: React.FC<ProfileTabsProps> = ({
   const tabRefs = useRef(new Map<string, HTMLButtonElement>());
   const panelRefs = useRef(new Map<string, HTMLDivElement>());
   const shown = useRef(selected);
+  const panelsRef = useRef<HTMLDivElement>(null);
+  // Height of the panel a tab click or key leaves: the panel area keeps it, so a shorter panel
+  // does not shorten the page, the browser does not clamp the scroll and the tab list stays put.
+  const leftHeight = useRef<number | null>(null);
 
   const selectedRef = useRef(selected);
   selectedRef.current = selected;
@@ -61,8 +64,9 @@ const ProfileTabs: React.FC<ProfileTabsProps> = ({
     const ink = inkRef.current;
     const tab = tabRefs.current.get(selectedRef.current);
     if (!ink || !tab) return;
-    const transform = `translateX(${String(tab.offsetLeft + INK_INSET)}px) scaleX(${String(
-      Math.max(0, tab.offsetWidth - 2 * INK_INSET) / INK_WIDTH,
+    const inset = parseFloat(getComputedStyle(tab).paddingLeft) || 0;
+    const transform = `translateX(${String(tab.offsetLeft + inset)}px) scaleX(${String(
+      Math.max(0, tab.offsetWidth - 2 * inset) / INK_WIDTH,
     )})`;
     // Unchanged: leave a running slide alone.
     if (ink.style.transform === transform) return;
@@ -98,6 +102,19 @@ const ProfileTabs: React.FC<ProfileTabsProps> = ({
     placeInk(true);
   }, [selected, placeInk]);
 
+  useLayoutEffect(() => {
+    const panels = panelsRef.current;
+    if (!panels) return;
+    panels.style.minHeight = leftHeight.current ? `${String(leftHeight.current)}px` : '';
+    leftHeight.current = null;
+  }, [selected]);
+
+  const select = (next: string) => {
+    if (next !== selected)
+      leftHeight.current = panelRefs.current.get(selected)?.offsetHeight ?? null;
+    onSelect(next);
+  };
+
   // Panel: the old one goes at once, the new one fades in; a newer tab cancels the running entrance.
   useLayoutEffect(() => {
     if (shown.current === selected) return;
@@ -128,7 +145,7 @@ const ProfileTabs: React.FC<ProfileTabsProps> = ({
     );
     if (!next) return;
     event.preventDefault();
-    onSelect(next);
+    select(next);
     tabRefs.current.get(next)?.focus();
   };
 
@@ -139,7 +156,7 @@ const ProfileTabs: React.FC<ProfileTabsProps> = ({
         id={id}
         role="tablist"
         aria-label={label}
-        className="relative flex scroll-mt-28 gap-1 overflow-x-auto rounded-xl border bg-card px-2 shadow-sm [scrollbar-width:none] sm:scroll-mt-20 sm:px-4"
+        className="relative flex scroll-mt-28 gap-0.5 overflow-x-auto rounded-xl border bg-card px-1.5 shadow-sm [scrollbar-width:none] sm:scroll-mt-20 sm:gap-1 sm:px-4"
       >
         {tabs.map((tab) => {
           const active = tab.id === selected;
@@ -157,13 +174,13 @@ const ProfileTabs: React.FC<ProfileTabsProps> = ({
               aria-controls={`${tab.id}-panel`}
               tabIndex={active ? 0 : -1}
               onClick={() => {
-                onSelect(tab.id);
+                select(tab.id);
               }}
               onKeyDown={onKeyDown}
               // The ink alone is too faint in dark mode: the label marks the active tab too. The
               // invisible semibold copy (::after) keeps the width, so the weight change moves nothing.
               data-label={tab.label}
-              className={`inline-flex min-h-13 shrink-0 flex-col items-center justify-center rounded-md px-3.5 text-body whitespace-nowrap outline-none transition-colors duration-(--dur-fast) after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-label)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${active ? 'font-semibold text-foreground' : 'font-medium text-muted-foreground hover:text-foreground'}`}
+              className={`inline-flex min-h-13 shrink-0 flex-col items-center justify-center rounded-md px-2.5 text-body whitespace-nowrap outline-none transition-colors duration-(--dur-fast) after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-label)_/_""] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-3.5 ${active ? 'font-semibold text-foreground' : 'font-medium text-muted-foreground hover:text-foreground'}`}
             >
               {tab.label}
             </button>
@@ -176,7 +193,7 @@ const ProfileTabs: React.FC<ProfileTabsProps> = ({
         />
       </div>
 
-      <div className="mt-6">
+      <div ref={panelsRef} className="mt-6">
         {tabs.map((tab) => (
           <div
             key={tab.id}
