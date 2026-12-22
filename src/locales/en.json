@@ -415,5 +415,12 @@
     "reposCount": "Repositories · {{count}}",
     "repoResults_one": "{{count}} result",
     "repoResults_other": "{{count}} results"
+  },
+  "pinnedProjects": {
+    "title": "Projects",
+    "caseStudy": "Case study",
+    "github": "View on GitHub",
+    "about": ": {{title}}",
+    "aboutNewTab": ": {{title}} (new tab)"
   }
 }
