@@ -93,6 +93,8 @@
       "sentReply": "I will reply to {{contact}}.",
       "placeholder": "Message @{{name}}",
       "hint": "Enter to send, Shift + Enter for a new line.",
+      "counter": "{{n}} / {{max}}",
+      "limitReached": "{{max}} character limit reached",
       "quick": {
         "job": {
           "label": "Offer a job",
@@ -141,14 +143,23 @@
     "delivery": {
       "sending": "Sending…",
       "sent": "Delivered to {{name}}'s Discord",
-      "failed": "Not sent.",
+      "failed": "Not sent",
       "retry": "Retry",
+      "copy": "Copy",
       "typing": "Auto reply…",
       "autoReply": "Thanks {{name}}, your message has arrived. I will reply to {{email}}."
     },
     "fallback": {
-      "text": "The message did not go through. You can send it to me by email instead.",
+      "title": "The message did not go through",
+      "text": "The server is not responding. Your text is kept in the field: send it by email instead.",
+      "tooMany": "Too many messages sent. Try again in a few minutes or send it by email.",
+      "refused": "Your message couldn't be sent.",
+      "long": "Your message is too long to fit in full in the email. Copy it, then paste it into the email.",
       "button": "Send by email",
+      "copy": "Copy the message",
+      "copied": "Message copied",
+      "copiedNote": "The full message is in your clipboard.",
+      "copyFailed": "Select the message and copy it by hand.",
       "subject": "Portfolio contact: {{name}}"
     }
   },
@@ -160,8 +171,7 @@
       "missingContact": "Please leave an email or a phone number so I can reply.",
       "missingMessage": "Please write a message.",
       "invalidEmail": "This email address doesn't look right.",
-      "tooLong": "One of the fields is too long. Please shorten it.",
-      "tooManyRequests": "Too many messages from your network. Please try again in 10 minutes."
+      "tooLong": "One of the fields is too long. Please shorten it."
     }
   },
   "experience": {

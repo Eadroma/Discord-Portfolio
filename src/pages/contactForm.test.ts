@@ -1,11 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  COUNTER_FROM,
   errorField,
   exclusive,
   failedTwin,
+  failureBox,
+  formatCount,
+  messageCounter,
   NEW_DRAFT,
   postContact,
   prepareContact,
+  revealDelta,
 } from './contactForm';
 
 const valid = { name: 'Ada', email: 'ada@example.com', phone: '', message: 'Hello' };
@@ -63,6 +68,29 @@ describe('NEW_DRAFT', () => {
   });
 });
 
+describe('messageCounter', () => {
+  it('shows from 80 % of the 1500 limit', () => {
+    expect(COUNTER_FROM).toBe(1200);
+    expect(messageCounter(0)).toEqual({ show: false, full: false });
+    expect(messageCounter(1199)).toEqual({ show: false, full: false });
+    expect(messageCounter(1200)).toEqual({ show: true, full: false });
+    expect(messageCounter(1499)).toEqual({ show: true, full: false });
+  });
+
+  it('is full at the limit', () => {
+    expect(messageCounter(1500)).toEqual({ show: true, full: true });
+  });
+});
+
+describe('formatCount', () => {
+  it('groups digits as the language does', () => {
+    expect(formatCount(1500, 'en')).toBe('1,500');
+    // French groups with a narrow no-break space, so the number never wraps.
+    expect(formatCount(1500, 'fr')).toBe('1\u202f500');
+    expect(formatCount(42, 'fr')).toBe('42');
+  });
+});
+
 describe('exclusive', () => {
   it('sends once when the form is submitted again during a send', async () => {
     let finish = () => {};
@@ -82,6 +110,22 @@ describe('exclusive', () => {
     const busy = { current: false };
     await expect(exclusive(busy, () => Promise.reject(new Error('network')))).rejects.toThrow();
     expect(busy.current).toBe(false);
+  });
+});
+
+describe('failureBox', () => {
+  it('has no box when sent, nor for refused fields (400)', () => {
+    expect(failureBox('sent')).toBeNull();
+    expect(failureBox('invalid')).toBeNull();
+  });
+
+  it('picks the text from the status', () => {
+    expect(failureBox('failed')).toEqual({ text: 'contact.fallback.text', retry: true });
+    expect(failureBox('refused')).toEqual({ text: 'contact.fallback.refused', retry: true });
+  });
+
+  it('hides Retry on the rate limit (429)', () => {
+    expect(failureBox('tooMany')).toEqual({ text: 'contact.fallback.tooMany', retry: false });
   });
 });
 
@@ -108,8 +152,12 @@ describe('postContact', () => {
     await expect(postContact({}, null)).resolves.toBe('tooMany');
     vi.stubGlobal('fetch', reply(500));
     await expect(postContact({}, null)).resolves.toBe('failed');
-    vi.stubGlobal('fetch', reply(403));
+    vi.stubGlobal('fetch', reply(502));
     await expect(postContact({}, null)).resolves.toBe('failed');
+    vi.stubGlobal('fetch', reply(403));
+    await expect(postContact({}, null)).resolves.toBe('refused');
+    vi.stubGlobal('fetch', reply(404));
+    await expect(postContact({}, null)).resolves.toBe('refused');
     vi.unstubAllGlobals();
   });
 
@@ -154,5 +202,31 @@ describe('failedTwin', () => {
     expect(failedTwin(thread, { message: 'Hi', subject: 'job' })).toBeUndefined();
     expect(failedTwin(thread, { message: 'Hello' })).toBeUndefined();
     expect(failedTwin([{ id: 3, status: 'failed' }], { message: 'Hi' })).toBeUndefined();
+  });
+});
+
+describe('revealDelta', () => {
+  // A 360x640 phone: navbar down to 101 px, sticky composer from 311 px.
+  const phone = { top: 101, bottom: 311 };
+
+  it('leaves an element already between the bars alone', () => {
+    expect(revealDelta({ top: 150, bottom: 250 }, phone)).toBe(0);
+  });
+
+  it('lifts an element hidden under the composer above it', () => {
+    expect(revealDelta({ top: 400, bottom: 550 }, phone)).toBe(550 - (311 - 8));
+  });
+
+  it('brings an element under the navbar down below it', () => {
+    expect(revealDelta({ top: 0, bottom: 101 }, phone)).toBe(0 - (101 + 8));
+  });
+
+  it('puts the top of an element taller than the space under the navbar', () => {
+    expect(revealDelta({ top: 400, bottom: 700 }, phone)).toBe(400 - 109);
+    expect(revealDelta({ top: 20, bottom: 320 }, phone)).toBe(20 - 109);
+  });
+
+  it('uses the window bottom when the composer is off screen (desktop)', () => {
+    expect(revealDelta({ top: 600, bottom: 950 }, { top: 57, bottom: 900 })).toBe(950 - 892);
   });
 });

@@ -1,23 +1,27 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
-import { CheckCheck, CircleAlert, Mail, SendHorizontal } from 'lucide-react';
+import { CheckCheck, CircleAlert, SendHorizontal } from 'lucide-react';
 import { profile } from '@/content/profile';
 import { avatarUrl, DISCORD_TOKEN_KEY, readDiscordUser } from '@/lib/discord';
-import { CONTACT_LIMITS, mailtoLink } from '@/lib/contact';
+import { copyText } from '@/lib/clipboard';
+import { CONTACT_LIMITS, mailtoLink, mailtoTruncates } from '@/lib/contact';
 import type { ContactError, ContactInput } from '@/lib/contact';
 import type { DiscordUser } from '@/types/user';
 import {
   AUTO_REPLY_DELAY,
   exclusive,
   failedTwin,
+  failureBox,
+  formatCount,
+  messageCounter,
   NEW_DRAFT,
   postContact,
   prepareContact,
+  revealDelta,
   SUBJECTS,
   TYPING_DELAY,
 } from './contactForm';
-import type { ContactField } from './contactForm';
+import type { ContactField, FailureBox } from './contactForm';
 
 type Delivery = 'sending' | 'sent' | 'failed';
 
@@ -34,6 +38,8 @@ type Entry =
       /** The message under its subject line, as the bubble and the email fallback show it. */
       shown: string;
       status: Delivery;
+      /** Failed because of the server, not the fields: the error box offers email and copy. */
+      box?: FailureBox | null;
     }
   | { id: number; kind: 'auto'; name: string; email: string };
 
@@ -60,6 +66,60 @@ const FieldError: React.FC<{ id: string; text: string }> = ({ id, text }) => (
   </p>
 );
 
+// The short line's links: 20px of text, 44px of target.
+const lineButton =
+  '-my-3 min-h-11 rounded px-1 font-semibold text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring';
+
+const boxButton =
+  'flex min-h-11 items-center rounded-md px-4 font-semibold outline-none transition-[background-color] duration-(--dur-fast) ease-(--ease-out) focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-secondary';
+
+// Under a message the server did not take: email, copy and retry. `copied`: null before any copy.
+const ErrorBox: React.FC<{
+  mailto: string;
+  box: FailureBox;
+  long: boolean;
+  copied: boolean | null;
+  onCopy: () => void;
+  onRetry: () => void;
+}> = ({ mailto, box, long, copied, onCopy, onRetry }) => {
+  const { t } = useTranslation();
+  return (
+    <div
+      id="contact-error-box"
+      tabIndex={-1}
+      className="flex max-w-[560px] flex-col gap-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg border-t-3 border-destructive bg-secondary p-3.5 transition-[opacity,translate] duration-(--dur-fast) ease-(--ease-out) starting:opacity-0 motion-safe:starting:-translate-y-(--dist-sm)"
+    >
+      {/* Only the explanation is the alert: the buttons and the copy note below stay out of it. */}
+      <div role="alert" className="flex flex-col gap-2.5">
+        <p className="font-bold">{t('contact.fallback.title')}</p>
+        <p className="text-body">{t(box.text)}</p>
+        {long && <p className="text-body">{t('contact.fallback.long')}</p>}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <a
+          href={mailto}
+          className={`${boxButton} bg-primary font-bold text-primary-foreground hover:bg-primary-hover`}
+        >
+          {t('contact.fallback.button')}
+        </a>
+        <button type="button" onClick={onCopy} className={`${boxButton} bg-accent hover:bg-border`}>
+          {copied ? t('contact.fallback.copied') : t('contact.fallback.copy')}
+        </button>
+        {box.retry && (
+          <button type="button" onClick={onRetry} className={`${boxButton} hover:bg-accent`}>
+            {t('contact.delivery.retry')}
+          </button>
+        )}
+      </div>
+      {/* The visible note is not announced: the page's copy region says each result once. */}
+      <p aria-hidden="true" className="text-sm text-muted-foreground">
+        {copied === true && t('contact.fallback.copiedNote')}
+        {copied === false && t('contact.fallback.copyFailed')}
+      </p>
+    </div>
+  );
+};
+
 const Contact: React.FC = () => {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage;
@@ -72,8 +132,10 @@ const Contact: React.FC = () => {
   const [sending, setSending] = useState(false);
   const [thread, setThread] = useState<Entry[]>([]);
   const [typing, setTyping] = useState(false);
-  // The last message that could not be sent, offered by email under the form until the next send.
-  const [fallback, setFallback] = useState<{ name: string; message: string } | null>(null);
+  // The last copy from an error box: "Message copied" for 2 s, or the manual-copy hint.
+  const [copied, setCopied] = useState<{ id: number; ok: boolean } | null>(null);
+  // Where focus goes once the thread has rendered: a moved bubble, or its error box.
+  const [focusTo, setFocusTo] = useState<{ id: number; box: boolean } | null>(null);
   const nextId = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -98,8 +160,28 @@ const Contact: React.FC = () => {
     if (gap <= 0) return;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollBy({ top: gap, behavior: reduce ? 'auto' : 'smooth' });
-    // Again when the email box opens: the taller composer must not hide the failed message.
-  }, [thread.length, fallback]);
+    // Again when an error box opens under a failed message, so its buttons are on screen.
+  }, [thread]);
+
+  useEffect(() => {
+    if (!focusTo) return;
+    const target = document.getElementById(
+      focusTo.box ? 'contact-error-box' : `contact-sent-${focusTo.id}`,
+    );
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    // Not scrollIntoView: it ignores the fixed navbar and the composer, sticky on phones.
+    const navbar = document.querySelector('header.fixed')?.getBoundingClientRect().bottom ?? 0;
+    const form = formRef.current?.getBoundingClientRect().top ?? window.innerHeight;
+    const top = revealDelta(target.getBoundingClientRect(), {
+      top: Math.max(0, navbar),
+      bottom: Math.min(window.innerHeight, form),
+    });
+    if (!top) return;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollBy({ top, behavior: reduce ? 'auto' : 'smooth' });
+    // Set in the same batch as the thread change, so one run per request: later updates never steal focus.
+  }, [focusTo]);
 
   // The typing dots and auto reply run on timers: leaving the page mid-way cancels them.
   const timers = useRef(new Set<number>());
@@ -138,27 +220,28 @@ const Contact: React.FC = () => {
       ? { 'aria-invalid': true, 'aria-describedby': `contact-${target}-error` }
       : {};
 
-  const setStatus = (id: number, status: Delivery) =>
+  const setStatus = (id: number, status: Delivery, box: FailureBox | null = null) =>
     setThread((list) =>
-      list.map((e) => (e.id === id && e.kind === 'visitor' ? { ...e, status } : e)),
+      list.map((e) => (e.id === id && e.kind === 'visitor' ? { ...e, status, box } : e)),
     );
 
   // Posts one thread entry; the caller holds the `busy` guard. Fields are never emptied on failure.
-  const deliver = async (entry: Extract<Entry, { kind: 'visitor' }>) => {
+  // `fromThread`: sent again with a Retry button, whose place is gone; else from the composer.
+  const deliver = async (entry: Extract<Entry, { kind: 'visitor' }>, fromThread = false) => {
     setStatus(entry.id, 'sending');
     setSending(true);
-    setFallback(null);
+    // A new send is the next action on this message: its copy result goes.
+    setCopied((c) => (c?.id === entry.id ? null : c));
+    let boxed = false;
     try {
       // The server asks Discord who owns this token and signs the message with that account.
       const token = user ? sessionStorage.getItem(DISCORD_TOKEN_KEY) : null;
       const result = await postContact(entry.body, token);
       if (result !== 'sent') {
-        setStatus(entry.id, 'failed');
-        // A refused message (400) would be refused by email too: only offer it when the server failed.
-        if (result !== 'invalid') {
-          setFallback({ name: entry.name.trim(), message: entry.shown });
-        }
-        if (result === 'tooMany') toast.error(t('notification.contact.tooManyRequests'));
+        // A refused message (400) gets no box: an email would be refused too. The box says the rest.
+        const box = failureBox(result);
+        boxed = box !== null;
+        setStatus(entry.id, 'failed', box);
         return;
       }
       setStatus(entry.id, 'sent');
@@ -179,8 +262,13 @@ const Contact: React.FC = () => {
       });
     } finally {
       setSending(false);
-      // The disabled send button dropped focus to <body>: give it back to the message.
-      messageRef.current?.focus();
+      if (fromThread) {
+        // The bubble moved to the end: focus follows it, or its error box when one opens.
+        setFocusTo({ id: entry.id, box: boxed });
+      } else {
+        // The disabled send button dropped focus to <body>: give it back to the message.
+        messageRef.current?.focus();
+      }
     }
   };
 
@@ -219,8 +307,7 @@ const Contact: React.FC = () => {
       );
       if (twin) {
         const entry = { ...twin, ...fields };
-        setThread((list) => list.map((e) => (e.id === twin.id ? entry : e)));
-        await deliver(entry);
+        await deliver(moveToEnd(entry));
         return;
       }
       const entry = {
@@ -234,8 +321,47 @@ const Contact: React.FC = () => {
       await deliver(entry);
     });
 
+  // A message sent again goes to the end of the thread, like a new one: if it fails again it is
+  // the last message, so the error box (always under the last one) is its own.
+  const moveToEnd = (entry: Extract<Entry, { kind: 'visitor' }>) => {
+    const moved = { ...entry, at: new Date() };
+    setThread((list) => [...list.filter((e) => e.id !== entry.id), moved]);
+    return moved;
+  };
+
   const retry = (entry: Extract<Entry, { kind: 'visitor' }>) =>
-    exclusive(busy, () => deliver(entry));
+    exclusive(busy, () => {
+      // The Retry button goes with the bubble's old place: focus must not fall to <body>.
+      setFocusTo({ id: entry.id, box: false });
+      return deliver(moveToEnd(entry), true);
+    });
+
+  // Copies the whole message, subject line included, as the email would hold it.
+  const copy = async (entry: Extract<Entry, { kind: 'visitor' }>) => {
+    const ok = await copyText(entry.shown);
+    const result = { id: entry.id, ok };
+    setCopied(result);
+    if (ok) {
+      later(2000, () => setCopied((c) => (c === result ? null : c)));
+    } else {
+      // Select the bubble's text, so copying by hand is one shortcut away.
+      const bubble = document.getElementById(`contact-sent-${entry.id}`);
+      if (bubble) getSelection()?.selectAllChildren(bubble);
+    }
+  };
+
+  // The error box belongs to the last message when the server failed it; older failures keep the short line.
+  const last = thread.at(-1);
+  const boxed = last?.kind === 'visitor' && last.status === 'failed' && last.box ? last : null;
+
+  const counter = messageCounter(message.length);
+  const describedBy =
+    [
+      error?.field === 'message' && 'contact-message-error',
+      counter.show && 'contact-message-counter',
+    ]
+      .filter(Boolean)
+      .join(' ') || undefined;
 
   const errorText = (target: ContactField) =>
     error?.field === target && (
@@ -261,126 +387,193 @@ const Contact: React.FC = () => {
           </div>
         </header>
 
-        <div role="log" aria-live="polite" aria-relevant="additions" className="min-h-0 py-4">
-          <div className="mx-4 mb-3 flex items-center gap-3" role="separator">
-            <span className="h-px flex-1 bg-border" />
-            <span className="text-sm font-semibold text-muted-foreground">
-              {t('contact.dm.today')}
-            </span>
-            <span className="h-px flex-1 bg-border" />
-          </div>
+        <div className="min-h-0 py-4">
+          {/* The live log holds the bubbles only: the error box below must not be read as an addition. */}
+          <div role="log" aria-live="polite" aria-relevant="additions">
+            <div className="mx-4 mb-3 flex items-center gap-3" role="separator">
+              <span className="h-px flex-1 bg-border" />
+              <span className="text-sm font-semibold text-muted-foreground">
+                {t('contact.dm.today')}
+              </span>
+              <span className="h-px flex-1 bg-border" />
+            </div>
 
-          <ol className="flex flex-col gap-3">
-            <li className="flex gap-3 px-4 py-1.5">
-              <OwnerAvatar className="size-10 shrink-0" />
-              <div className="min-w-0">
-                <p className="flex flex-wrap items-center gap-x-1.5">
-                  <span className="font-bold">{profile.name}</span>
-                  <span className="rounded bg-secondary px-1.5 text-xs font-bold text-muted-foreground">
-                    {t('contact.conversation.auto')}
-                  </span>
-                </p>
-                <p className="text-body">{t('contact.conversation.greeting')}</p>
-                <div
-                  role="group"
-                  aria-label={t('contact.conversation.subjects')}
-                  className="mt-2.5 flex flex-wrap gap-2"
-                >
-                  {SUBJECTS.map((key) => (
-                    <button
-                      key={key}
-                      type="button"
-                      aria-pressed={subject === key}
-                      onClick={() => {
-                        setDraft({ message, subject: subject === key ? null : key });
-                        messageRef.current?.focus();
-                      }}
-                      className="min-h-11 rounded-full border border-transparent bg-secondary px-3.5 font-semibold outline-none transition-[background-color,scale] duration-(--dur-fast) ease-(--ease-out) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring active:duration-(--dur-press) motion-safe:active:scale-96 aria-pressed:border-primary aria-pressed:bg-primary/18"
-                    >
-                      {t(`contact.conversation.subject.${key}.label`)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </li>
-
-            {thread.map((m) =>
-              m.kind === 'auto' ? (
-                <li key={m.id} className={`flex gap-3 px-4 py-1.5 ${enter}`}>
-                  <OwnerAvatar className="size-10 shrink-0" />
-                  <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-x-1.5">
-                      <span className="font-bold">{profile.name}</span>
-                      <span className="rounded bg-secondary px-1.5 text-xs font-bold text-muted-foreground">
-                        {t('contact.conversation.auto')}
-                      </span>
-                    </p>
-                    {/* Fixed text: it confirms delivery, never that the message was read. */}
-                    <p className="text-body break-words">
-                      {t('contact.delivery.autoReply', { name: m.name, email: m.email })}
-                    </p>
-                  </div>
-                </li>
-              ) : (
-                <li key={m.id} className={`flex gap-3 px-4 py-1.5 ${enter}`}>
-                  {user ? (
-                    <img
-                      src={avatarUrl(user, 80)}
-                      alt=""
-                      className="size-10 shrink-0 rounded-full"
-                    />
-                  ) : (
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground uppercase">
-                      {m.name.trim().charAt(0)}
+            <ol className="flex flex-col gap-3">
+              <li className="flex gap-3 px-4 py-1.5">
+                <OwnerAvatar className="size-10 shrink-0" />
+                <div className="min-w-0">
+                  <p className="flex flex-wrap items-center gap-x-1.5">
+                    <span className="font-bold">{profile.name}</span>
+                    <span className="rounded bg-secondary px-1.5 text-xs font-bold text-muted-foreground">
+                      {t('contact.conversation.auto')}
                     </span>
-                  )}
-                  <div className="flex min-w-0 flex-col">
-                    <p className="flex flex-wrap items-baseline gap-x-2">
-                      <span className="font-bold">{m.name}</span>
-                      <span className="text-sm text-muted-foreground">{time(m.at)}</span>
-                    </p>
-                    <p className="text-body break-words whitespace-pre-wrap">{m.shown}</p>
-                    {/* One fixed 20px line whatever the state, so nothing below moves. */}
-                    <p role="status" className="mt-1 flex h-5 items-center gap-1.5 text-sm">
-                      {m.status === 'sending' && (
+                  </p>
+                  <p className="text-body">{t('contact.conversation.greeting')}</p>
+                  <div
+                    role="group"
+                    aria-label={t('contact.conversation.subjects')}
+                    className="mt-2.5 flex flex-wrap gap-2"
+                  >
+                    {SUBJECTS.map((key) => (
+                      <button
+                        key={key}
+                        type="button"
+                        aria-pressed={subject === key}
+                        onClick={() => {
+                          setDraft({ message, subject: subject === key ? null : key });
+                          messageRef.current?.focus();
+                        }}
+                        className="min-h-11 rounded-full border border-transparent bg-secondary px-3.5 font-semibold outline-none transition-[background-color,scale] duration-(--dur-fast) ease-(--ease-out) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring active:duration-(--dur-press) motion-safe:active:scale-96 aria-pressed:border-primary aria-pressed:bg-primary/18"
+                      >
+                        {t(`contact.conversation.subject.${key}.label`)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </li>
+
+              {thread.map((m) =>
+                m.kind === 'auto' ? (
+                  <li key={m.id} className={`flex gap-3 px-4 py-1.5 ${enter}`}>
+                    <OwnerAvatar className="size-10 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="flex flex-wrap items-center gap-x-1.5">
+                        <span className="font-bold">{profile.name}</span>
+                        <span className="rounded bg-secondary px-1.5 text-xs font-bold text-muted-foreground">
+                          {t('contact.conversation.auto')}
+                        </span>
+                      </p>
+                      {/* Fixed text: it confirms delivery, never that the message was read. */}
+                      <p className="text-body break-words">
+                        {t('contact.delivery.autoReply', { name: m.name, email: m.email })}
+                      </p>
+                    </div>
+                  </li>
+                ) : (
+                  <li key={m.id} className={`flex gap-3 px-4 py-1.5 ${enter}`}>
+                    {user ? (
+                      <img
+                        src={avatarUrl(user, 80)}
+                        alt=""
+                        className="size-10 shrink-0 rounded-full"
+                      />
+                    ) : (
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground uppercase">
+                        {m.name.trim().charAt(0)}
+                      </span>
+                    )}
+                    <div className="flex min-w-0 flex-col">
+                      <p className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="font-bold">{m.name}</span>
+                        <span className="text-sm text-muted-foreground">{time(m.at)}</span>
+                      </p>
+                      <p
+                        id={`contact-sent-${m.id}`}
+                        tabIndex={-1}
+                        className="rounded text-body break-words whitespace-pre-wrap outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {m.shown}
+                      </p>
+                      {m === boxed ? null : (
+                        /* One fixed 20px line whatever the state, so nothing below moves. The buttons sit
+                           outside role="status": a label change must not be announced a second time. */
                         <>
-                          <span
-                            aria-hidden="true"
-                            className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent text-muted-foreground [animation-duration:700ms] motion-reduce:animate-none motion-reduce:border-r-current motion-reduce:opacity-60"
-                          />
-                          <span className="text-muted-foreground">
-                            {t('contact.delivery.sending')}
-                          </span>
+                          <div className="mt-1 flex h-5 items-center gap-1.5 text-sm">
+                            <p role="status" className="flex items-center gap-1.5">
+                              {m.status === 'sending' && (
+                                <>
+                                  <span
+                                    aria-hidden="true"
+                                    className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent text-muted-foreground [animation-duration:700ms] motion-reduce:animate-none motion-reduce:border-r-current motion-reduce:opacity-60"
+                                  />
+                                  <span className="text-muted-foreground">
+                                    {t('contact.delivery.sending')}
+                                  </span>
+                                </>
+                              )}
+                              {m.status === 'sent' && (
+                                <span className="flex items-center gap-1.5 text-online-text">
+                                  <CheckCheck
+                                    aria-hidden="true"
+                                    className="size-4 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) starting:opacity-0 motion-safe:starting:scale-50"
+                                  />
+                                  {t('contact.delivery.sent', { name: ownerFirstName })}
+                                </span>
+                              )}
+                              {m.status === 'failed' && (
+                                <span className="flex items-center gap-1.5 text-destructive-text">
+                                  <CircleAlert aria-hidden="true" className="size-4" />
+                                  {t('contact.delivery.failed')}
+                                </span>
+                              )}
+                            </p>
+                            {m.status === 'failed' && (
+                              <>
+                                <span aria-hidden="true" className="text-muted-foreground">
+                                  ·
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => void retry(m)}
+                                  className={lineButton}
+                                >
+                                  {t('contact.delivery.retry')}
+                                </button>
+                                <span aria-hidden="true" className="text-muted-foreground">
+                                  ·
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => void copy(m)}
+                                  className={lineButton}
+                                >
+                                  {copied?.id === m.id && copied.ok
+                                    ? t('contact.fallback.copied')
+                                    : t('contact.delivery.copy')}
+                                </button>
+                              </>
+                            )}
+                          </div>
+                          {/* Until the next action on this message. The copy region already says it. */}
+                          {m.status === 'failed' && copied?.id === m.id && !copied.ok && (
+                            <p aria-hidden="true" className="mt-1 text-sm text-destructive-text">
+                              {t('contact.fallback.copyFailed')}
+                            </p>
+                          )}
                         </>
                       )}
-                      {m.status === 'sent' && (
-                        <span className="flex items-center gap-1.5 text-online-text">
-                          <CheckCheck
-                            aria-hidden="true"
-                            className="size-4 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) starting:opacity-0 motion-safe:starting:scale-50"
-                          />
-                          {t('contact.delivery.sent', { name: ownerFirstName })}
-                        </span>
-                      )}
-                      {m.status === 'failed' && (
-                        <span className="flex items-center gap-1.5 text-destructive-text">
-                          <CircleAlert aria-hidden="true" className="size-4" />
-                          {t('contact.delivery.failed')}
-                          <button
-                            type="button"
-                            onClick={() => void retry(m)}
-                            className="-my-3 min-h-11 rounded px-1 font-semibold text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-                          >
-                            {t('contact.delivery.retry')}
-                          </button>
-                        </span>
-                      )}
-                    </p>
-                  </div>
-                </li>
-              ),
-            )}
-          </ol>
+                    </div>
+                  </li>
+                ),
+              )}
+            </ol>
+          </div>
+          {boxed?.box && (
+            // Out of the log, right under the failed bubble (always the last entry), in its text column.
+            <div className="mt-0.5 pr-4 pl-17">
+              <ErrorBox
+                box={boxed.box}
+                mailto={mailtoLink(
+                  profile.email,
+                  t('contact.fallback.subject', { name: boxed.name.trim() }),
+                  boxed.shown,
+                )}
+                long={mailtoTruncates(
+                  profile.email,
+                  t('contact.fallback.subject', { name: boxed.name.trim() }),
+                  boxed.shown,
+                )}
+                copied={copied?.id === boxed.id ? copied.ok : null}
+                onCopy={() => void copy(boxed)}
+                onRetry={() => void retry(boxed)}
+              />
+            </div>
+          )}
+          {/* One polite region for every copy, from the box or a short line: each result is said once. */}
+          <p id="contact-copy-status" aria-live="polite" className="sr-only">
+            {copied?.ok === true && t('contact.fallback.copied')}
+            {copied?.ok === false && t('contact.fallback.copyFailed')}
+          </p>
           {/* Reserved 28px line, so the dots never push the thread. Decorative: the reply itself is announced. */}
           <div ref={endRef} aria-hidden="true" className="h-7 px-4">
             {typing && (
@@ -494,7 +687,8 @@ const Contact: React.FC = () => {
                 }}
                 placeholder={t('contact.dm.placeholder', { name: handle ?? profile.name })}
                 className={`${field} field-sizing-content max-h-40 resize-none`}
-                {...invalid('message')}
+                aria-invalid={error?.field === 'message' || undefined}
+                aria-describedby={describedBy}
               />
               <button
                 type="submit"
@@ -508,27 +702,28 @@ const Contact: React.FC = () => {
             </div>
             {errorText('message')}
           </div>
-          <p className="text-sm text-muted-foreground">
-            {user || !import.meta.env.VITE_DISCORD_CLIENT_ID
-              ? t('contact.dm.hint')
-              : `${t('contact.dm.hint')} ${t('contact.sender.signIn')}`}
+          <div className="flex items-start justify-between gap-3 text-sm text-muted-foreground">
+            <p className="min-w-0">
+              {user || !import.meta.env.VITE_DISCORD_CLIENT_ID
+                ? t('contact.dm.hint')
+                : `${t('contact.dm.hint')} ${t('contact.sender.signIn')}`}
+            </p>
+            {counter.show && (
+              <p id="contact-message-counter" className="shrink-0 tabular-nums">
+                {t('contact.dm.counter', {
+                  n: formatCount(message.length, language),
+                  max: formatCount(CONTACT_LIMITS.message, language),
+                })}
+              </p>
+            )}
+          </div>
+          {/* Announced once, when maxLength starts refusing characters. */}
+          <p aria-live="polite" className="sr-only">
+            {counter.full &&
+              t('contact.dm.limitReached', {
+                max: formatCount(CONTACT_LIMITS.message, language),
+              })}
           </p>
-          {fallback && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border bg-secondary px-3 py-2.5">
-              <p className="min-w-0 flex-1 basis-48 text-body">{t('contact.fallback.text')}</p>
-              <a
-                href={mailtoLink(
-                  profile.email,
-                  t('contact.fallback.subject', { name: fallback.name }),
-                  fallback.message,
-                )}
-                className="flex min-h-11 items-center gap-2 rounded-lg bg-primary px-3.5 font-semibold text-primary-foreground outline-none transition-[background-color] duration-(--dur-fast) ease-(--ease-out) hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-              >
-                <Mail className="size-5" aria-hidden="true" />
-                {t('contact.fallback.button')}
-              </a>
-            </div>
-          )}
         </form>
       </section>
     </div>

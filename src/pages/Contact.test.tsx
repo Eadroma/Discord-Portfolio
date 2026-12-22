@@ -1,0 +1,244 @@
+// @vitest-environment happy-dom
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import i18n from '@/i18n';
+import fr from '@/locales/fr.json';
+import Contact from './Contact';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+const container = document.createElement('div');
+document.body.append(container);
+let root: ReturnType<typeof createRoot>;
+
+beforeEach(async () => {
+  await i18n.changeLanguage('fr');
+  // Node's own localStorage shadows happy-dom's: a visitor who never signed in.
+  vi.stubGlobal('localStorage', { getItem: () => null, removeItem: () => {} });
+  root = createRoot(container);
+  act(() => {
+    root.render(<Contact />);
+  });
+});
+
+afterEach(() => {
+  act(() => {
+    root.unmount();
+  });
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+// React tracks the value it set: go through the native setter so onChange sees the new text.
+function type(selector: string, value: string) {
+  const el = container.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector);
+  if (!el) throw new Error(selector);
+  const proto = Object.getPrototypeOf(el) as object;
+  Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(el, value);
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+/** Sends `text`, which the server answers with `status`. */
+async function send(text: string, status = 500) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(new Response(null, { status }))),
+  );
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  act(() => {
+    type('#contact-name', 'Ada');
+    type('#contact-email', 'ada@example.com');
+    type('#contact-message', text);
+  });
+  await act(async () => {
+    container.querySelector('form')?.requestSubmit();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+async function click(button: Element | undefined) {
+  if (!(button instanceof HTMLElement)) throw new Error('no button');
+  await act(async () => {
+    button.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+/** The error box: there is at most one, and its explanation is the only alert. */
+function errorBox() {
+  const alerts = container.querySelectorAll('[role="alert"]');
+  expect(alerts.length).toBeLessThanOrEqual(1);
+  return alerts.length ? alerts[0].parentElement : null;
+}
+
+async function failSend() {
+  await send('Bonjour');
+  const box = errorBox();
+  if (!box) throw new Error('no error box');
+  return box;
+}
+
+const button = (scope: Element, label: string) =>
+  [...scope.querySelectorAll('button')].find((b) => b.textContent === label);
+const bubbles = () => [...container.querySelectorAll('[id^="contact-sent-"]')];
+/** The bubble's list item, which holds its short status line. */
+const item = (bubble: Element) => bubble.closest('li') ?? bubble;
+const copyRegion = () => container.querySelector('#contact-copy-status');
+
+const live = '[aria-live], [role="log"], [role="status"], [role="alert"]';
+
+describe('Contact error box', () => {
+  it('stays out of every live region, buttons included; only its explanation is the alert', async () => {
+    const box = await failSend();
+    expect(box.textContent).toContain(fr.contact.fallback.title);
+    const buttons = box.querySelectorAll('a, button');
+    expect(buttons.length).toBe(3);
+    for (const b of buttons) expect(b.closest(live)).toBeNull();
+    expect(box.parentElement?.closest(live)).toBeNull();
+    expect(box.querySelector('[role="alert"]')?.textContent).toContain(fr.contact.fallback.text);
+    expect(box.querySelector('[aria-live]')).toBeNull();
+  });
+
+  it('announces "Message copié" once, in a single polite region', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    const box = await failSend();
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    await click(button(box, fr.contact.fallback.copy));
+    expect(writeText).toHaveBeenCalledWith('Bonjour');
+    // Said by one live region only: the button label and the visible note are not live.
+    const saying = [...container.querySelectorAll(live)].filter((r) =>
+      r.textContent?.includes(fr.contact.fallback.copied),
+    );
+    expect(saying).toEqual([copyRegion()]);
+    expect(copyRegion()?.getAttribute('aria-live')).toBe('polite');
+    expect(copyRegion()?.textContent).toBe(fr.contact.fallback.copied);
+  });
+
+  it('announces the manual-copy hint once when copying fails', async () => {
+    const box = await failSend();
+    vi.stubGlobal('navigator', {});
+    await click(button(box, fr.contact.fallback.copy));
+    expect(copyRegion()?.textContent).toBe(fr.contact.fallback.copyFailed);
+  });
+});
+
+describe('Contact short line', () => {
+  it('offers Retry and Copy on a refused message (400), outside its status', async () => {
+    await send('Bonjour', 400);
+    expect(errorBox()).toBeNull();
+    const line = item(bubbles()[0]);
+    expect(line.textContent).toContain(fr.contact.delivery.failed);
+    const copy = button(line, fr.contact.delivery.copy);
+    expect(button(line, fr.contact.delivery.retry)).toBeDefined();
+    for (const b of line.querySelectorAll('button')) {
+      expect(b.closest('[role="status"]')).toBeNull();
+      expect(b.className).toContain('min-h-11');
+    }
+
+    const writeText = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    await click(copy);
+    expect(writeText).toHaveBeenCalledWith('Bonjour');
+    expect(copy?.textContent).toBe(fr.contact.fallback.copied);
+    expect(copyRegion()?.textContent).toBe(fr.contact.fallback.copied);
+  });
+
+  it('selects the bubble and announces the hint when Copy fails', async () => {
+    await send('Bonjour', 400);
+    vi.stubGlobal('navigator', {});
+    await click(button(item(bubbles()[0]), fr.contact.delivery.copy));
+    expect(getSelection()?.toString()).toBe('Bonjour');
+    expect(copyRegion()?.textContent).toBe(fr.contact.fallback.copyFailed);
+  });
+
+  it('shows the manual-copy hint under the line, unannounced, until the next action', async () => {
+    await send('Bonjour', 400);
+    vi.stubGlobal('navigator', {});
+    await click(button(item(bubbles()[0]), fr.contact.delivery.copy));
+    const hint = [...item(bubbles()[0]).querySelectorAll('p')].find(
+      (p) => p.textContent === fr.contact.fallback.copyFailed,
+    );
+    expect(hint?.getAttribute('aria-hidden')).toBe('true');
+    expect(hint?.className).toContain('text-destructive-text');
+
+    // Retrying is the next action on this message: the hint goes.
+    await click(button(item(bubbles()[0]), fr.contact.delivery.retry));
+    expect(item(bubbles()[0]).textContent).not.toContain(fr.contact.fallback.copyFailed);
+  });
+
+  it('moves focus to the retried bubble, or to its box when one opens', async () => {
+    await send('Bonjour', 400);
+    await click(button(item(bubbles()[0]), fr.contact.delivery.retry));
+    // Refused again (400): no box, focus on the bubble itself.
+    expect(document.activeElement).toBe(bubbles()[0]);
+
+    await send('Second');
+    // Back from the composer: focus stays in the field.
+    expect(document.activeElement?.id).toBe('contact-message');
+    const [first] = bubbles();
+    expect(first.textContent).toBe('Bonjour');
+    await click(button(item(first), fr.contact.delivery.retry));
+    // Failed again on the server side: it is the last message, and its box takes focus.
+    expect(document.activeElement?.id).toBe('contact-error-box');
+  });
+
+  it('keeps focus in the field when the same text is sent again from it', async () => {
+    await send('Bonjour', 400);
+    await send('Bonjour', 400);
+    expect(bubbles()).toHaveLength(1);
+    expect(document.activeElement?.id).toBe('contact-message');
+  });
+
+  it('gives the box back to an older message retried and failed again, still one box', async () => {
+    await send('Premier');
+    await send('Second');
+    // The newer failure has the box; the older one keeps the short line.
+    expect(errorBox()?.querySelector('[role="alert"]')).not.toBeNull();
+    const [first] = bubbles();
+    expect(first.textContent).toBe('Premier');
+    await click(button(item(first), fr.contact.delivery.retry));
+
+    // Sent again, it moved to the end: the last bubble, and the only box is under it.
+    expect(bubbles().map((b) => b.textContent)).toEqual(['Second', 'Premier']);
+    const box = errorBox();
+    expect(box).not.toBeNull();
+    const writeText = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    await click(box ? button(box, fr.contact.fallback.copy) : undefined);
+    expect(writeText).toHaveBeenCalledWith('Premier');
+    // "Second" is now an older failure, with the short line.
+    expect(button(item(bubbles()[0]), fr.contact.delivery.retry)).toBeDefined();
+  });
+
+  it('scrolls the focused box clear of the navbar and of the sticky composer', async () => {
+    // A 360x640 phone, as happy-dom has no layout: navbar to 101 px, composer from 311 px,
+    // and the box laid out under the composer.
+    const navbar = document.createElement('header');
+    navbar.className = 'fixed';
+    document.body.prepend(navbar);
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(640);
+    const rect = (top: number, bottom: number) => ({ top, bottom }) as DOMRect;
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      if (this === navbar) return rect(0, 101);
+      if (this.id === 'contact-error-box') return rect(420, 600);
+      return rect(0, 0);
+    });
+    const form = container.querySelector('form');
+    if (!form) throw new Error('no form');
+    // On the instance: happy-dom's form does not go through the prototype spy.
+    vi.spyOn(form, 'getBoundingClientRect').mockReturnValue(rect(311, 640));
+    const scrollBy = vi.fn();
+    vi.stubGlobal('scrollBy', scrollBy);
+
+    await send('Premier');
+    await send('Second');
+    scrollBy.mockClear();
+    await click(button(item(bubbles()[0]), fr.contact.delivery.retry));
+    expect(document.activeElement?.id).toBe('contact-error-box');
+    // 180 px of box in 194 px of space: its bottom lands 8 px above the composer.
+    expect(scrollBy).toHaveBeenLastCalledWith({ top: 600 - 303, behavior: 'smooth' });
+    navbar.remove();
+  });
+});
