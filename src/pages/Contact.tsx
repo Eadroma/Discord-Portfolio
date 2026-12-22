@@ -79,7 +79,7 @@ const ErrorBox: React.FC<{
 }> = ({ mailto, box, long, copied, onCopy, onRetry }) => {
   const { t } = useTranslation();
   return (
-    <div className="mt-2 flex max-w-[560px] flex-col gap-2.5 rounded-lg border-t-3 border-destructive bg-secondary p-3.5 transition-[opacity,translate] duration-(--dur-fast) ease-(--ease-out) starting:opacity-0 motion-safe:starting:-translate-y-(--dist-sm)">
+    <div className="flex max-w-[560px] flex-col gap-2.5 rounded-lg border-t-3 border-destructive bg-secondary p-3.5 transition-[opacity,translate] duration-(--dur-fast) ease-(--ease-out) starting:opacity-0 motion-safe:starting:-translate-y-(--dist-sm)">
       {/* Only the explanation is the alert: the buttons and the copy note below stay out of it. */}
       <div role="alert" className="flex flex-col gap-2.5">
         <p className="font-bold">{t('contact.fallback.title')}</p>
@@ -102,8 +102,13 @@ const ErrorBox: React.FC<{
           </button>
         )}
       </div>
-      <p aria-live="polite" className="text-sm text-muted-foreground">
+      {/* The visible note is not announced: the polite region below says each result once. */}
+      <p aria-hidden="true" className="text-sm text-muted-foreground">
         {copied === true && t('contact.fallback.copiedNote')}
+        {copied === false && t('contact.fallback.copyFailed')}
+      </p>
+      <p aria-live="polite" className="sr-only">
+        {copied === true && t('contact.fallback.copied')}
         {copied === false && t('contact.fallback.copyFailed')}
       </p>
     </div>
@@ -297,6 +302,10 @@ const Contact: React.FC = () => {
     }
   };
 
+  // The error box belongs to the last message when the server failed it; older failures keep the short line.
+  const last = thread.at(-1);
+  const boxed = last?.kind === 'visitor' && last.status === 'failed' && last.box ? last : null;
+
   const counter = messageCounter(message.length);
   const describedBy =
     [
@@ -330,150 +339,157 @@ const Contact: React.FC = () => {
           </div>
         </header>
 
-        <div role="log" aria-live="polite" aria-relevant="additions" className="min-h-0 py-4">
-          <div className="mx-4 mb-3 flex items-center gap-3" role="separator">
-            <span className="h-px flex-1 bg-border" />
-            <span className="text-sm font-semibold text-muted-foreground">
-              {t('contact.dm.today')}
-            </span>
-            <span className="h-px flex-1 bg-border" />
-          </div>
+        <div className="min-h-0 py-4">
+          {/* The live log holds the bubbles only: the error box below must not be read as an addition. */}
+          <div role="log" aria-live="polite" aria-relevant="additions">
+            <div className="mx-4 mb-3 flex items-center gap-3" role="separator">
+              <span className="h-px flex-1 bg-border" />
+              <span className="text-sm font-semibold text-muted-foreground">
+                {t('contact.dm.today')}
+              </span>
+              <span className="h-px flex-1 bg-border" />
+            </div>
 
-          <ol className="flex flex-col gap-3">
-            <li className="flex gap-3 px-4 py-1.5">
-              <OwnerAvatar className="size-10 shrink-0" />
-              <div className="min-w-0">
-                <p className="flex flex-wrap items-center gap-x-1.5">
-                  <span className="font-bold">{profile.name}</span>
-                  <span className="rounded bg-secondary px-1.5 text-xs font-bold text-muted-foreground">
-                    {t('contact.conversation.auto')}
-                  </span>
-                </p>
-                <p className="text-body">{t('contact.conversation.greeting')}</p>
-                <div
-                  role="group"
-                  aria-label={t('contact.conversation.subjects')}
-                  className="mt-2.5 flex flex-wrap gap-2"
-                >
-                  {SUBJECTS.map((key) => (
-                    <button
-                      key={key}
-                      type="button"
-                      aria-pressed={subject === key}
-                      onClick={() => {
-                        setDraft({ message, subject: subject === key ? null : key });
-                        messageRef.current?.focus();
-                      }}
-                      className="min-h-11 rounded-full border border-transparent bg-secondary px-3.5 font-semibold outline-none transition-[background-color,scale] duration-(--dur-fast) ease-(--ease-out) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring active:duration-(--dur-press) motion-safe:active:scale-96 aria-pressed:border-primary aria-pressed:bg-primary/18"
-                    >
-                      {t(`contact.conversation.subject.${key}.label`)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </li>
-
-            {thread.map((m) =>
-              m.kind === 'auto' ? (
-                <li key={m.id} className={`flex gap-3 px-4 py-1.5 ${enter}`}>
-                  <OwnerAvatar className="size-10 shrink-0" />
-                  <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-x-1.5">
-                      <span className="font-bold">{profile.name}</span>
-                      <span className="rounded bg-secondary px-1.5 text-xs font-bold text-muted-foreground">
-                        {t('contact.conversation.auto')}
-                      </span>
-                    </p>
-                    {/* Fixed text: it confirms delivery, never that the message was read. */}
-                    <p className="text-body break-words">
-                      {t('contact.delivery.autoReply', { name: m.name, email: m.email })}
-                    </p>
-                  </div>
-                </li>
-              ) : (
-                <li key={m.id} className={`flex gap-3 px-4 py-1.5 ${enter}`}>
-                  {user ? (
-                    <img
-                      src={avatarUrl(user, 80)}
-                      alt=""
-                      className="size-10 shrink-0 rounded-full"
-                    />
-                  ) : (
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground uppercase">
-                      {m.name.trim().charAt(0)}
+            <ol className="flex flex-col gap-3">
+              <li className="flex gap-3 px-4 py-1.5">
+                <OwnerAvatar className="size-10 shrink-0" />
+                <div className="min-w-0">
+                  <p className="flex flex-wrap items-center gap-x-1.5">
+                    <span className="font-bold">{profile.name}</span>
+                    <span className="rounded bg-secondary px-1.5 text-xs font-bold text-muted-foreground">
+                      {t('contact.conversation.auto')}
                     </span>
-                  )}
-                  <div className="flex min-w-0 flex-col">
-                    <p className="flex flex-wrap items-baseline gap-x-2">
-                      <span className="font-bold">{m.name}</span>
-                      <span className="text-sm text-muted-foreground">{time(m.at)}</span>
-                    </p>
-                    <p
-                      id={`contact-sent-${m.id}`}
-                      className="text-body break-words whitespace-pre-wrap"
-                    >
-                      {m.shown}
-                    </p>
-                    {m.status === 'failed' && m.box ? (
-                      <ErrorBox
-                        box={m.box}
-                        mailto={mailtoLink(
-                          profile.email,
-                          t('contact.fallback.subject', { name: m.name.trim() }),
-                          m.shown,
-                        )}
-                        long={mailtoTruncates(
-                          profile.email,
-                          t('contact.fallback.subject', { name: m.name.trim() }),
-                          m.shown,
-                        )}
-                        copied={copied?.id === m.id ? copied.ok : null}
-                        onCopy={() => void copy(m)}
-                        onRetry={() => void retry(m)}
+                  </p>
+                  <p className="text-body">{t('contact.conversation.greeting')}</p>
+                  <div
+                    role="group"
+                    aria-label={t('contact.conversation.subjects')}
+                    className="mt-2.5 flex flex-wrap gap-2"
+                  >
+                    {SUBJECTS.map((key) => (
+                      <button
+                        key={key}
+                        type="button"
+                        aria-pressed={subject === key}
+                        onClick={() => {
+                          setDraft({ message, subject: subject === key ? null : key });
+                          messageRef.current?.focus();
+                        }}
+                        className="min-h-11 rounded-full border border-transparent bg-secondary px-3.5 font-semibold outline-none transition-[background-color,scale] duration-(--dur-fast) ease-(--ease-out) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring active:duration-(--dur-press) motion-safe:active:scale-96 aria-pressed:border-primary aria-pressed:bg-primary/18"
+                      >
+                        {t(`contact.conversation.subject.${key}.label`)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </li>
+
+              {thread.map((m) =>
+                m.kind === 'auto' ? (
+                  <li key={m.id} className={`flex gap-3 px-4 py-1.5 ${enter}`}>
+                    <OwnerAvatar className="size-10 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="flex flex-wrap items-center gap-x-1.5">
+                        <span className="font-bold">{profile.name}</span>
+                        <span className="rounded bg-secondary px-1.5 text-xs font-bold text-muted-foreground">
+                          {t('contact.conversation.auto')}
+                        </span>
+                      </p>
+                      {/* Fixed text: it confirms delivery, never that the message was read. */}
+                      <p className="text-body break-words">
+                        {t('contact.delivery.autoReply', { name: m.name, email: m.email })}
+                      </p>
+                    </div>
+                  </li>
+                ) : (
+                  <li key={m.id} className={`flex gap-3 px-4 py-1.5 ${enter}`}>
+                    {user ? (
+                      <img
+                        src={avatarUrl(user, 80)}
+                        alt=""
+                        className="size-10 shrink-0 rounded-full"
                       />
                     ) : (
-                      /* One fixed 20px line whatever the state, so nothing below moves. */
-                      <p role="status" className="mt-1 flex h-5 items-center gap-1.5 text-sm">
-                        {m.status === 'sending' && (
-                          <>
-                            <span
-                              aria-hidden="true"
-                              className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent text-muted-foreground [animation-duration:700ms] motion-reduce:animate-none motion-reduce:border-r-current motion-reduce:opacity-60"
-                            />
-                            <span className="text-muted-foreground">
-                              {t('contact.delivery.sending')}
-                            </span>
-                          </>
-                        )}
-                        {m.status === 'sent' && (
-                          <span className="flex items-center gap-1.5 text-online-text">
-                            <CheckCheck
-                              aria-hidden="true"
-                              className="size-4 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) starting:opacity-0 motion-safe:starting:scale-50"
-                            />
-                            {t('contact.delivery.sent', { name: ownerFirstName })}
-                          </span>
-                        )}
-                        {m.status === 'failed' && (
-                          <span className="flex items-center gap-1.5 text-destructive-text">
-                            <CircleAlert aria-hidden="true" className="size-4" />
-                            {t('contact.delivery.failed')}
-                            <button
-                              type="button"
-                              onClick={() => void retry(m)}
-                              className="-my-3 min-h-11 rounded px-1 font-semibold text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-                            >
-                              {t('contact.delivery.retry')}
-                            </button>
-                          </span>
-                        )}
-                      </p>
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground uppercase">
+                        {m.name.trim().charAt(0)}
+                      </span>
                     )}
-                  </div>
-                </li>
-              ),
-            )}
-          </ol>
+                    <div className="flex min-w-0 flex-col">
+                      <p className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="font-bold">{m.name}</span>
+                        <span className="text-sm text-muted-foreground">{time(m.at)}</span>
+                      </p>
+                      <p
+                        id={`contact-sent-${m.id}`}
+                        className="text-body break-words whitespace-pre-wrap"
+                      >
+                        {m.shown}
+                      </p>
+                      {m === boxed ? null : (
+                        /* One fixed 20px line whatever the state, so nothing below moves. */
+                        <p role="status" className="mt-1 flex h-5 items-center gap-1.5 text-sm">
+                          {m.status === 'sending' && (
+                            <>
+                              <span
+                                aria-hidden="true"
+                                className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent text-muted-foreground [animation-duration:700ms] motion-reduce:animate-none motion-reduce:border-r-current motion-reduce:opacity-60"
+                              />
+                              <span className="text-muted-foreground">
+                                {t('contact.delivery.sending')}
+                              </span>
+                            </>
+                          )}
+                          {m.status === 'sent' && (
+                            <span className="flex items-center gap-1.5 text-online-text">
+                              <CheckCheck
+                                aria-hidden="true"
+                                className="size-4 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) starting:opacity-0 motion-safe:starting:scale-50"
+                              />
+                              {t('contact.delivery.sent', { name: ownerFirstName })}
+                            </span>
+                          )}
+                          {m.status === 'failed' && (
+                            <span className="flex items-center gap-1.5 text-destructive-text">
+                              <CircleAlert aria-hidden="true" className="size-4" />
+                              {t('contact.delivery.failed')}
+                              <button
+                                type="button"
+                                onClick={() => void retry(m)}
+                                className="-my-3 min-h-11 rounded px-1 font-semibold text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                              >
+                                {t('contact.delivery.retry')}
+                              </button>
+                            </span>
+                          )}
+                        </p>
+                      )}
+                    </div>
+                  </li>
+                ),
+              )}
+            </ol>
+          </div>
+          {boxed?.box && (
+            // Out of the log, right under the failed bubble (always the last entry), in its text column.
+            <div className="mt-0.5 pr-4 pl-17">
+              <ErrorBox
+                box={boxed.box}
+                mailto={mailtoLink(
+                  profile.email,
+                  t('contact.fallback.subject', { name: boxed.name.trim() }),
+                  boxed.shown,
+                )}
+                long={mailtoTruncates(
+                  profile.email,
+                  t('contact.fallback.subject', { name: boxed.name.trim() }),
+                  boxed.shown,
+                )}
+                copied={copied?.id === boxed.id ? copied.ok : null}
+                onCopy={() => void copy(boxed)}
+                onRetry={() => void retry(boxed)}
+              />
+            </div>
+          )}
           {/* Reserved 28px line, so the dots never push the thread. Decorative: the reply itself is announced. */}
           <div ref={endRef} aria-hidden="true" className="h-7 px-4">
             {typing && (
