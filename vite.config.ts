@@ -90,8 +90,16 @@ function apiRoutes(): Plugin {
   };
 }
 
+/**
+ * Never inline fonts as data: URLs: the CSP has font-src 'self', so a small subset (JetBrains Mono
+ * extended Cyrillic is under 4 KB) would be blocked. Other assets keep Vite's default (undefined).
+ */
+export const assetsInlineLimit = (filePath: string) =>
+  /\.woff2?$/i.test(filePath) ? false : undefined;
+
 // https://vite.dev/config/
 export default defineConfig({
+  build: { assetsInlineLimit },
   plugins: [react(), tailwindcss(), apiRoutes()],
   resolve: {
     alias: {
