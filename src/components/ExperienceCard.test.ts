@@ -71,6 +71,20 @@ describe('ExperienceCard timeline', () => {
     for (const li of items()) expect(li).toContain('bg-border group-last:hidden');
   });
 
+  it('counts the end month, so March to February shows "1 an"', () => {
+    const [first] = profile.experiences;
+    const { startDate, endDate } = first;
+    first.startDate = '2020-03-01';
+    first.endDate = '2021-02-01';
+    try {
+      const item = items().find((li) => li.includes(`>${first.company}</h3>`));
+      expect(item).toContain('<span aria-hidden="true"> · </span>1 an</p>');
+    } finally {
+      first.startDate = startDate;
+      first.endDate = endDate;
+    }
+  });
+
   it('shows stack chips in monospace, without a color dot', () => {
     const [first] = profile.experiences;
     first.stack = ['TypeScript'];

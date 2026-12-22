@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { formatMonthYear, monthsBetween } from './dates';
 
 describe('dates', () => {
@@ -12,8 +12,18 @@ describe('dates', () => {
     expect(monthsBetween('2022-11-01', null, new Date('2026-10-28'))).toBe(48);
   });
 
-  it('reads month boundaries in UTC', () => {
-    expect(monthsBetween('2020-01-01', '2020-12-31')).toBe(12);
+  describe('west of UTC', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    // In New York, UTC midnight on January 1st is still December 31st: local months would give 13.
+    it('reads month boundaries in UTC', () => {
+      vi.stubEnv('TZ', 'America/New_York');
+      expect(new Date('2020-01-01').getMonth()).toBe(11);
+      expect(monthsBetween('2020-01-01', '2020-12-31')).toBe(12);
+      expect(monthsBetween('2022-11-01', null, new Date('2026-11-01T02:00:00Z'))).toBe(49);
+    });
   });
 
   it('reads dates in UTC so January 1st stays in its own year', () => {
