@@ -110,6 +110,53 @@ describe('ExperienceCard timeline', () => {
       expect(durationOf('2027-03-01', '2027-08-31')).toBe('À venir');
     });
 
+    const itemOf = (startDate: string, endDate: string | null) => {
+      const [first] = profile.experiences;
+      const saved = { startDate: first.startDate, endDate: first.endDate };
+      first.startDate = startDate;
+      first.endDate = endDate;
+      try {
+        return items().find((li) => li.includes(`>${first.company}</h3>`)) ?? '';
+      } finally {
+        Object.assign(first, saved);
+      }
+    };
+    const outlineDot = 'border-2 border-muted-foreground bg-transparent';
+
+    it('shows only the start month when there is no end date, without "aujourd’hui"', () => {
+      vi.useFakeTimers({ now: new Date('2026-12-31T23:00:00Z') });
+      const item = itemOf('2027-02-01', null);
+      expect(item).toContain(
+        '<time dateTime="2027-02-01">févr. 2027</time><span aria-hidden="true"> · </span>À venir</p>',
+      );
+      expect(item).not.toContain('aujourd’hui');
+      expect(item).not.toContain(' — ');
+    });
+
+    it('keeps both dates when it has an end date', () => {
+      vi.useFakeTimers({ now: new Date('2026-12-31T23:00:00Z') });
+      expect(itemOf('2027-02-01', '2027-06-30')).toContain(
+        '<time dateTime="2027-02-01">févr. 2027</time> — <time dateTime="2027-06-30">juin 2027</time><span aria-hidden="true"> · </span>À venir</p>',
+      );
+    });
+
+    it('draws an outline dot, not the current job’s green one', () => {
+      vi.useFakeTimers({ now: new Date('2026-12-31T23:00:00Z') });
+      for (const item of [itemOf('2027-02-01', null), itemOf('2027-02-01', '2027-06-30')]) {
+        expect(item).toContain(`size-3 shrink-0 rounded-full ${outlineDot}`);
+        expect(item).not.toContain('bg-online');
+        expect(item).not.toContain('bg-primary');
+      }
+    });
+
+    it('gives the current job back "aujourd’hui" and the green dot once it has started', () => {
+      vi.useFakeTimers({ now: new Date('2027-02-01T00:00:00Z') });
+      const item = itemOf('2027-02-01', null);
+      expect(item).toContain('<time dateTime="2027-02-01">févr. 2027</time> — aujourd’hui');
+      expect(item).toContain('bg-online');
+      expect(item).not.toContain(outlineDot);
+    });
+
     it('switches to "1 mois" by itself when the start month arrives', () => {
       vi.useFakeTimers({ now: new Date('2027-01-01T00:00:00Z') });
       expect(durationOf('2027-01-01', null)).toBe('1 mois');
