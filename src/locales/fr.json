@@ -207,7 +207,8 @@
     "login": {
       "title": "Connexion admin",
       "text": "Seul le propriétaire du portfolio peut le modifier. Connecte-toi avec le compte Discord défini comme admin.",
-      "button": "Se connecter avec Discord"
+      "button": "Se connecter avec Discord",
+      "back": "Retour au portfolio"
     },
     "errors": {
       "title": "L’administration est indisponible",
@@ -305,10 +306,15 @@
     },
     "dirty": "Modifications non publiées",
     "clean": "À jour",
+    "blocked": "Publication bloquée",
     "fixErrors": "Certains champs sont à corriger avant de publier.",
     "published": "Publié sur {{branch}}.",
-    "publishedDetail": "Commité sur {{branch}}. Vercel construit cette branche en une ou deux minutes.",
+    "publishedDetail": "Vercel construit cette branche en une ou deux minutes.",
     "seeCommit": "Voir le commit",
+    "nav": {
+      "label": "Sections de l’administration",
+      "portfolio": "Voir le portfolio"
+    },
     "conflict": {
       "title": "Le profil a changé depuis l’ouverture de cette page",
       "text": "Quelqu’un (un autre onglet, ou un commit à la main) a publié entre-temps. Recharge pour repartir de la dernière version ; tes modifications non publiées seront perdues.",

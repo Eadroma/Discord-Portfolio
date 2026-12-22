@@ -170,7 +170,7 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ draft, patch, errorAt, ha
                 </span>
               </div>
               {errorAt(`theme.${key}`) && (
-                <p className="text-sm text-destructive">{errorAt(`theme.${key}`)}</p>
+                <p className="text-sm text-destructive-text">{errorAt(`theme.${key}`)}</p>
               )}
             </div>
           ))}
@@ -178,7 +178,7 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ draft, patch, errorAt, ha
       </Section>
 
       <Section id="admin-skills" title={t('admin.sections.skills')}>
-        {errorAt('skills') && <p className="text-sm text-destructive">{errorAt('skills')}</p>}
+        {errorAt('skills') && <p className="text-sm text-destructive-text">{errorAt('skills')}</p>}
         <ol className="flex flex-col gap-3">
           {draft.skills.map((skill, i) => (
             <li

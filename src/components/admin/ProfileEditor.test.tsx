@@ -17,7 +17,7 @@ describe('ProfileEditor server issues', () => {
         hasErrorsUnder={(prefix) => issues.some((i) => i.path.startsWith(prefix))}
       />,
     );
-    expect(html).toContain('<p id="name-error" class="text-sm text-destructive">tooLong</p>');
+    expect(html).toContain('<p id="name-error" class="text-sm text-destructive-text">tooLong</p>');
   });
 
   it('shows hidden repos as a comma-separated list, with the first bad name', () => {
@@ -32,7 +32,7 @@ describe('ProfileEditor server issues', () => {
     );
     expect(html).toMatch(/<input[^>]*id="hiddenRepos"[^>]*value="dotfiles, bad name"/);
     expect(html).toContain(
-      '<p id="hiddenRepos-error" class="text-sm text-destructive">invalidRepoName</p>',
+      '<p id="hiddenRepos-error" class="text-sm text-destructive-text">invalidRepoName</p>',
     );
   });
 });
