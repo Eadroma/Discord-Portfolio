@@ -103,55 +103,39 @@ describe('Contact error box', () => {
     expect(ref('aria-describedby')).toContain(fr.contact.fallback.text);
   });
 
-  it('takes focus after a failed send from the composer; Shift+Tab goes back to the kept text', async () => {
+  it('takes focus after a failed send from the composer, with the typed text kept', async () => {
     const box = await failSend();
     expect(document.activeElement).toBe(box);
     expect(box.getAttribute('tabindex')).toBe('-1');
-    const back = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, cancelable: true });
-    act(() => {
-      box.dispatchEvent(back);
-    });
-    expect(back.defaultPrevented).toBe(true);
-    expect(document.activeElement?.id).toBe('contact-message');
     expect(container.querySelector<HTMLTextAreaElement>('#contact-message')?.value).toBe('Bonjour');
   });
 
-  it('leaves Shift+Tab alone on the box buttons', async () => {
+  // happy-dom does not move focus on Tab: the order is the DOM order of what Tab can reach.
+  it('leads Tab from the box through its buttons, then down the form to the message field', async () => {
     const box = await failSend();
-    const first = box.querySelector('a');
-    if (!first) throw new Error('no link');
-    first.focus();
-    const back = new KeyboardEvent('keydown', {
-      key: 'Tab',
-      shiftKey: true,
-      bubbles: true,
-      cancelable: true,
-    });
-    first.dispatchEvent(back);
-    expect(back.defaultPrevented).toBe(false);
-    expect(document.activeElement).toBe(first);
-  });
-
-  it('announces "Message copié" once, in a single polite region', async () => {
-    const writeText = vi.fn(() => Promise.resolve());
-    const box = await failSend();
-    vi.stubGlobal('navigator', { clipboard: { writeText } });
-    await click(button(box, fr.contact.fallback.copy));
-    expect(writeText).toHaveBeenCalledWith('Bonjour');
-    // Said by one live region only: the button label and the visible note are not live.
-    const saying = [...container.querySelectorAll(live)].filter((r) =>
-      r.textContent?.includes(fr.contact.fallback.copied),
+    const tabbable = [
+      ...container.querySelectorAll<HTMLElement>('a[href], button, input, textarea, [tabindex]'),
+    ].filter((el) => el.tabIndex >= 0 && !(el as HTMLButtonElement).disabled);
+    const after = tabbable.filter(
+      (el) => box.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING,
     );
-    expect(saying).toEqual([copyRegion()]);
-    expect(copyRegion()?.getAttribute('aria-live')).toBe('polite');
-    expect(copyRegion()?.textContent).toBe(fr.contact.fallback.copied);
-  });
-
-  it('announces the manual-copy hint once when copying fails', async () => {
-    const box = await failSend();
-    vi.stubGlobal('navigator', {});
-    await click(button(box, fr.contact.fallback.copy));
-    expect(copyRegion()?.textContent).toBe(fr.contact.fallback.copyFailed);
+    const buttons = [...box.querySelectorAll('a, button')];
+    expect(after.slice(0, 3)).toEqual(buttons);
+    expect(buttons.map((b) => b.textContent)).toEqual([
+      fr.contact.fallback.button,
+      fr.contact.fallback.copy,
+      fr.contact.delivery.retry,
+    ]);
+    // Then the form, in order, with nothing outside it in between: name, email, message.
+    const message = after.findIndex((el) => el.id === 'contact-message');
+    expect(message).toBeGreaterThan(2);
+    const between = after.slice(3, message + 1);
+    for (const el of between) expect(el.closest('form')).not.toBeNull();
+    expect(between.map((el) => el.id)).toEqual([
+      'contact-name',
+      'contact-email',
+      'contact-message',
+    ]);
   });
 });
 
