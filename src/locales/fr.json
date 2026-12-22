@@ -415,5 +415,11 @@
     "reposCount": "Dépôts · {{count}}",
     "repoResults_one": "{{count}} résultat",
     "repoResults_other": "{{count}} résultats"
+  },
+  "pinnedProjects": {
+    "caseStudy": "Étude de cas",
+    "caseStudyOf": "Étude de cas : {{title}}",
+    "code": "Voir le code",
+    "codeOf": "Voir le code : {{title}} (nouvel onglet)"
   }
 }

@@ -24,6 +24,14 @@ vi.mock('@/content/profile', async (importOriginal) => {
           images: [{ src: '/projects/missing.png', alt: { en: 'Cover', fr: 'Capture' } }],
         },
         { ...base, slug: 'no-study', repo: 'NoStudy', title: 'No study' },
+        {
+          ...base,
+          slug: 'alt-is-title',
+          repo: 'AltIsTitle',
+          title: 'Alt is title',
+          images: [{ src: '/projects/a.png', alt: { en: 'Alt is title', fr: 'alt is title' } }],
+        },
+        { ...base, slug: 'fourth', repo: 'Fourth', title: 'Fourth' },
       ],
     },
   };
@@ -48,28 +56,63 @@ afterEach(() => {
   });
 });
 
-const link = (title: string) => {
-  const card = [...container.querySelectorAll('a')].find((a) => a.textContent?.includes(title));
-  if (!card) throw new Error(`no card for ${title}`);
-  return card;
+const card = (title: string) => {
+  const found = [...container.querySelectorAll('article')].find(
+    (a) => a.querySelector('h2')?.textContent === title,
+  );
+  if (!found) throw new Error(`no card for ${title}`);
+  return found;
 };
 
+const link = (title: string) => {
+  const found = card(title).querySelector('a');
+  if (!found) throw new Error(`no link for ${title}`);
+  return found;
+};
+
+it('shows at most three cards, titled with h2', () => {
+  expect([...container.querySelectorAll('article h2')].map((h) => h.textContent)).toEqual([
+    'With study',
+    'No study',
+    'Alt is title',
+  ]);
+});
+
+it('names each link with its project title', () => {
+  expect(link('With study').getAttribute('aria-label')).toBe('Étude de cas : With study');
+  expect(link('With study').textContent).toBe('Étude de cas');
+  expect(link('No study').getAttribute('aria-label')).toBe(
+    'Voir le code : No study (nouvel onglet)',
+  );
+});
+
+it('renders no img for a project without images, only the 16:9 background', () => {
+  const frame = card('No study').querySelector('.aspect-video');
+  expect(frame?.classList.contains('bg-secondary')).toBe(true);
+  expect(frame?.querySelector('img')).toBeNull();
+  expect(frame?.textContent).toBe('');
+});
+
+it('uses the localized alt, and an empty one when it only repeats the title', () => {
+  expect(card('With study').querySelector('img')?.getAttribute('alt')).toBe('Capture');
+  expect(card('Alt is title').querySelector('img')?.getAttribute('alt')).toBe('');
+});
+
 it('sends a card with a case study to its project page', () => {
-  const card = link('With study');
-  expect(card.getAttribute('href')).toBe('/projets/with-study');
-  expect(card.target).toBe('');
+  const a = link('With study');
+  expect(a.getAttribute('href')).toBe('/projets/with-study');
+  expect(a.target).toBe('');
 });
 
 it('sends a card without a case study to GitHub in a new tab', () => {
-  const card = link('No study');
-  expect(card.getAttribute('href')).toBe(`https://github.com/${profile.socials.github}/NoStudy`);
-  expect(card.target).toBe('_blank');
-  expect(card.rel).toBe('noopener noreferrer');
-  expect(card.querySelector('.sr-only')?.textContent).toBe('(nouvel onglet)');
+  const a = link('No study');
+  expect(a.getAttribute('href')).toBe(`https://github.com/${profile.socials.github}/NoStudy`);
+  expect(a.target).toBe('_blank');
+  expect(a.rel).toBe('noopener noreferrer');
 });
 
 it('hides a cover that fails to load, leaving the neutral background', () => {
-  const img = link('With study').querySelector('img');
+  const img = card('With study').querySelector('img');
   if (!img) throw new Error('cover not rendered');
   expect(img.hidden).toBe(false);
 
