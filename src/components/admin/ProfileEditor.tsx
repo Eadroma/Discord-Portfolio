@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { localize, type Experience, type Profile } from '@/content/profile';
+import { STATUS_BUBBLE_CLASS } from '@/components/PersonalCard';
 import { PROFILE_LIMITS } from '@/lib/profileSchema';
 import { Field, ListField, LocalizedField, Section } from './fields';
 import ProjectsEditor from './ProjectsEditor';
@@ -57,10 +58,7 @@ const StatusPreview: React.FC<{ draft: Profile }> = ({ draft }) => {
         </h3>
         <p className="text-lg font-extrabold break-words">{draft.name}</p>
         {status && (
-          <p
-            lang="fr"
-            className="w-fit max-w-full rounded-[4px_14px_14px_14px] bg-secondary px-3.5 py-2.5 text-body font-medium break-words"
-          >
+          <p lang="fr" className={STATUS_BUBBLE_CLASS}>
             {status}
           </p>
         )}

@@ -110,6 +110,10 @@ const linkButton =
   'inline-flex h-11 items-center justify-center gap-2 rounded-md px-4 text-body font-semibold whitespace-nowrap outline-none transition-[background-color,transform] duration-(--dur-fast) ease-(--ease-out) focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.97] motion-reduce:active:scale-100 [&_svg]:size-4 [&_svg]:shrink-0';
 const secondaryButton = `${linkButton} bg-secondary text-secondary-foreground hover:bg-secondary/80`;
 
+/** The status bubble under the name, also drawn by the admin preview. */
+export const STATUS_BUBBLE_CLASS =
+  'w-fit max-w-full rounded-[4px_14px_14px_14px] bg-secondary px-3.5 py-2.5 text-body font-medium break-words';
+
 const reducedMotion = '(prefers-reduced-motion: reduce)';
 
 /** Banner light following a mouse pointer. Writes the transform in a frame, never a render per move. */
@@ -210,7 +214,7 @@ const PersonalCard: React.FC = () => {
         {/* Before the actions on phones, so the tabs follow the actions; under them from sm. */}
         {status && (
           <div className="sm:order-last sm:basis-full">
-            <p className="w-fit max-w-full rounded-[4px_14px_14px_14px] bg-secondary px-3.5 py-2.5 text-body font-medium break-words">
+            <p className={STATUS_BUBBLE_CLASS}>
               <span className="sr-only">{t('profileHeader.statusLabel')} </span>
               {status}
             </p>

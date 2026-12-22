@@ -76,5 +76,13 @@ describe('ProfileEditor status', () => {
       /<p lang="fr" class="[^"]*rounded-\[4px_14px_14px_14px\][^"]*">Ouvert aux offres<\/p>/,
     );
     expect(render({ en: 'Open', fr: '  ' })).not.toContain('<p lang="fr"');
+    expect(render({ en: 'Open', fr: '' })).not.toContain('<p lang="fr"');
+  });
+
+  it('follows the draft', () => {
+    expect(render({ en: '', fr: 'Premier' })).toMatch(/<p lang="fr"[^>]*>Premier<\/p>/);
+    const html = render({ en: '', fr: ' Second ' });
+    expect(html).toMatch(/<p lang="fr"[^>]*>Second<\/p>/);
+    expect(html).not.toContain('Premier');
   });
 });

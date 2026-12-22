@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 import { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, beforeEach, expect, it } from 'vitest';
-import { ListField } from './fields';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Field, ListField } from './fields';
 
 /** Holds the list like the admin draft does, and lets a test replace it from outside. */
 let lists: string[][] = [];
@@ -102,4 +103,51 @@ it.each([
   typeAt(shown.length, ', c');
   expect(input().value).toBe(`${shown}, c`);
   expect(input().selectionStart).toBe(shown.length + 3);
+});
+
+describe('Field with maxLength', () => {
+  const render = (value: string, error?: string) =>
+    renderToStaticMarkup(
+      <Field
+        id="s"
+        label="Status"
+        value={value}
+        onChange={() => undefined}
+        error={error}
+        maxLength={120}
+      />,
+    );
+  const input = (html: string) => /<input[^>]*>/.exec(html)?.[0] ?? '';
+
+  it('is neutral at 120 characters', () => {
+    const html = render('a'.repeat(120));
+    expect(html).toContain(
+      '<p id="s-count" class="text-sm tabular-nums text-muted-foreground">adminStatus.count</p>',
+    );
+    expect(input(html)).not.toContain('aria-invalid=');
+    expect(input(html)).toContain('aria-describedby="s-count"');
+  });
+
+  it('is too long at 121 characters', () => {
+    const html = render('a'.repeat(121));
+    expect(html).toContain(
+      '<p id="s-count" class="text-sm tabular-nums text-destructive-text">adminStatus.tooLong</p>',
+    );
+    expect(input(html)).toContain('aria-invalid="true"');
+  });
+
+  it('does not count leading and trailing spaces, like validateProfile', () => {
+    const html = render(`  ${'a'.repeat(120)} \n`);
+    expect(html).toContain('adminStatus.count');
+    expect(input(html)).not.toContain('aria-invalid=');
+  });
+
+  it('says "Too long" once when the error is shown', () => {
+    const html = render('a'.repeat(121), 'tooLong');
+    expect(input(html)).toContain('aria-describedby="s-error s-count"');
+    expect(html).toContain(
+      '<p id="s-count" class="text-sm tabular-nums text-destructive-text">adminStatus.count</p>',
+    );
+    expect(html).not.toContain('adminStatus.tooLong');
+  });
 });

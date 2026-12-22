@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import type { Localized } from '@/content/profile';
@@ -6,6 +6,26 @@ import { cn } from '@/lib/utils';
 
 const control =
   'w-full border-input bg-secondary text-base placeholder:text-muted-foreground aria-invalid:border-destructive';
+
+// Ids of the fields whose counter is past its limit, reported to the page through OverLimitProvider.
+const OverLimit = createContext<((id: string, over: boolean) => void) | null>(null);
+
+/** Tells `onChange` whether any field with a counter (maxLength) below it is past its limit. */
+export const OverLimitProvider: React.FC<{
+  onChange: (over: boolean) => void;
+  children: React.ReactNode;
+}> = ({ onChange, children }) => {
+  const ids = useRef(new Set<string>());
+  const report = useCallback(
+    (id: string, over: boolean) => {
+      if (over) ids.current.add(id);
+      else ids.current.delete(id);
+      onChange(ids.current.size > 0);
+    },
+    [onChange],
+  );
+  return <OverLimit.Provider value={report}>{children}</OverLimit.Provider>;
+};
 
 interface FieldProps {
   id: string;
@@ -39,6 +59,14 @@ export const Field: React.FC<FieldProps> = ({
   // Trimmed, like validateProfile counts it.
   const count = value.trim().length;
   const tooLong = maxLength !== undefined && count > maxLength;
+  const reportOverLimit = useContext(OverLimit);
+  useEffect(() => {
+    if (!reportOverLimit || !tooLong) return;
+    reportOverLimit(id, true);
+    return () => {
+      reportOverLimit(id, false);
+    };
+  }, [reportOverLimit, id, tooLong]);
   const describedBy =
     [
       error ? `${id}-error` : hint ? `${id}-hint` : undefined,
@@ -89,6 +117,7 @@ export const Field: React.FC<FieldProps> = ({
           </p>
         )
       )}
+      {/* With an error shown, the counter drops its own "Too long.": a screen reader hears it once. */}
       {maxLength !== undefined && (
         <p
           id={`${id}-count`}
@@ -97,7 +126,10 @@ export const Field: React.FC<FieldProps> = ({
             tooLong ? 'text-destructive-text' : 'text-muted-foreground',
           )}
         >
-          {t(tooLong ? 'adminStatus.tooLong' : 'adminStatus.count', { count, max: maxLength })}
+          {t(tooLong && !error ? 'adminStatus.tooLong' : 'adminStatus.count', {
+            count,
+            max: maxLength,
+          })}
         </p>
       )}
     </div>
