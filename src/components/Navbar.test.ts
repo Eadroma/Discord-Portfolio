@@ -4,12 +4,18 @@ import Navbar from './Navbar';
 describe('Navbar page links', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('brings the visitor back to the top from the Profile link, which keeps the same path', () => {
+  it('brings the visitor back to the top from the Profile link, focus included', () => {
     const scrollTo = vi.fn();
+    const focus = vi.fn();
+    const querySelector = vi.fn(() => ({ focus }));
     vi.stubGlobal('window', { scrollTo });
+    vi.stubGlobal('document', { querySelector });
     const profileLink = Navbar.pageLinks.find((link) => link.id === 'profile');
     profileLink?.onClick();
     expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
+    // The start of the main content (PageTransition's wrapper), without a second scroll.
+    expect(querySelector).toHaveBeenCalledWith('main > [tabindex="-1"]');
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
   });
 
   it('leaves the other links to the router', () => {

@@ -7,8 +7,13 @@ import LocaleSwitcher from '@/components/LocaleSwitcher.tsx';
 import Slot from '@/components/Slot';
 import { profile } from '@/content/profile';
 
-// The router keeps the scroll position on the same page: links to '/' bring the visitor back to the top.
-const scrollToTop = () => window.scrollTo({ top: 0 });
+// The router keeps the scroll position and focus on the same page: links to '/' bring the visitor back
+// to the top (instant jump, no motion) and move the focus to the start of the main content, the
+// wrapper PageTransition already focuses on a path change.
+const scrollToTop = () => {
+  window.scrollTo({ top: 0 });
+  document.querySelector<HTMLElement>('main > [tabindex="-1"]')?.focus({ preventScroll: true });
+};
 
 // Profile covers the whole home page (every tab hash) and the case studies under /projets/:slug.
 const pageLinks = [
