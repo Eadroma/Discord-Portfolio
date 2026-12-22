@@ -170,8 +170,7 @@
       "missingContact": "Please leave an email or a phone number so I can reply.",
       "missingMessage": "Please write a message.",
       "invalidEmail": "This email address doesn't look right.",
-      "tooLong": "One of the fields is too long. Please shorten it.",
-      "tooManyRequests": "Too many messages from your network. Please try again in 10 minutes."
+      "tooLong": "One of the fields is too long. Please shorten it."
     }
   },
   "experience": {
