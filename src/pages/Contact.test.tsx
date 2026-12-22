@@ -6,7 +6,7 @@ import i18n from '@/i18n';
 import fr from '@/locales/fr.json';
 import { SITE_HEADER_ID } from '@/components/Navbar';
 import Contact from './Contact';
-import { AUTO_REPLY_DELAY } from './contactForm';
+import { AUTO_REPLY_DELAY, TYPING_DELAY } from './contactForm';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const container = document.createElement('div');
@@ -164,6 +164,39 @@ describe('Contact error box and the auto reply', () => {
     expect(items[3].textContent).toContain('Second');
     expect(errorBox()).toBe(box);
     expect(document.activeElement).toBe(box);
+  });
+
+  it('shows no typing dots under the box while an earlier reply is on its way', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const typing = () => container.textContent?.includes(fr.contact.delivery.typing);
+    await send('Premier', 200);
+    await send('Second');
+    expect(errorBox()).not.toBeNull();
+    // Past TYPING_DELAY, before AUTO_REPLY_DELAY: the dots would be on.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(TYPING_DELAY + 100);
+    });
+    expect(typing()).toBe(false);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(AUTO_REPLY_DELAY);
+    });
+    expect(typing()).toBe(false);
+    expect(errorBox()).not.toBeNull();
+  });
+
+  it('still shows the typing dots after a sent message', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    await send('Premier', 200);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(TYPING_DELAY + 100);
+    });
+    expect(container.textContent).toContain(fr.contact.delivery.typing);
   });
 
   it('never drops focus to <body> when the box goes while focused', async () => {

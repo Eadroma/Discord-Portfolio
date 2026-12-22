@@ -616,8 +616,9 @@ const Contact: React.FC = () => {
             {copied?.ok === false && t('contact.fallback.copyFailed')}
           </p>
           {/* Reserved 28px line, so the dots never push the thread. Decorative: the reply itself is announced. */}
+          {/* No dots under an error box: the reply they announce lands above the failed message. */}
           <div ref={endRef} aria-hidden="true" className="h-7 px-4">
-            {typing && (
+            {typing && !boxed && (
               <p className="flex h-full items-center gap-2 text-sm text-muted-foreground transition-[opacity,translate] duration-(--dur-fast) ease-(--ease-out) starting:opacity-0 motion-safe:starting:translate-y-(--dist-sm)">
                 <span className="flex gap-1">
                   {['', '[animation-delay:150ms]', '[animation-delay:300ms]'].map((delay) => (
