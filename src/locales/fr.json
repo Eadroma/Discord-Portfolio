@@ -282,7 +282,7 @@
       "hiddenRepos": "Noms des dépôts à retirer de la liste de l’accueil, séparés par des virgules. Les forks, les dépôts archivés et ceux sans description sont déjà masqués.",
       "images": "Mets le fichier dans public/projects/ et écris /projects/<fichier>, ou colle un lien https. La première sert de couverture.",
       "highlight": "Une phrase, 160 caractères au plus.",
-      "summary": "Affiché en entier sur les cartes épinglées : {{max}} caractères au plus par langue (anglais {{en}}, français {{fr}}).",
+      "summary": "Affiché en entier sur les cartes épinglées : {{max}} caractères au plus par langue.",
       "yearsOfExperience": "Nombre entier, affiché dans l’en-tête du profil. Laisser vide pour le masquer."
     },
     "lang": {
@@ -325,7 +325,6 @@
     "issues": {
       "required": "Obligatoire.",
       "tooLong": "Trop long.",
-      "summaryTooLong": "Trop long : {{max}} caractères au plus.",
       "tooMany": "Trop d’éléments.",
       "invalidEmail": "Adresse email invalide.",
       "invalidUrl": "Doit être un lien https://.",

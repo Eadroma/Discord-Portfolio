@@ -117,6 +117,13 @@ describe('validateProfile', () => {
     expect(issuesOf(p)).toEqual([{ path: 'projects.0.summary.fr', code: 'tooLong' }]);
   });
 
+  it('ships project summaries of 140 characters at most in both languages', () => {
+    for (const project of real.projects) {
+      expect(project.summary.en.trim().length).toBeLessThanOrEqual(140);
+      expect(project.summary.fr.trim().length).toBeLessThanOrEqual(140);
+    }
+  });
+
   it('keeps an experience stack and highlight, and omits them when empty', () => {
     const p = clone();
     const xp: Experience[] = p.experiences;
