@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import i18n from '@/i18n';
 import fr from '@/locales/fr.json';
 import { SITE_HEADER_ID } from '@/components/Navbar';
@@ -211,41 +211,61 @@ describe('Contact short line', () => {
     expect(button(item(bubbles()[0]), fr.contact.delivery.retry)).toBeDefined();
   });
 
-  // A 360x640 phone, as happy-dom has no layout: navbar to 101 px, composer from 311 px.
-  // 194 px of space once the 8 px gaps are off: a 180 px box under the composer lands with its
-  // bottom 8 px above it; a box under the navbar lands with its top 8 px below it.
+  // happy-dom has no layout, so the rects are set by hand; the navbar ends at 101 px and the
+  // composer is 329 px tall. A 390x844 phone has it sticky from 311 px: 194 px of space once the
+  // 8 px gaps are off, so a box under the composer lands with its bottom 8 px above it, and a box
+  // under the navbar with its top 8 px below it. A 360x640 phone keeps the composer in the flow,
+  // after the thread: the box only has to clear the window bottom (640 - 8), and the page goes
+  // on toward the whole composer only as long as the box stays whole (its top at 109 px).
   it.each([
-    ['under the composer', 420, 600, 600 - 303],
-    ['under the navbar', 50, 150, 50 - 109],
+    ['390x844, retried, under the composer', true, 844, true, 311, 420, 600, 600 - 303],
+    ['390x844, retried, under the navbar', true, 844, true, 311, 50, 150, 50 - 109],
+    ['390x844, from the composer', false, 844, true, 311, 420, 600, 600 - 303],
+    ['360x640, retried, below the window', true, 640, false, 720, 500, 700, 500 - 109],
+    ['360x640, retried, under the navbar', true, 640, false, 720, 50, 150, 50 - 109],
+    ['360x640, from the composer', false, 640, false, 720, 500, 700, 500 - 109],
+    // Only the computed position counts: a composer in the flow covers nothing, wherever it is.
+    ['360x640, composer in the flow on screen', true, 640, false, 311, 500, 700, 700 - 632],
   ])(
-    'scrolls the focused box clear of the navbar and of the sticky composer (%s)',
-    async (_case, boxTop, boxBottom, expected) => {
+    'scrolls the error box clear of the navbar and of a sticky composer (%s)',
+    async (_case, retried, height, sticky, formTop, boxTop, boxBottom, expected) => {
       const navbar = document.createElement('header');
       navbar.id = SITE_HEADER_ID;
       document.body.prepend(navbar);
-      vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(640);
+      onTestFinished(() => {
+        navbar.remove();
+      });
+      vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(height);
       const rect = (top: number, bottom: number) => ({ top, bottom }) as DOMRect;
       vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
         this: Element,
       ) {
         if (this === navbar) return rect(0, 101);
+        if (this.tagName === 'FORM') return rect(formTop, formTop + 329);
         if (this.id === 'contact-error-box') return rect(boxTop, boxBottom);
         return rect(0, 0);
       });
-      const form = container.querySelector('form');
-      if (!form) throw new Error('no form');
-      // On the instance: happy-dom's form does not go through the prototype spy.
-      vi.spyOn(form, 'getBoundingClientRect').mockReturnValue(rect(311, 640));
+      // No stylesheet either: the media query's answer is the form's computed position.
+      const realStyle = window.getComputedStyle.bind(window);
+      vi.stubGlobal('getComputedStyle', (el: Element) =>
+        el.tagName === 'FORM'
+          ? ({ position: sticky ? 'sticky' : 'static' } as CSSStyleDeclaration)
+          : realStyle(el),
+      );
       const scrollBy = vi.fn();
       vi.stubGlobal('scrollBy', scrollBy);
 
-      await send('Premier');
-      await send('Second');
-      scrollBy.mockClear();
-      await click(button(item(bubbles()[0]), fr.contact.delivery.retry));
-      expect(document.activeElement?.id).toBe('contact-error-box');
+      if (retried) {
+        await send('Premier');
+        await send('Second');
+        scrollBy.mockClear();
+        await click(button(item(bubbles()[0]), fr.contact.delivery.retry));
+        expect(document.activeElement?.id).toBe('contact-error-box');
+      } else {
+        await send('Premier');
+        expect(document.activeElement?.id).toBe('contact-message');
+      }
       expect(scrollBy).toHaveBeenLastCalledWith({ top: expected, behavior: 'smooth' });
-      navbar.remove();
     },
   );
 });
