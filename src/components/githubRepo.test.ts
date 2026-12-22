@@ -163,3 +163,48 @@ it('shows the number of results above the list only while searching', async () =
   search('');
   expect(status()?.textContent).toBe('');
 });
+
+const button = (name: string) => {
+  const found = [...container.querySelectorAll('button')].find((b) => b.textContent === name);
+  if (!found) throw new Error(`no ${name} button`);
+  return found;
+};
+
+it('shows the date in the mono font and the language name next to its decorative dot', async () => {
+  await render();
+  const card = cards()[0];
+  expect(card.querySelector('.font-mono')?.textContent).toBe(day('2025-05-01T12:00:00Z'));
+  const dot = card.querySelector('[aria-hidden="true"].rounded-full');
+  expect(dot?.parentElement?.textContent).toBe('TypeScript');
+});
+
+it('says when a search matches nothing, and clearing it brings back the whole list', async () => {
+  await render();
+  const select = container.querySelector('select');
+  search('kotlin');
+  expect(cards()).toHaveLength(0);
+  expect(container.querySelector('ul')?.classList.contains('empty:hidden')).toBe(true);
+  expect(container.querySelector('h3')?.textContent).toBe(
+    'Aucun dépôt ne correspond à «\u00a0kotlin\u00a0»',
+  );
+  act(() => {
+    button('Effacer la recherche').click();
+  });
+  expect(cards()).toHaveLength(3);
+  const input = container.querySelector<HTMLInputElement>('input[type="search"]');
+  expect(input?.value).toBe('');
+  expect(document.activeElement).toBe(input);
+  expect(select?.value ?? '').toBe('');
+  expect(container.querySelector('p[role="status"]')?.textContent).toBe('');
+});
+
+it('wraps the no-match title for a 150-character word instead of widening the page', async () => {
+  await render();
+  const term = 'x'.repeat(150);
+  search(term);
+  const title = container.querySelector('h3');
+  expect(title?.textContent).toBe(`Aucun dépôt ne correspond à «\u00a0${term}\u00a0»`);
+  expect([...(title?.classList ?? [])]).toEqual(
+    expect.arrayContaining(['w-full', 'min-w-0', '[overflow-wrap:anywhere]']),
+  );
+});

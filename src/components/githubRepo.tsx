@@ -1,13 +1,14 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { AlertCircle, FolderGit2, Search, SearchX, Star } from 'lucide-react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { AlertCircle, ArrowRight, Search, SearchX, Star } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Input } from '@/components';
+import { Input, LanguageDot } from '@/components';
 import { profile } from '@/content/profile';
-import { languageColor } from '@/lib/languageColors';
 import { pushedTime, type Repository, visibleRepos } from '@/lib/repos';
 
 // Repos shown at first, and added by each "show more".
 const PAGE_SIZE = 6;
+// Skeleton rows while loading: about what a short list fills, so the panel barely moves.
+const SKELETON_ROWS = 4;
 
 // GitHub allows 60 unauthenticated requests per hour per IP, shared by everyone behind that IP.
 // shortcut: cached for the tab's lifetime only (a reload refetches); use sessionStorage if visitors still hit the limit.
@@ -45,6 +46,13 @@ const GitHubRepos: React.FC<GitHubReposProps> = ({ onCount }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedLanguage, setSelectedLanguage] = useState('');
   const [shown, setShown] = useState(PAGE_SIZE);
+  // Bumped by "Try again": reruns the effect, and the failed request was not cached.
+  const [attempt, setAttempt] = useState(0);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
+  // Set by "Try again" only: a first load or a tab switch never moves the focus.
+  const retrying = useRef(false);
 
   useEffect(() => {
     if (!username.trim()) return;
@@ -65,7 +73,23 @@ const GitHubRepos: React.FC<GitHubReposProps> = ({ onCount }) => {
     return () => {
       active = false;
     };
-  }, [username]);
+  }, [username, attempt]);
+
+  // Once a retry settles, the focus leaves the panel for the search field, or the new alert if it failed again.
+  useEffect(() => {
+    if (!retrying.current || loading) return;
+    if (error) alertRef.current?.focus();
+    else if (loaded) searchRef.current?.focus();
+    else return;
+    retrying.current = false;
+  }, [loading, error, loaded]);
+
+  const retry = () => {
+    retrying.current = true;
+    // The button goes away with the alert: hold the focus on the panel meanwhile.
+    sectionRef.current?.focus();
+    setAttempt((count) => count + 1);
+  };
 
   // Filtered at render time so the cached request keeps the raw list.
   const repos = useMemo(() => visibleRepos(allRepos, profile.hiddenRepos), [allRepos]);
@@ -92,6 +116,14 @@ const GitHubRepos: React.FC<GitHubReposProps> = ({ onCount }) => {
 
   const filtering = searchTerm !== '' || selectedLanguage !== '';
 
+  const clearSearch = () => {
+    setSearchTerm('');
+    setSelectedLanguage('');
+    setShown(PAGE_SIZE);
+    // The button goes away with the empty state: keep the keyboard in the panel.
+    searchRef.current?.focus();
+  };
+
   // The push date, the one the list is sorted by; none for a repo never pushed to.
   const pushedDate = (repo: Repository) => {
     const time = pushedTime(repo);
@@ -113,32 +145,27 @@ const GitHubRepos: React.FC<GitHubReposProps> = ({ onCount }) => {
       className="inline-flex min-h-11 items-center rounded px-1 text-sm font-semibold text-link underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
     >
       {t('github.seeAll')}
+      <ArrowRight className="ml-1 size-4" aria-hidden="true" />
       <span className="sr-only"> {t('projects.newTab')}</span>
     </a>
   );
 
   return (
     <section
+      ref={sectionRef}
+      tabIndex={-1}
       aria-label={t('github.profile')}
-      className="w-full rounded-xl border bg-card p-3 shadow-sm sm:p-4"
+      className="w-full rounded-xl border bg-card p-3 shadow-sm outline-none sm:p-4"
     >
       {repos.length > 0 && (
         <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
-          <a
-            href={`https://github.com/${username}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={t('github.profile')}
-            className="hidden size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:flex"
-          >
-            <FolderGit2 className="size-5" aria-hidden="true" />
-          </a>
           <div className="relative min-w-0 flex-1">
             <Search
               className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
             />
             <Input
+              ref={searchRef}
               type="search"
               value={searchTerm}
               onChange={(e) => {
@@ -147,7 +174,7 @@ const GitHubRepos: React.FC<GitHubReposProps> = ({ onCount }) => {
               }}
               placeholder={t('github.search')}
               aria-label={t('github.search')}
-              className="h-9 border-transparent bg-secondary pl-9"
+              className="h-11 border-transparent bg-secondary pl-9"
             />
           </div>
           {languages.length > 1 && (
@@ -158,7 +185,7 @@ const GitHubRepos: React.FC<GitHubReposProps> = ({ onCount }) => {
                 setShown(PAGE_SIZE);
               }}
               aria-label={t('github.filter')}
-              className="h-9 rounded-md border border-transparent bg-secondary px-2 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="h-11 rounded-md border border-transparent bg-secondary px-3 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
               <option value="">{t('github.filter')}</option>
               {languages.map((language) => (
@@ -180,16 +207,51 @@ const GitHubRepos: React.FC<GitHubReposProps> = ({ onCount }) => {
       )}
 
       {error && (
-        <p
+        // Only before any list was loaded: a failed request never replaces repos already shown.
+        <div
+          ref={alertRef}
           role="alert"
-          className="mb-3 flex items-center gap-2 rounded-md bg-destructive/15 p-3 text-body text-destructive"
+          tabIndex={-1}
+          className="flex flex-col gap-2 rounded-lg border bg-secondary p-4 outline-none sm:p-5"
         >
-          <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
-          {t(`github.${error}`)}
-        </p>
+          <h3 className="flex items-center gap-2 text-base font-bold">
+            <AlertCircle className="size-4 shrink-0 text-destructive-text" aria-hidden="true" />
+            {t('github.errorTitle')}
+          </h3>
+          <p className="text-body text-muted-foreground">{t(`github.${error}`)}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={retry}
+              className="min-h-11 rounded-md bg-card px-4 text-sm font-bold outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {t('github.retry')}
+            </button>
+            {allReposLink}
+          </div>
+        </div>
       )}
 
-      <ul className="flex flex-col divide-y overflow-hidden rounded-lg border">
+      {filtering && filteredRepos.length === 0 && (
+        // A language alone always matches (the list is built from the repos): only a search gets here.
+        <div className="flex flex-col items-center gap-2 rounded-lg bg-secondary px-5 py-7 text-center">
+          <SearchX className="size-8 text-muted-foreground" aria-hidden="true" />
+          <h3 className="w-full min-w-0 text-base font-bold [overflow-wrap:anywhere]">
+            {t('github.noMatch', { term: searchTerm })}
+          </h3>
+          <p className="text-body text-muted-foreground">{t('github.noMatchHint')}</p>
+          <button
+            type="button"
+            onClick={clearSearch}
+            className="min-h-11 rounded-md bg-card px-4 text-sm font-bold outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {t('github.clearSearch')}
+          </button>
+        </div>
+      )}
+
+      {/* Hidden while empty (no match): kept in place so the list stays after the result line. */}
+      <ul className="flex flex-col divide-y overflow-hidden rounded-lg border empty:hidden">
         {filteredRepos.slice(0, shown).map((repo) => (
           <li key={repo.id}>
             <a
@@ -206,7 +268,9 @@ const GitHubRepos: React.FC<GitHubReposProps> = ({ onCount }) => {
                   {repo.name}
                 </span>
                 {pushedDate(repo) && (
-                  <span className="shrink-0 text-sm text-muted-foreground">{pushedDate(repo)}</span>
+                  <span className="shrink-0 font-mono text-sm text-muted-foreground">
+                    {pushedDate(repo)}
+                  </span>
                 )}
               </span>
 
@@ -219,10 +283,7 @@ const GitHubRepos: React.FC<GitHubReposProps> = ({ onCount }) => {
                 <span className="flex shrink-0 items-center gap-3 text-sm text-muted-foreground">
                   {repo.language && (
                     <span className="flex items-center gap-1.5">
-                      <span
-                        className="size-2.5 rounded-full"
-                        style={{ backgroundColor: languageColor(repo.language) }}
-                      />
+                      <LanguageDot name={repo.language} />
                       {repo.language}
                     </span>
                   )}
@@ -275,8 +336,38 @@ const GitHubRepos: React.FC<GitHubReposProps> = ({ onCount }) => {
       )}
 
       {loading && (
-        <div role="status" aria-label={t('github.loading')} className="flex justify-center p-6">
-          <div className="size-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+        <div role="status">
+          <span className="sr-only">{t('github.loading')}</span>
+          {/* Same sizes as the toolbar, the result line and the rows, so nothing jumps when the list arrives. */}
+          <div aria-hidden="true" className="motion-safe:animate-pulse">
+            {/* No flex-1 below sm: in a column its zero basis would squash the search block to nothing. */}
+            <div className="mb-3 flex flex-col gap-2 sm:flex-row">
+              <div className="h-11 rounded-md bg-secondary sm:flex-1" />
+              <div className="h-11 rounded-md bg-secondary sm:w-40" />
+            </div>
+            <div className="mb-2 min-h-5" />
+            <div className="flex flex-col divide-y overflow-hidden rounded-lg border">
+              {Array.from({ length: SKELETON_ROWS }, (_, row) => (
+                <div key={row} className="flex flex-col gap-1 bg-secondary px-4 py-3">
+                  {/* One text-body line (15px × 1.5), then the description (two lines) and language lines, stacked below sm like a real row. */}
+                  <span className="flex h-[1.40625rem] items-center justify-between gap-3">
+                    <span className="h-3.5 w-2/5 rounded bg-muted-foreground/20" />
+                    <span className="h-3 w-20 rounded bg-muted-foreground/15" />
+                  </span>
+                  <span className="flex flex-col gap-1 sm:flex-row sm:justify-between sm:gap-3">
+                    {/* Two lines: descriptions usually fill their line-clamp-2 in this column. */}
+                    <span className="flex h-10 flex-col justify-center gap-2 sm:flex-1">
+                      <span className="h-3 w-full rounded bg-muted-foreground/15" />
+                      <span className="h-3 w-3/5 rounded bg-muted-foreground/15" />
+                    </span>
+                    <span className="flex h-5 items-center">
+                      <span className="h-3 w-16 rounded bg-muted-foreground/15" />
+                    </span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
     </section>
