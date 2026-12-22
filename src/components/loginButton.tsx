@@ -69,14 +69,14 @@ const DiscordLogin: React.FC<DiscordLoginProps> = ({ clientId, redirectUri }) =>
 
   if (!user) {
     return (
+      // Quiet on purpose (design F): one primary button per screen, and this is not it. 44 px target.
       <Button
+        variant="outline"
         onClick={login}
         aria-label={t('header.CTA.login')}
-        className="h-9 gap-1.5 bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+        className="h-11 min-w-11 bg-transparent px-3.5 text-body font-semibold text-foreground shadow-none hover:bg-secondary hover:text-foreground dark:border-border dark:bg-transparent dark:hover:bg-secondary"
       >
-        <svg viewBox="0 0 71 55" fill="currentColor" aria-hidden="true" className="size-4">
-          <path d="M60.1 4.9A58.5 58.5 0 0 0 45.6.4a40 40 0 0 0-1.9 4A54.1 54.1 0 0 0 27.4 4.2 40 40 0 0 0 25.5.4 58.4 58.4 0 0 0 10.9 4.9C1.6 18.7-.9 32.1.3 45.4a58.9 58.9 0 0 0 17.8 9.1 43.6 43.6 0 0 0 3.9-6.3 38.3 38.3 0 0 1-6-2.9l1.5-1.2a42 42 0 0 0 36.1 0l1.5 1.2a38.3 38.3 0 0 1-6 2.9 43.3 43.3 0 0 0 3.8 6.3 58.7 58.7 0 0 0 17.8-9.1c1.5-15.3-2.5-28.6-10.5-40.4ZM23.7 37.3c-3.5 0-6.4-3.2-6.4-7.1s2.8-7.2 6.4-7.2 6.4 3.3 6.4 7.2-2.8 7.1-6.4 7.1Zm23.6 0c-3.5 0-6.4-3.2-6.4-7.1s2.8-7.2 6.4-7.2 6.4 3.3 6.4 7.2-2.8 7.1-6.4 7.1Z" />
-        </svg>
+        <span className="sm:hidden">{t('header.CTA.loginShort')}</span>
         <span className="hidden sm:inline">{t('header.CTA.login')}</span>
       </Button>
     );
@@ -92,20 +92,24 @@ const DiscordLogin: React.FC<DiscordLoginProps> = ({ clientId, redirectUri }) =>
         type="button"
         aria-haspopup="true"
         aria-expanded={menuOpen}
+        // Below sm only the avatar shows, so the button needs a name of its own; it starts with the visible text.
+        aria-label={t('header.CTA.account', {
+          name: user.globalName ? `${user.globalName} @${user.username}` : user.username,
+        })}
         onClick={() => setMenuOpen((open) => !open)}
         onKeyDown={closeOnEscape}
-        className="flex h-9 items-center gap-2 rounded-md bg-secondary px-2 transition-colors hover:bg-accent"
+        className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md bg-secondary px-2 transition-colors hover:bg-accent"
       >
-        <span className="relative">
-          <img src={avatarUrl(user, 48)} alt="" className="size-6 rounded-full" />
-          <span className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-secondary bg-online" />
-        </span>
-        <span className="hidden flex-col text-left sm:flex">
-          <span className="text-sm leading-tight font-semibold">
+        {/* No status dot: the site does not know the visitor's Discord presence. */}
+        <img src={avatarUrl(user, 48)} alt="" className="size-6 rounded-full" />
+        <span className="hidden max-w-36 min-w-0 flex-col text-left sm:flex">
+          <span className="truncate text-sm leading-tight font-semibold">
             {user.globalName ?? user.username}
           </span>
           {user.globalName && (
-            <span className="text-sm leading-tight text-muted-foreground">@{user.username}</span>
+            <span className="truncate text-sm leading-tight text-muted-foreground">
+              @{user.username}
+            </span>
           )}
         </span>
       </button>
@@ -121,7 +125,7 @@ const DiscordLogin: React.FC<DiscordLoginProps> = ({ clientId, redirectUri }) =>
           <Link
             to="/admin"
             onKeyDown={closeOnEscape}
-            className="mb-1 flex w-full items-center gap-2 rounded-md border bg-popover px-3 py-2 text-left text-sm font-medium shadow-lg hover:bg-accent"
+            className="mb-1 flex min-h-11 w-full items-center gap-2 rounded-md border bg-popover px-3 py-2 text-left text-sm font-medium shadow-lg hover:bg-secondary"
           >
             <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
             {t('header.CTA.admin')}
@@ -131,7 +135,7 @@ const DiscordLogin: React.FC<DiscordLoginProps> = ({ clientId, redirectUri }) =>
           type="button"
           onClick={logout}
           onKeyDown={closeOnEscape}
-          className="flex w-full items-center gap-2 rounded-md border bg-popover px-3 py-2 text-left text-sm font-medium text-destructive shadow-lg hover:bg-accent"
+          className="flex min-h-11 w-full items-center gap-2 rounded-md border bg-popover px-3 py-2 text-left text-sm font-medium text-destructive-text shadow-lg hover:bg-secondary"
         >
           <LogOut className="size-4" aria-hidden="true" />
           {t('header.CTA.logout')}
