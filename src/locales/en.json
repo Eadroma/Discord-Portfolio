@@ -207,7 +207,8 @@
     "login": {
       "title": "Admin sign-in",
       "text": "Only the portfolio owner can edit it. Sign in with the Discord account set as admin.",
-      "button": "Sign in with Discord"
+      "button": "Sign in with Discord",
+      "back": "Back to the portfolio"
     },
     "errors": {
       "title": "The admin area is unavailable",
@@ -305,10 +306,15 @@
     },
     "dirty": "Unpublished changes",
     "clean": "Up to date",
+    "blocked": "Publishing blocked",
     "fixErrors": "Some fields need fixing before publishing.",
     "published": "Published to {{branch}}.",
-    "publishedDetail": "Committed to {{branch}}. Vercel builds this branch in a minute or two.",
+    "publishedDetail": "Vercel builds this branch in a minute or two.",
     "seeCommit": "See the commit",
+    "nav": {
+      "label": "Admin sections",
+      "portfolio": "See the portfolio"
+    },
     "conflict": {
       "title": "The profile changed since you opened this page",
       "text": "Someone (another tab, or a commit by hand) published in between. Reload to start from the latest version; your unpublished edits will be lost.",

@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { AlertTriangle, ExternalLink, LogOut, RefreshCw, Send, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, ExternalLink, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import AdminNav from '@/components/admin/AdminNav';
 import ProfileEditor from '@/components/admin/ProfileEditor';
-import type { Profile } from '@/content/profile';
+import PublishBar from '@/components/admin/PublishBar';
+import { profile, type Profile } from '@/content/profile';
 import { readApiError, shownIssues, validateProfile, type Issue } from '@/lib/profileSchema';
 
 type Page =
@@ -17,6 +18,13 @@ type Page =
 
 // Kept across the trip to Discord when the session expires mid-edit, so no work is lost.
 const DRAFT_KEY = 'adminDraft';
+
+const initials = profile.name
+  .split(/\s+/)
+  .map((word) => word[0])
+  .join('')
+  .slice(0, 2)
+  .toUpperCase();
 
 const Admin: React.FC = () => {
   const { t } = useTranslation();
@@ -96,22 +104,38 @@ const Admin: React.FC = () => {
 
   if (page.kind === 'login') {
     return (
-      <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-16 text-center">
-        <ShieldCheck className="size-10 text-primary" aria-hidden="true" />
-        <h1 className="text-2xl font-extrabold">{t('admin.login.title')}</h1>
-        {page.reason && (
-          <p role="alert" className="rounded-md bg-destructive/15 p-3 text-body text-destructive">
-            {t(`admin.errors.${page.reason}`, { defaultValue: t('admin.errors.login') })}
-          </p>
-        )}
-        <p className="text-body text-muted-foreground">{t('admin.login.text')}</p>
-        {/* A full navigation: the server sends the browser to Discord. */}
-        <a
-          href="/api/auth/login"
-          className="rounded-md bg-primary px-5 py-3 text-body font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
-        >
-          {t('admin.login.button')}
-        </a>
+      <div className="grid place-items-center px-4 py-12">
+        <div className="flex w-full max-w-110 flex-col gap-3.5 rounded-xl bg-card p-8 text-center shadow-sm">
+          <span
+            className="grid size-14 place-items-center self-center rounded-2xl bg-primary font-extrabold text-primary-foreground"
+            aria-hidden="true"
+          >
+            {initials}
+          </span>
+          <h1 className="text-2xl font-extrabold">{t('admin.login.title')}</h1>
+          {page.reason && (
+            <p
+              role="alert"
+              className="rounded-md bg-destructive/15 p-3 text-body text-destructive-text"
+            >
+              {t(`admin.errors.${page.reason}`, { defaultValue: t('admin.errors.login') })}
+            </p>
+          )}
+          <p className="text-body text-muted-foreground">{t('admin.login.text')}</p>
+          {/* A full navigation: the server sends the browser to Discord. */}
+          <a
+            href="/api/auth/login"
+            className="flex min-h-12 items-center justify-center rounded-md bg-primary px-5 text-body font-bold text-primary-foreground transition-colors hover:bg-primary-hover"
+          >
+            {t('admin.login.button')}
+          </a>
+          <Link
+            to="/"
+            className="inline-flex min-h-11 items-center justify-center text-body text-link"
+          >
+            {t('admin.login.back')}
+          </Link>
+        </div>
       </div>
     );
   }
@@ -140,6 +164,9 @@ const Admin: React.FC = () => {
     return issue && t(`admin.issues.${issue.code}`);
   };
   const hasErrorsUnder = (prefix: string) => issues.some((i) => i.path.startsWith(prefix));
+  // Server issues stay listed until the next try, so only local ones (and a conflict) block it.
+  const blocked = conflict || (attempted && !validateProfile(draft).ok);
+  const barState = conflict ? 'conflict' : issues.length ? 'errors' : dirty ? 'dirty' : 'clean';
 
   const patch = (edit: (d: Profile) => void) =>
     setDraft((current) => {
@@ -209,87 +236,73 @@ const Admin: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-4 px-3 pt-6 pb-32 sm:px-4">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-3xl font-extrabold">{t('admin.title')}</h1>
-          <p className="text-body text-muted-foreground">{t('admin.subtitle', { branch })}</p>
-        </div>
-        <Button variant="secondary" className="h-11" onClick={() => void logout()}>
-          <LogOut aria-hidden="true" />
-          {t('header.CTA.logout')}
-        </Button>
-      </header>
-
-      {conflict && (
-        <div
-          role="alert"
-          className="flex flex-col gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4"
-        >
-          <p className="text-body font-semibold">{t('admin.conflict.title')}</p>
-          <p className="text-body text-muted-foreground">{t('admin.conflict.text')}</p>
-          <Button variant="secondary" className="h-11 self-start" onClick={() => void load()}>
-            <RefreshCw aria-hidden="true" />
-            {t('admin.conflict.reload')}
-          </Button>
-        </div>
-      )}
-
-      {lastCommit && !dirty && (
-        <p className="flex flex-wrap items-center gap-2 rounded-xl bg-online/15 p-4 text-body">
-          {t('admin.publishedDetail', { branch })}
-          <a
-            href={lastCommit}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-semibold text-link underline-offset-2 hover:underline"
-          >
-            {t('admin.seeCommit')}
-            <ExternalLink className="size-4" aria-hidden="true" />
-          </a>
-        </p>
-      )}
-
-      <ProfileEditor
-        draft={draft}
-        patch={patch}
-        errorAt={errorAt}
-        hasErrorsUnder={hasErrorsUnder}
-      />
-
-      {/* Stays at the bottom of the screen while scrolling through the long form. */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 px-3 py-3 backdrop-blur sm:px-4">
-        <form
-          className="mx-auto flex max-w-4xl flex-wrap items-center gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void publish();
-          }}
-        >
-          <span className="text-sm font-semibold text-muted-foreground" aria-live="polite">
-            {dirty ? t('admin.dirty') : t('admin.clean')}
-          </span>
-          <label htmlFor="commit-message" className="sr-only">
-            {t('admin.message.label')}
-          </label>
-          <Input
-            id="commit-message"
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            placeholder={t('admin.message.placeholder')}
-            maxLength={64}
-            className="h-11 min-w-0 flex-1 basis-48 bg-secondary text-base"
-          />
-          <Button
-            type="submit"
-            disabled={!dirty || publishing}
-            className="h-11 bg-primary px-5 font-semibold text-primary-foreground hover:bg-primary-hover"
-          >
-            <Send aria-hidden="true" />
-            {publishing ? t('admin.actions.publishing') : t('admin.actions.publish')}
-          </Button>
-        </form>
+    <div className="flex flex-col md:min-h-[calc(100dvh-3.5rem)] md:flex-row">
+      <div className="bg-card md:w-60 md:shrink-0">
+        <AdminNav hasErrorsUnder={hasErrorsUnder} onLogout={() => void logout()} />
       </div>
+
+      {/* Anchors land below the fixed navbar and, on narrow screens, the section row. */}
+      <div className="flex w-full max-w-205 min-w-0 flex-col gap-5 px-4 pt-4 pb-[calc(var(--admin-bar-height,8rem)+1.5rem)] md:px-10 md:pt-8 [&_h2[id]]:scroll-mt-44 sm:[&_h2[id]]:scroll-mt-32 md:[&_h2[id]]:scroll-mt-20">
+        <header className="flex flex-col gap-1">
+          <h1 className="text-2xl font-extrabold">{t('admin.title')}</h1>
+          <p className="text-body text-muted-foreground">{t('admin.subtitle', { branch })}</p>
+        </header>
+
+        {conflict && (
+          <div
+            role="alert"
+            className="flex flex-col gap-2 rounded-lg border-t-3 border-idle bg-card px-4 py-3.5"
+          >
+            <p className="text-body font-bold">{t('admin.conflict.title')}</p>
+            <p className="text-body text-muted-foreground">{t('admin.conflict.text')}</p>
+            <Button variant="secondary" className="h-11 self-start" onClick={() => void load()}>
+              <RefreshCw aria-hidden="true" />
+              {t('admin.conflict.reload')}
+            </Button>
+          </div>
+        )}
+
+        {lastCommit && !dirty && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border-t-3 border-online bg-card px-4 py-3.5"
+          >
+            <p className="flex-[1_1_16rem] text-body">
+              <b>{t('admin.published', { branch })}</b>{' '}
+              <span className="text-muted-foreground">{t('admin.publishedDetail')}</span>
+            </p>
+            <a
+              href={lastCommit}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center gap-1 font-bold text-link underline-offset-2 hover:underline"
+            >
+              {t('admin.seeCommit')}
+              <ExternalLink className="size-4" aria-hidden="true" />
+            </a>
+          </div>
+        )}
+
+        <ProfileEditor
+          draft={draft}
+          patch={patch}
+          errorAt={errorAt}
+          hasErrorsUnder={hasErrorsUnder}
+        />
+      </div>
+
+      {/* Hidden right after a publish, as the banner above says it all; back with the next edit. */}
+      {!(lastCommit && !dirty) && (
+        <PublishBar
+          state={barState}
+          dirty={dirty}
+          message={message}
+          onMessage={setMessage}
+          publishing={publishing}
+          blocked={blocked}
+          onPublish={() => void publish()}
+        />
+      )}
     </div>
   );
 };

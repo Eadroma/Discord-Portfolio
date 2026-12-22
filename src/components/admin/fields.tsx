@@ -66,7 +66,7 @@ export const Field: React.FC<FieldProps> = ({
         />
       )}
       {error ? (
-        <p id={`${id}-error`} className="text-sm text-destructive">
+        <p id={`${id}-error`} className="text-sm text-destructive-text">
           {error}
         </p>
       ) : (

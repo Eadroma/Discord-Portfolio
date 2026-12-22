@@ -37,7 +37,9 @@ const ProjectsEditor: React.FC<ProjectsEditorProps> = ({
   return (
     <Section id="admin-projects" title={t('admin.sections.projects')}>
       <p className="-mt-3 text-sm text-muted-foreground">{t('admin.hints.projects')}</p>
-      {errorAt('projects') && <p className="text-sm text-destructive">{errorAt('projects')}</p>}
+      {errorAt('projects') && (
+        <p className="text-sm text-destructive-text">{errorAt('projects')}</p>
+      )}
 
       <ol className="flex flex-col gap-3">
         {projects.map((project, i) => {
@@ -61,7 +63,7 @@ const ProjectsEditor: React.FC<ProjectsEditorProps> = ({
                     </span>
                   )}
                   {hasErrorsUnder(`${at}.`) && (
-                    <span className="flex items-center gap-1 text-sm font-semibold text-destructive">
+                    <span className="flex items-center gap-1 text-sm font-semibold text-destructive-text">
                       <AlertCircle className="size-4" aria-hidden="true" />
                       {t('admin.hasErrors')}
                     </span>
@@ -202,7 +204,7 @@ const ProjectsEditor: React.FC<ProjectsEditorProps> = ({
                       <option value="done">{t('projects.projectStatus.done')}</option>
                     </select>
                     {statusError && (
-                      <p id={`${at}-projectStatus-error`} className="text-sm text-destructive">
+                      <p id={`${at}-projectStatus-error`} className="text-sm text-destructive-text">
                         {statusError}
                       </p>
                     )}
