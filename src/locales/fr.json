@@ -34,11 +34,16 @@
     "seeAll": "Voir tous les dépôts sur GitHub",
     "noDescription": "Aucune description disponible",
     "profile": "Profil GitHub",
-    "rateLimit": "GitHub limite les requêtes depuis votre réseau. Réessayez dans quelques minutes.",
+    "rateLimit": "GitHub limite les requêtes de ton réseau. Réessaie dans quelques minutes, ou ouvre la liste directement sur GitHub.",
     "loadError": "Impossible de charger les dépôts GitHub.",
     "loading": "Chargement des dépôts",
     "showMore_one": "Afficher {{count}} dépôt de plus",
-    "showMore_other": "Afficher {{count}} dépôts de plus"
+    "showMore_other": "Afficher {{count}} dépôts de plus",
+    "errorTitle": "Les dépôts ne se chargent pas pour l’instant",
+    "retry": "Réessayer",
+    "noMatch": "Aucun dépôt ne correspond à « {{term}} »",
+    "noMatchHint": "Essaie un autre mot, ou retire le filtre de langage.",
+    "clearSearch": "Effacer la recherche"
   },
   "discord": {
     "success": "Vous êtes connecté à Discord avec succès !",

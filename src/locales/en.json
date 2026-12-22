@@ -34,11 +34,16 @@
     "seeAll": "See all repositories on GitHub",
     "noDescription": "No description available",
     "profile": "GitHub profile",
-    "rateLimit": "GitHub is limiting requests from your network. Please try again in a few minutes.",
+    "rateLimit": "GitHub is limiting requests from your network. Try again in a few minutes, or open the list directly on GitHub.",
     "loadError": "Could not load the GitHub repositories.",
     "loading": "Loading repositories",
     "showMore_one": "Show {{count}} more repository",
-    "showMore_other": "Show {{count}} more repositories"
+    "showMore_other": "Show {{count}} more repositories",
+    "errorTitle": "The repositories won't load right now",
+    "retry": "Try again",
+    "noMatch": "No repository matches “{{term}}”",
+    "noMatchHint": "Try another word, or remove the language filter.",
+    "clearSearch": "Clear the search"
   },
   "discord": {
     "success": "You are successfully logged in to Discord!",
