@@ -70,4 +70,16 @@ describe('ExperienceCard timeline', () => {
     expect(render()).toContain('<li class="group grid');
     for (const li of items()) expect(li).toContain('bg-border group-last:hidden');
   });
+
+  it('shows stack chips in monospace, without a color dot', () => {
+    const [first] = profile.experiences;
+    first.stack = ['TypeScript'];
+    try {
+      expect(render()).toContain(
+        '<li class="rounded-md bg-secondary px-2 py-0.5 font-mono text-sm">TypeScript</li>',
+      );
+    } finally {
+      delete first.stack;
+    }
+  });
 });

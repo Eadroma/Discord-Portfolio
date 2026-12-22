@@ -2,7 +2,6 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { localize, profile as user, type Experience } from '@/content/profile';
 import { formatMonthYear, monthsBetween } from '@/lib/dates';
-import { languageColor } from '@/lib/languageColors';
 import { cn } from '@/lib/utils';
 import Slot from './Slot';
 import useReveal from './useReveal';
@@ -77,15 +76,7 @@ const ExperienceItem: React.FC<{ experience: Experience }> = ({ experience }) =>
             <Slot label={t('experience.slots.stack')} value={experience.stack}>
               <ul className="flex flex-wrap gap-1.5" aria-label={t('experience.stack')}>
                 {experience.stack?.map((tech) => (
-                  <li
-                    key={tech}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2 py-0.5 text-sm"
-                  >
-                    <span
-                      className="size-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: languageColor(tech) }}
-                      aria-hidden="true"
-                    />
+                  <li key={tech} className="rounded-md bg-secondary px-2 py-0.5 font-mono text-sm">
                     {tech}
                   </li>
                 ))}
