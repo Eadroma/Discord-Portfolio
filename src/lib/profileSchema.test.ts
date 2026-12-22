@@ -111,6 +111,12 @@ describe('validateProfile', () => {
     expect(result.ok && 'problem' in (result.profile.projects?.[0] ?? {})).toBe(false);
   });
 
+  it('limits a project summary to 140 characters per language', () => {
+    const p = structuredClone(example);
+    p.projects[0] = { ...p.projects[0], summary: { en: 'x'.repeat(140), fr: 'x'.repeat(141) } };
+    expect(issuesOf(p)).toEqual([{ path: 'projects.0.summary.fr', code: 'tooLong' }]);
+  });
+
   it('keeps an experience stack and highlight, and omits them when empty', () => {
     const p = clone();
     const xp: Experience[] = p.experiences;

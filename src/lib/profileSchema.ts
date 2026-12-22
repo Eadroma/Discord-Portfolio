@@ -47,6 +47,8 @@ export const PROFILE_LIMITS = {
   stack: 10,
   stackItem: 30,
   highlight: 160,
+  // A pinned card shows the summary in full (design F).
+  summary: 140,
   yearsOfExperience: 80,
   // The repos panel fetches 100 repos at most.
   hiddenRepos: 100,
@@ -281,7 +283,7 @@ export function validateProfile(input: unknown): ProfileValidation {
         slug,
         repo,
         title: text(r.title, `${at}.title`, PROFILE_LIMITS.short),
-        summary: localized(r.summary, `${at}.summary`, PROFILE_LIMITS.status * 2),
+        summary: localized(r.summary, `${at}.summary`, PROFILE_LIMITS.summary),
         stack,
         ...(role ? { role } : {}),
         ...(period ? { period } : {}),

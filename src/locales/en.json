@@ -282,6 +282,7 @@
       "hiddenRepos": "Repository names left out of the home page list, separated by commas. Forks, archived repositories and those without a description are already hidden.",
       "images": "Put the file in public/projects/ and write /projects/<file>, or paste an https link. The first one is the cover.",
       "highlight": "One sentence, 160 characters at most.",
+      "summary": "Shown in full on the pinned cards: {{max}} characters at most per language (English {{en}}, French {{fr}}).",
       "yearsOfExperience": "Whole number, shown in the profile header. Leave empty to hide it."
     },
     "lang": {
@@ -324,6 +325,7 @@
     "issues": {
       "required": "Required.",
       "tooLong": "Too long.",
+      "summaryTooLong": "Too long: {{max}} characters at most.",
       "tooMany": "Too many items.",
       "invalidEmail": "Not a valid email address.",
       "invalidUrl": "Must be an https:// link.",

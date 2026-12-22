@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { AlertCircle, ArrowDown, ArrowUp, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Localized, Profile, Project } from '@/content/profile';
+import { PROFILE_LIMITS } from '@/lib/profileSchema';
 import { Field, ListField, LocalizedField, Section } from './fields';
 
 interface ProjectsEditorProps {
@@ -27,6 +28,14 @@ const ProjectsEditor: React.FC<ProjectsEditorProps> = ({
     en: errorAt(`${path}.en`) ?? errorAt(path),
     fr: errorAt(`${path}.fr`),
   });
+  // A summary too long for its pinned card says how long it may be.
+  const summaryErrors = (path: string) => {
+    const errors = localizedErrors(path);
+    const tooLong = t('admin.issues.tooLong');
+    const clear = (error?: string) =>
+      error === tooLong ? t('admin.issues.summaryTooLong', { max: PROFILE_LIMITS.summary }) : error;
+    return { en: clear(errors.en), fr: clear(errors.fr) };
+  };
   // Every edit goes through the draft's own projects array, created on first use.
   const editProjects = (edit: (list: Project[]) => void) =>
     patch((d) => {
@@ -135,9 +144,14 @@ const ProjectsEditor: React.FC<ProjectsEditorProps> = ({
                   <LocalizedField
                     id={`${at}-summary`}
                     label={t('admin.fields.summary')}
+                    hint={t('admin.hints.summary', {
+                      max: PROFILE_LIMITS.summary,
+                      en: project.summary.en.trim().length,
+                      fr: project.summary.fr.trim().length,
+                    })}
                     value={project.summary}
                     onChange={(v) => edit((p) => (p.summary = v))}
-                    errors={localizedErrors(`${at}.summary`)}
+                    errors={summaryErrors(`${at}.summary`)}
                     multiline
                   />
 
