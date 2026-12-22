@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ExperienceCard, GithubRepo, PersonalCard, PinnedProjects } from '@/components';
+import { ProfileDetails } from '@/components/PersonalCard';
 import ProfileTabs from '@/components/ProfileTabs';
 import { profile } from '@/content/profile';
 
@@ -31,7 +32,7 @@ const Home: React.FC = () => {
   // Displayable repos: undefined while the list loads, null if it failed.
   const [repoCount, setRepoCount] = useState<number | null>();
 
-  // A link to /#projets (on load or from the navbar) opens its tab, shows the tabs and focuses it.
+  // A link to /#projets (on load) opens its tab, shows the tabs and focuses it.
   // key re-runs it when the same link is clicked again.
   useEffect(() => {
     if (fromTab) return;
@@ -64,7 +65,7 @@ const Home: React.FC = () => {
     {
       id: 'parcours',
       label: t('profileTabs.experience'),
-      panel: <ExperienceCard variant="full" />,
+      panel: <ExperienceCard />,
     },
     ...(hasRepos()
       ? [
@@ -86,16 +87,20 @@ const Home: React.FC = () => {
   ];
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-4 px-3 py-4 sm:px-4 lg:flex-row lg:items-start">
-      <PersonalCard />
-      <ProfileTabs
-        id={TABS_ID}
-        label={t('profileTabs.label')}
-        tabs={tabs}
-        selected={selected}
-        onSelect={select}
-        className="min-w-0 flex-1"
-      />
+    <div className="mx-auto flex max-w-[1200px] flex-col gap-6 px-3 py-3 sm:px-6 sm:py-6">
+      <div>
+        <PersonalCard />
+        {/* The tab list closes the profile card: square top edge, its top border under the header. */}
+        <ProfileTabs
+          id={TABS_ID}
+          label={t('profileTabs.label')}
+          tabs={tabs}
+          selected={selected}
+          onSelect={select}
+          className="min-w-0 [&>[role=tablist]]:rounded-t-none [&>[role=tablist]]:rounded-b-2xl"
+        />
+      </div>
+      <ProfileDetails />
     </div>
   );
 };

@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   onCount: undefined as ((count: number | null) => void) | undefined,
 }));
 vi.mock('@/components', () => ({
-  PersonalCard: () => null,
+  PersonalCard: () => <header />,
   PinnedProjects: () => null,
   GithubRepo: ({ onCount }: { onCount: (count: number | null) => void }) => {
     mocks.onCount = onCount;
@@ -20,6 +20,7 @@ vi.mock('@/components', () => ({
   },
   ExperienceCard: () => null,
 }));
+vi.mock('@/components/PersonalCard', () => ({ ProfileDetails: () => null }));
 vi.mock('@/content/profile', () => ({ profile: { socials: mocks.socials } }));
 
 let container: HTMLDivElement;
@@ -141,4 +142,10 @@ it('puts the clicked tab in the URL, replacing the entry and without scrolling',
   });
   expect(selectedId()).toBe('projets-tab');
   expect(router.state.location.hash).toBe('#projets');
+});
+
+it('puts the tab list right under the profile header, in the same card', () => {
+  open('/');
+  const tabs = container.querySelector('[role=tablist]');
+  expect(tabs?.parentElement?.previousElementSibling?.tagName).toBe('HEADER');
 });
