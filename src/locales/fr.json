@@ -182,6 +182,7 @@
   "experience": {
     "timeline": "Parcours",
     "present": "aujourd’hui",
+    "upcoming": "À venir",
     "duration": {
       "years_one": "{{count}} an",
       "years_other": "{{count}} ans",
