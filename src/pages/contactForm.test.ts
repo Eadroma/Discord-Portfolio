@@ -10,7 +10,9 @@ import {
   NEW_DRAFT,
   postContact,
   prepareContact,
+  insertReply,
   revealDelta,
+  revealView,
 } from './contactForm';
 
 const valid = { name: 'Ada', email: 'ada@example.com', phone: '', message: 'Hello' };
@@ -226,7 +228,52 @@ describe('revealDelta', () => {
     expect(revealDelta({ top: 20, bottom: 320 }, phone)).toBe(20 - 109);
   });
 
+  it('keeps a wanted scroll only as far as the element stays whole', () => {
+    // 360x640, composer in the flow: the band runs from 109 to 632 once the gaps are off.
+    const view = { top: 101, bottom: 640 };
+    expect(revealDelta({ top: 300, bottom: 500 }, view, 100)).toBe(100);
+    expect(revealDelta({ top: 300, bottom: 500 }, view, 400)).toBe(300 - 109);
+    expect(revealDelta({ top: 500, bottom: 700 }, view, 20)).toBe(700 - 632);
+    expect(revealDelta({ top: 50, bottom: 150 }, view, 400)).toBe(50 - 109);
+  });
+
   it('uses the window bottom when the composer is off screen (desktop)', () => {
     expect(revealDelta({ top: 600, bottom: 950 }, { top: 57, bottom: 900 })).toBe(950 - 892);
+  });
+});
+
+describe('revealView', () => {
+  it('stops above a sticky composer', () => {
+    expect(revealView(101, 311, 844)).toEqual({ top: 101, bottom: 311 });
+  });
+
+  it('uses the window bottom when the composer sits in the flow (360x640)', () => {
+    expect(revealView(101, null, 640)).toEqual({ top: 101, bottom: 640 });
+  });
+
+  it('never goes past the window, nor above it when the navbar scrolled away', () => {
+    expect(revealView(-20, 900, 640)).toEqual({ top: 0, bottom: 640 });
+  });
+
+  it('lets revealDelta use the whole height under the navbar when the composer is not sticky', () => {
+    // A 300 px error box ending at 700 px on a 360x640 phone: its bottom lands 8 px above 640.
+    const view = revealView(101, null, 640);
+    expect(revealDelta({ top: 400, bottom: 700 }, view)).toBe(700 - 632);
+    // Already whole between the navbar and the window bottom: no scroll, though a sticky
+    // composer from 311 px would have covered it.
+    expect(revealDelta({ top: 350, bottom: 600 }, view)).toBe(0);
+  });
+});
+
+describe('insertReply', () => {
+  const reply = { id: 9 };
+
+  it('puts the reply right after its message, before messages sent since', () => {
+    expect(insertReply([{ id: 1 }, { id: 2 }], 1, reply)).toEqual([{ id: 1 }, reply, { id: 2 }]);
+  });
+
+  it('appends after the last message, or when its message is gone', () => {
+    expect(insertReply([{ id: 1 }], 1, reply)).toEqual([{ id: 1 }, reply]);
+    expect(insertReply([{ id: 1 }], 5, reply)).toEqual([{ id: 1 }, reply]);
   });
 });

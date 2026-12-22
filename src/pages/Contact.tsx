@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCheck, CircleAlert, SendHorizontal } from 'lucide-react';
 import { SITE_HEADER_ID } from '@/components/Navbar';
@@ -18,7 +18,9 @@ import {
   NEW_DRAFT,
   postContact,
   prepareContact,
+  insertReply,
   revealDelta,
+  revealView,
   SUBJECTS,
   TYPING_DELAY,
 } from './contactForm';
@@ -74,6 +76,8 @@ const lineButton =
 const boxButton =
   'flex min-h-11 items-center rounded-md px-4 font-semibold outline-none transition-[background-color] duration-(--dur-fast) ease-(--ease-out) focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-secondary';
 
+const ERROR_BOX_ID = 'contact-error-box';
+
 // Under a message the server did not take: email, copy and retry. `copied`: null before any copy.
 const ErrorBox: React.FC<{
   mailto: string;
@@ -82,17 +86,38 @@ const ErrorBox: React.FC<{
   copied: boolean | null;
   onCopy: () => void;
   onRetry: () => void;
-}> = ({ mailto, box, long, copied, onCopy, onRetry }) => {
+  /** The box goes while it holds focus: focus must land somewhere, never on <body>. */
+  onFocusLost: () => void;
+}> = ({ mailto, box, long, copied, onCopy, onRetry, onFocusLost }) => {
   const { t } = useTranslation();
+  const ref = useRef<HTMLDivElement>(null);
+  const focusLost = useRef(onFocusLost);
+  useLayoutEffect(() => {
+    focusLost.current = onFocusLost;
+  });
+  // A layout cleanup runs while the box is still in the page, so it can tell where focus is.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    return () => {
+      if (el?.contains(document.activeElement)) focusLost.current();
+    };
+  }, []);
   return (
+    // Not an alert: every send that opens it moves focus here, which says its title and text.
+    // The ring shows on that focus too, even after a click on Send (hence focus:, not focus-visible:).
     <div
-      id="contact-error-box"
+      id={ERROR_BOX_ID}
       tabIndex={-1}
-      className="flex max-w-[560px] flex-col gap-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg border-t-3 border-destructive bg-secondary p-3.5 transition-[opacity,translate] duration-(--dur-fast) ease-(--ease-out) starting:opacity-0 motion-safe:starting:-translate-y-(--dist-sm)"
+      role="group"
+      aria-labelledby={`${ERROR_BOX_ID}-title`}
+      aria-describedby={`${ERROR_BOX_ID}-text`}
+      ref={ref}
+      className="flex max-w-[560px] flex-col gap-2.5 outline-none focus:ring-2 focus:ring-ring rounded-lg border-t-3 border-destructive bg-secondary p-3.5 transition-[opacity,translate] duration-(--dur-fast) ease-(--ease-out) starting:opacity-0 motion-safe:starting:-translate-y-(--dist-sm)"
     >
-      {/* Only the explanation is the alert: the buttons and the copy note below stay out of it. */}
-      <div role="alert" className="flex flex-col gap-2.5">
-        <p className="font-bold">{t('contact.fallback.title')}</p>
+      <p id={`${ERROR_BOX_ID}-title`} className="font-bold">
+        {t('contact.fallback.title')}
+      </p>
+      <div id={`${ERROR_BOX_ID}-text`} className="flex flex-col gap-2.5">
         <p className="text-body">{t(box.text)}</p>
         {long && <p className="text-body">{t('contact.fallback.long')}</p>}
       </div>
@@ -120,6 +145,22 @@ const ErrorBox: React.FC<{
     </div>
   );
 };
+
+/**
+ * Where an element shows whole. Not scrollIntoView: it ignores the fixed navbar and the composer,
+ * sticky on tall phones. Asked of the style, not a copy of the media query: only a sticky
+ * composer covers the page.
+ */
+function revealBand(form: HTMLFormElement | null) {
+  const navbar = document.getElementById(SITE_HEADER_ID)?.getBoundingClientRect().bottom ?? 0;
+  const sticky = form && getComputedStyle(form).position === 'sticky';
+  return revealView(navbar, sticky ? form.getBoundingClientRect().top : null, window.innerHeight);
+}
+
+function scrollPage(top: number) {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollBy({ top, behavior: reduce ? 'auto' : 'smooth' });
+}
 
 const Contact: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -152,35 +193,31 @@ const Contact: React.FC = () => {
   }, []);
 
   // Keep the newest message in view, like a chat. Scrolls only as far as needed: the end of the
-  // thread just above the composer (pinned under sm), and the composer on screen.
+  // thread just above the composer (pinned under sm when 700px tall), and the composer on screen.
+  // When an error box opens under a failed message, it comes first: shown whole, buttons included,
+  // even if a composer in the flow (short screens) then drops partly below the window.
   useEffect(() => {
     const end = endRef.current?.getBoundingClientRect();
-    const form = formRef.current?.getBoundingClientRect();
+    const form = formRef.current;
     if (!thread.length || !end || !form) return;
-    const gap = Math.max(end.bottom - form.top, form.bottom - window.innerHeight);
-    if (gap <= 0) return;
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.scrollBy({ top: gap, behavior: reduce ? 'auto' : 'smooth' });
-    // Again when an error box opens under a failed message, so its buttons are on screen.
+    const rect = form.getBoundingClientRect();
+    const gap = Math.max(0, end.bottom - rect.top, rect.bottom - window.innerHeight);
+    const box = document.getElementById(ERROR_BOX_ID);
+    const top = box ? revealDelta(box.getBoundingClientRect(), revealBand(form), gap) : gap;
+    if (top) scrollPage(top);
   }, [thread]);
 
   useEffect(() => {
     if (!focusTo) return;
     const target = document.getElementById(
-      focusTo.box ? 'contact-error-box' : `contact-sent-${focusTo.id}`,
+      focusTo.box ? ERROR_BOX_ID : `contact-sent-${focusTo.id}`,
     );
     if (!target) return;
     target.focus({ preventScroll: true });
-    // Not scrollIntoView: it ignores the fixed navbar and the composer, sticky on phones.
-    const navbar = document.getElementById(SITE_HEADER_ID)?.getBoundingClientRect().bottom ?? 0;
-    const form = formRef.current?.getBoundingClientRect().top ?? window.innerHeight;
-    const top = revealDelta(target.getBoundingClientRect(), {
-      top: Math.max(0, navbar),
-      bottom: Math.min(window.innerHeight, form),
-    });
-    if (!top) return;
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.scrollBy({ top, behavior: reduce ? 'auto' : 'smooth' });
+    // A box opens with a thread change in the same batch: the effect above already revealed it.
+    if (focusTo.box) return;
+    const top = revealDelta(target.getBoundingClientRect(), revealBand(formRef.current));
+    if (top) scrollPage(top);
     // Set in the same batch as the thread change, so one run per request: later updates never steal focus.
   }, [focusTo]);
 
@@ -251,20 +288,20 @@ const Contact: React.FC = () => {
       later(TYPING_DELAY, () => setTyping(true));
       later(AUTO_REPLY_DELAY, () => {
         setTyping(false);
-        setThread((list) => [
-          ...list,
-          {
+        setThread((list) =>
+          insertReply<Entry>(list, entry.id, {
             id: nextId.current++,
             kind: 'auto',
             name: entry.name.trim().split(/\s+/)[0],
             email: entry.body.email,
-          },
-        ]);
+          }),
+        );
       });
     } finally {
       setSending(false);
-      if (fromThread) {
-        // The bubble moved to the end: focus follows it, or its error box when one opens.
+      if (fromThread || boxed) {
+        // The bubble moved to the end: focus follows it. An error box that opens takes focus
+        // wherever the send came from, so its buttons are next on Tab, even on a short screen.
         setFocusTo({ id: entry.id, box: boxed });
       } else {
         // The disabled send button dropped focus to <body>: give it back to the message.
@@ -567,6 +604,9 @@ const Contact: React.FC = () => {
                 copied={copied?.id === boxed.id ? copied.ok : null}
                 onCopy={() => void copy(boxed)}
                 onRetry={() => void retry(boxed)}
+                onFocusLost={() => {
+                  setFocusTo({ id: boxed.id, box: false });
+                }}
               />
             </div>
           )}
@@ -576,8 +616,9 @@ const Contact: React.FC = () => {
             {copied?.ok === false && t('contact.fallback.copyFailed')}
           </p>
           {/* Reserved 28px line, so the dots never push the thread. Decorative: the reply itself is announced. */}
+          {/* No dots under an error box: the reply they announce lands above the failed message. */}
           <div ref={endRef} aria-hidden="true" className="h-7 px-4">
-            {typing && (
+            {typing && !boxed && (
               <p className="flex h-full items-center gap-2 text-sm text-muted-foreground transition-[opacity,translate] duration-(--dur-fast) ease-(--ease-out) starting:opacity-0 motion-safe:starting:translate-y-(--dist-sm)">
                 <span className="flex gap-1">
                   {['', '[animation-delay:150ms]', '[animation-delay:300ms]'].map((delay) => (
@@ -593,7 +634,8 @@ const Contact: React.FC = () => {
           </div>
         </div>
 
-        {/* Pinned to the bottom under sm, so a new message never pushes it down (CLS 0). */}
+        {/* Pinned to the bottom under sm, so a new message never pushes it down (CLS 0); only from
+            700px tall: on a shorter screen it would cover the error box, so it stays in the flow. */}
         <form
           ref={formRef}
           noValidate
@@ -601,7 +643,7 @@ const Contact: React.FC = () => {
             e.preventDefault();
             void send(e.currentTarget);
           }}
-          className="grid gap-2.5 border-t bg-card px-4 pt-3 pb-4 max-sm:sticky max-sm:bottom-0"
+          className="grid gap-2.5 border-t bg-card px-4 pt-3 pb-4 max-sm:bottom-0 max-sm:[@media(min-height:700px)]:sticky"
         >
           {/* Honeypot: hidden from people and screen readers, bots fill it in */}
           <input

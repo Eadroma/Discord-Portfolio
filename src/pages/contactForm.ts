@@ -77,20 +77,47 @@ export function formatCount(count: number, language: string | undefined): string
 export const REVEAL_GAP = 8;
 
 /**
+ * The band an element must fit in to be seen: under the fixed navbar, and above the composer
+ * only while it is sticky (`composerTop` null when it sits in the flow and covers nothing).
+ */
+export function revealView(
+  navbarBottom: number,
+  composerTop: number | null,
+  windowHeight: number,
+): { top: number; bottom: number } {
+  return {
+    top: Math.max(0, navbarBottom),
+    bottom: Math.min(windowHeight, composerTop ?? windowHeight),
+  };
+}
+
+/**
  * How far to scroll so `target` shows whole between `view.top` (under the fixed navbar) and
- * `view.bottom` (above the composer, sticky on phones). An element taller than that space gets
- * its top under the navbar. Positive scrolls down; 0 when it is already in view.
+ * `view.bottom` (above the composer when sticky, else the window bottom: see revealView).
+ * `wanted` is a scroll the caller would like anyway (say, to bring the composer on screen): it
+ * is kept as far as `target` stays whole. An element taller than the space gets its top under
+ * the navbar. Positive scrolls down; 0 when it is already in view and nothing is wanted.
  */
 export function revealDelta(
   target: { top: number; bottom: number },
   view: { top: number; bottom: number },
+  wanted = 0,
   gap = REVEAL_GAP,
 ): number {
   const top = view.top + gap;
   const bottom = view.bottom - gap;
-  if (target.top < top || target.bottom - target.top > bottom - top) return target.top - top;
-  if (target.bottom > bottom) return target.bottom - bottom;
-  return 0;
+  if (target.bottom - target.top > bottom - top) return target.top - top;
+  return Math.min(Math.max(wanted, target.bottom - bottom), target.top - top);
+}
+
+/**
+ * The auto reply goes right after the message it answers, not at the end: a message sent since
+ * (failed, say) stays the last one, and keeps its error box. Appended if that message is gone.
+ */
+export function insertReply<T extends { id: number }>(thread: T[], after: number, reply: T): T[] {
+  const at = thread.findIndex((e) => e.id === after);
+  if (at < 0) return [...thread, reply];
+  return [...thread.slice(0, at + 1), reply, ...thread.slice(at + 1)];
 }
 
 /** A slow server must not leave the visitor waiting forever: past this, the send counts as failed. */

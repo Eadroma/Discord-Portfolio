@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import i18n from '@/i18n';
 import fr from '@/locales/fr.json';
 import { SITE_HEADER_ID } from '@/components/Navbar';
 import Contact from './Contact';
+import { AUTO_REPLY_DELAY, TYPING_DELAY } from './contactForm';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const container = document.createElement('div');
@@ -65,11 +66,11 @@ async function click(button: Element | undefined) {
   });
 }
 
-/** The error box: there is at most one, and its explanation is the only alert. */
+/** The error box: there is at most one. */
 function errorBox() {
-  const alerts = container.querySelectorAll('[role="alert"]');
-  expect(alerts.length).toBeLessThanOrEqual(1);
-  return alerts.length ? alerts[0].parentElement : null;
+  const boxes = container.querySelectorAll('#contact-error-box');
+  expect(boxes.length).toBeLessThanOrEqual(1);
+  return boxes.length ? boxes[0] : null;
 }
 
 async function failSend() {
@@ -89,37 +90,134 @@ const copyRegion = () => container.querySelector('#contact-copy-status');
 const live = '[aria-live], [role="log"], [role="status"], [role="alert"]';
 
 describe('Contact error box', () => {
-  it('stays out of every live region, buttons included; only its explanation is the alert', async () => {
+  it('is no alert and stays out of every live region: focus announces it, named by its title', async () => {
     const box = await failSend();
     expect(box.textContent).toContain(fr.contact.fallback.title);
     const buttons = box.querySelectorAll('a, button');
     expect(buttons.length).toBe(3);
-    for (const b of buttons) expect(b.closest(live)).toBeNull();
-    expect(box.parentElement?.closest(live)).toBeNull();
-    expect(box.querySelector('[role="alert"]')?.textContent).toContain(fr.contact.fallback.text);
-    expect(box.querySelector('[aria-live]')).toBeNull();
+    expect(box.closest(live)).toBeNull();
+    expect(box.querySelector(live)).toBeNull();
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    const ref = (attr: string) =>
+      document.getElementById(box.getAttribute(attr) ?? '')?.textContent;
+    expect(ref('aria-labelledby')).toBe(fr.contact.fallback.title);
+    expect(ref('aria-describedby')).toContain(fr.contact.fallback.text);
   });
 
-  it('announces "Message copié" once, in a single polite region', async () => {
-    const writeText = vi.fn(() => Promise.resolve());
+  it('takes focus after a failed send from the composer, with the typed text kept', async () => {
     const box = await failSend();
-    vi.stubGlobal('navigator', { clipboard: { writeText } });
-    await click(button(box, fr.contact.fallback.copy));
-    expect(writeText).toHaveBeenCalledWith('Bonjour');
-    // Said by one live region only: the button label and the visible note are not live.
-    const saying = [...container.querySelectorAll(live)].filter((r) =>
-      r.textContent?.includes(fr.contact.fallback.copied),
+    expect(document.activeElement).toBe(box);
+    expect(box.getAttribute('tabindex')).toBe('-1');
+    expect(container.querySelector<HTMLTextAreaElement>('#contact-message')?.value).toBe('Bonjour');
+  });
+
+  // happy-dom does not move focus on Tab: the order is the DOM order of what Tab can reach.
+  it('leads Tab from the box through its buttons, then down the form to the message field', async () => {
+    const box = await failSend();
+    const tabbable = [
+      ...container.querySelectorAll<HTMLElement>('a[href], button, input, textarea, [tabindex]'),
+    ].filter((el) => el.tabIndex >= 0 && !(el as HTMLButtonElement).disabled);
+    const after = tabbable.filter(
+      (el) => box.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING,
     );
-    expect(saying).toEqual([copyRegion()]);
-    expect(copyRegion()?.getAttribute('aria-live')).toBe('polite');
-    expect(copyRegion()?.textContent).toBe(fr.contact.fallback.copied);
+    const buttons = [...box.querySelectorAll('a, button')];
+    expect(after.slice(0, 3)).toEqual(buttons);
+    expect(buttons.map((b) => b.textContent)).toEqual([
+      fr.contact.fallback.button,
+      fr.contact.fallback.copy,
+      fr.contact.delivery.retry,
+    ]);
+    // Then the form, in order, with nothing outside it in between: name, email, message.
+    const message = after.findIndex((el) => el.id === 'contact-message');
+    expect(message).toBeGreaterThan(2);
+    const between = after.slice(3, message + 1);
+    for (const el of between) expect(el.closest('form')).not.toBeNull();
+    expect(between.map((el) => el.id)).toEqual([
+      'contact-name',
+      'contact-email',
+      'contact-message',
+    ]);
+  });
+});
+
+describe('Contact error box and the auto reply', () => {
+  // The auto reply comes AUTO_REPLY_DELAY after a sent message: a second message that fails
+  // before then must keep its box, and the focus, once the reply lands.
+  it('keeps the box and its focus when an earlier auto reply lands', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    await send('Premier', 200);
+    await send('Second');
+    const box = errorBox();
+    expect(document.activeElement).toBe(box);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(AUTO_REPLY_DELAY + 100);
+    });
+    // The reply to "Premier" is in, before "Second": the failed message stays the last one.
+    const items = [...container.querySelectorAll('ol > li')];
+    // The greeting, "Premier", its reply, then "Second".
+    expect(items).toHaveLength(4);
+    expect(items[1].textContent).toContain('Premier');
+    expect(items[2].textContent).toContain(fr.contact.conversation.auto);
+    expect(items[3].textContent).toContain('Second');
+    expect(errorBox()).toBe(box);
+    expect(document.activeElement).toBe(box);
   });
 
-  it('announces the manual-copy hint once when copying fails', async () => {
+  it('shows no typing dots under the box while an earlier reply is on its way', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const typing = () => container.textContent?.includes(fr.contact.delivery.typing);
+    await send('Premier', 200);
+    await send('Second');
+    expect(errorBox()).not.toBeNull();
+    // Past TYPING_DELAY, before AUTO_REPLY_DELAY: the dots would be on.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(TYPING_DELAY + 100);
+    });
+    expect(typing()).toBe(false);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(AUTO_REPLY_DELAY);
+    });
+    expect(typing()).toBe(false);
+    expect(errorBox()).not.toBeNull();
+  });
+
+  it('still shows the typing dots after a sent message', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    await send('Premier', 200);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(TYPING_DELAY + 100);
+    });
+    expect(container.textContent).toContain(fr.contact.delivery.typing);
+  });
+
+  it('never drops focus to <body> when the box goes while focused', async () => {
     const box = await failSend();
-    vi.stubGlobal('navigator', {});
-    await click(button(box, fr.contact.fallback.copy));
-    expect(copyRegion()?.textContent).toBe(fr.contact.fallback.copyFailed);
+    const [failed] = bubbles();
+    expect(document.activeElement).toBe(box);
+    // A new message from the composer (submitted from elsewhere) takes the last place: the box
+    // goes with focus inside. The send stays pending, so nothing else moves focus yet.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => {})),
+    );
+    act(() => {
+      type('#contact-message', 'Autre chose');
+    });
+    await act(async () => {
+      container.querySelector('form')?.requestSubmit();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(errorBox()).toBeNull();
+    expect(document.activeElement).toBe(failed);
   });
 });
 
@@ -174,8 +272,8 @@ describe('Contact short line', () => {
     expect(document.activeElement).toBe(bubbles()[0]);
 
     await send('Second');
-    // Back from the composer: focus stays in the field.
-    expect(document.activeElement?.id).toBe('contact-message');
+    // From the composer too, the box that opens takes focus.
+    expect(document.activeElement?.id).toBe('contact-error-box');
     const [first] = bubbles();
     expect(first.textContent).toBe('Bonjour');
     await click(button(item(first), fr.contact.delivery.retry));
@@ -194,7 +292,7 @@ describe('Contact short line', () => {
     await send('Premier');
     await send('Second');
     // The newer failure has the box; the older one keeps the short line.
-    expect(errorBox()?.querySelector('[role="alert"]')).not.toBeNull();
+    expect(errorBox()).not.toBeNull();
     const [first] = bubbles();
     expect(first.textContent).toBe('Premier');
     await click(button(item(first), fr.contact.delivery.retry));
@@ -211,41 +309,63 @@ describe('Contact short line', () => {
     expect(button(item(bubbles()[0]), fr.contact.delivery.retry)).toBeDefined();
   });
 
-  // A 360x640 phone, as happy-dom has no layout: navbar to 101 px, composer from 311 px.
-  // 194 px of space once the 8 px gaps are off: a 180 px box under the composer lands with its
-  // bottom 8 px above it; a box under the navbar lands with its top 8 px below it.
+  // happy-dom has no layout, so the rects are set by hand; the navbar ends at 101 px and the
+  // composer is 329 px tall. A 390x844 phone has it sticky from 311 px: 194 px of space once the
+  // 8 px gaps are off, so a box under the composer lands with its bottom 8 px above it, and a box
+  // under the navbar with its top 8 px below it. A 360x640 phone keeps the composer in the flow,
+  // after the thread: the box only has to clear the window bottom (640 - 8), and the page goes
+  // on toward the whole composer only as long as the box stays whole (its top at 109 px).
   it.each([
-    ['under the composer', 420, 600, 600 - 303],
-    ['under the navbar', 50, 150, 50 - 109],
+    ['390x844, retried, under the composer', true, 844, true, 311, 420, 600, 600 - 303],
+    ['390x844, retried, under the navbar', true, 844, true, 311, 50, 150, 50 - 109],
+    ['390x844, from the composer', false, 844, true, 311, 420, 600, 600 - 303],
+    ['360x640, retried, below the window', true, 640, false, 720, 500, 700, 500 - 109],
+    ['360x640, retried, under the navbar', true, 640, false, 720, 50, 150, 50 - 109],
+    ['360x640, from the composer', false, 640, false, 720, 500, 700, 500 - 109],
+    // 1440x900: the box is short and the composer comes whole on screen, 84 px down.
+    ['1440x900, from the composer', false, 900, false, 655, 377, 551, 655 + 329 - 900],
+    // Only the computed position counts: a composer in the flow covers nothing, wherever it is.
+    ['360x640, composer in the flow on screen', true, 640, false, 311, 500, 700, 700 - 632],
   ])(
-    'scrolls the focused box clear of the navbar and of the sticky composer (%s)',
-    async (_case, boxTop, boxBottom, expected) => {
+    'scrolls the error box clear of the navbar and of a sticky composer (%s)',
+    async (_case, retried, height, sticky, formTop, boxTop, boxBottom, expected) => {
       const navbar = document.createElement('header');
       navbar.id = SITE_HEADER_ID;
       document.body.prepend(navbar);
-      vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(640);
+      onTestFinished(() => {
+        navbar.remove();
+      });
+      vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(height);
       const rect = (top: number, bottom: number) => ({ top, bottom }) as DOMRect;
       vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
         this: Element,
       ) {
         if (this === navbar) return rect(0, 101);
+        if (this.tagName === 'FORM') return rect(formTop, formTop + 329);
         if (this.id === 'contact-error-box') return rect(boxTop, boxBottom);
         return rect(0, 0);
       });
-      const form = container.querySelector('form');
-      if (!form) throw new Error('no form');
-      // On the instance: happy-dom's form does not go through the prototype spy.
-      vi.spyOn(form, 'getBoundingClientRect').mockReturnValue(rect(311, 640));
+      // No stylesheet either: the media query's answer is the form's computed position.
+      const realStyle = window.getComputedStyle.bind(window);
+      vi.stubGlobal('getComputedStyle', (el: Element) =>
+        el.tagName === 'FORM'
+          ? ({ position: sticky ? 'sticky' : 'static' } as CSSStyleDeclaration)
+          : realStyle(el),
+      );
       const scrollBy = vi.fn();
       vi.stubGlobal('scrollBy', scrollBy);
 
-      await send('Premier');
-      await send('Second');
-      scrollBy.mockClear();
-      await click(button(item(bubbles()[0]), fr.contact.delivery.retry));
+      if (retried) {
+        await send('Premier');
+        await send('Second');
+        scrollBy.mockClear();
+        await click(button(item(bubbles()[0]), fr.contact.delivery.retry));
+      } else {
+        await send('Premier');
+      }
+      // Wherever the send came from, the box that opened holds the focus.
       expect(document.activeElement?.id).toBe('contact-error-box');
       expect(scrollBy).toHaveBeenLastCalledWith({ top: expected, behavior: 'smooth' });
-      navbar.remove();
     },
   );
 });
