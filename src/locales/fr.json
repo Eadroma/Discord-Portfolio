@@ -377,15 +377,13 @@
     "notFound": "Page introuvable"
   },
   "profileHeader": {
-    "handleSlot": "Pseudo Discord à renseigner",
-    "statusSlot": "Disponibilité à renseigner",
     "message": "Envoyer un message",
-    "cv": "Télécharger le CV",
-    "cvUnavailable": "CV à venir",
     "github": "GitHub (nouvel onglet)",
-    "yearsSlot": "années de métier",
-    "stackSlot": "stack principale",
-    "locationSlot": "ville"
+    "statusLabel": "Statut :",
+    "githubName": "GitHub",
+    "linkedin": "LinkedIn (nouvel onglet)",
+    "linkedinName": "LinkedIn",
+    "details": "À propos"
   },
   "projectPage": {
     "back": "Retour au profil",

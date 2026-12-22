@@ -377,15 +377,13 @@
     "notFound": "Page not found"
   },
   "profileHeader": {
-    "handleSlot": "Discord handle to fill in",
-    "statusSlot": "Availability to fill in",
     "message": "Send a message",
-    "cv": "Download CV",
-    "cvUnavailable": "CV coming soon",
     "github": "GitHub (opens in a new tab)",
-    "yearsSlot": "years of experience",
-    "stackSlot": "main stack",
-    "locationSlot": "city"
+    "statusLabel": "Status:",
+    "githubName": "GitHub",
+    "linkedin": "LinkedIn (opens in a new tab)",
+    "linkedinName": "LinkedIn",
+    "details": "About"
   },
   "projectPage": {
     "back": "Back to profile",

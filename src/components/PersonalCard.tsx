@@ -1,20 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import {
-  BriefcaseBusiness,
-  Code2,
-  Download,
-  FolderGit2,
-  Link2,
-  Mail,
-  MapPin,
-  MessageSquare,
-  Phone,
-} from 'lucide-react';
-import Slot from '@/components/Slot';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Code2, FolderGit2, Link2, Mail, MessageSquare, Phone } from 'lucide-react';
 import { localize, profile as user } from '@/content/profile';
 import { languageColor } from '@/lib/languageColors';
 import { firstHiddenIndex } from '@/lib/lines';
@@ -109,11 +96,10 @@ const SkillsCard: React.FC = () => {
   );
 };
 
-// Link styled like Button (it only renders <button>); 44 px tall on phones like Button.
+// Header actions: links styled like Button, 44 px tall at every width (design F).
 const linkButton =
-  'inline-flex h-9 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap outline-none transition-[background-color,transform] duration-(--dur-fast) ease-(--ease-out) focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.97] motion-reduce:active:scale-100 max-sm:min-h-11 [&_svg]:size-4 [&_svg]:shrink-0';
-
-const badge = 'max-w-full gap-2 rounded-full px-3 py-1 text-sm whitespace-normal [&>svg]:size-4';
+  'inline-flex h-11 items-center justify-center gap-2 rounded-md px-4 text-body font-semibold whitespace-nowrap outline-none transition-[background-color,transform] duration-(--dur-fast) ease-(--ease-out) focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.97] motion-reduce:active:scale-100 [&_svg]:size-4 [&_svg]:shrink-0';
+const secondaryButton = `${linkButton} bg-secondary text-secondary-foreground hover:bg-secondary/80`;
 
 const reducedMotion = '(prefers-reduced-motion: reduce)';
 
@@ -165,144 +151,132 @@ const useBannerGlow = () => {
   return { cardRef, glowRef, enabled };
 };
 
+/**
+ * Full-width profile header (design F): banner, avatar, name, "@handle · title · city", the actions and
+ * the status bubble. Home puts the profile tabs right under it, so the card has no bottom edge of its own.
+ */
 const PersonalCard: React.FC = () => {
   const { t, i18n } = useTranslation();
   const glow = useBannerGlow();
   const language = i18n.resolvedLanguage;
-  const { discord } = user.socials;
-  const location = localize(user.location, language);
-  const handle = [discord && `@${discord}`, localize(user.jobTitle, language), location]
+  const { discord, github, linkedin } = user.socials;
+  const handle = [
+    discord && `@${discord}`,
+    localize(user.jobTitle, language),
+    localize(user.location, language),
+  ]
     .filter(Boolean)
     .join(' \u00b7 ');
+  const status = user.status ? localize(user.status, language).trim() : '';
 
   return (
-    <div className="flex w-full flex-col gap-3 lg:w-[40%]">
-      <section ref={glow.cardRef} className="overflow-hidden rounded-xl border bg-card shadow-sm">
-        {/* Gradient from profile.json `theme`, like a Discord profile banner. Fixed height: no layout shift. */}
-        <div
-          aria-hidden="true"
-          className="relative h-24 overflow-hidden bg-linear-to-br from-profile-primary to-profile-accent sm:h-28"
-        >
-          {glow.enabled && (
-            <div
-              ref={glow.glowRef}
-              className="pointer-events-none absolute -top-36 left-[70%] -ml-80 h-80 w-160 rounded-full bg-radial-[closest-side] from-primary-foreground/25 to-transparent transition-transform duration-600 ease-(--ease-out) will-change-transform"
-            />
-          )}
+    <header
+      ref={glow.cardRef}
+      className="overflow-hidden rounded-t-2xl border border-b-0 bg-card shadow-sm"
+    >
+      {/* Gradient from profile.json `theme`, like a Discord profile banner. Fixed height: no layout shift. */}
+      <div
+        aria-hidden="true"
+        className="relative h-24 overflow-hidden bg-linear-to-br from-profile-primary to-profile-accent sm:h-40"
+      >
+        {glow.enabled && (
+          <div
+            ref={glow.glowRef}
+            className="pointer-events-none absolute -top-36 left-[70%] -ml-80 h-80 w-160 rounded-full bg-radial-[closest-side] from-primary-foreground/25 to-transparent transition-transform duration-600 ease-(--ease-out) will-change-transform"
+          />
+        )}
+      </div>
+      <div className="flex flex-col gap-4 px-4 pb-4 sm:flex-row sm:flex-wrap sm:items-end sm:gap-x-6 sm:px-7">
+        <img
+          src="/icon.png"
+          alt=""
+          width={128}
+          height={128}
+          className="relative -mt-12 size-24 self-start shrink-0 rounded-full border-[7px] border-card bg-card object-cover sm:-mt-16 sm:size-32"
+        />
+        <div className="min-w-0 sm:flex-[999_1_20rem] sm:pt-3">
+          <h1 className="text-[1.75rem] leading-tight font-extrabold sm:text-4xl">{user.name}</h1>
+          <p className="mt-1.5 text-base text-muted-foreground">{handle}</p>
         </div>
-        <div className="flex flex-col gap-4 px-4 pb-5 sm:px-5">
-          <div className="relative -mt-10 w-fit">
-            <img
-              src="/icon.png"
-              alt=""
-              width={80}
-              height={80}
-              className="size-20 rounded-full border-[5px] border-card bg-card object-cover"
-            />
-          </div>
-
-          <div>
-            <h1 className="text-2xl leading-tight font-extrabold">{user.name}</h1>
-            <p className="mt-1 text-body text-muted-foreground">
-              <Slot label={t('profileHeader.handleSlot')} value={discord} />
-              {!discord && ' '}
-              {handle}
+        {/* Before the actions on phones, so the tabs follow the actions; under them from sm. */}
+        {status && (
+          <div className="sm:order-last sm:basis-full">
+            <p className="w-fit max-w-full rounded-[4px_14px_14px_14px] bg-secondary px-3.5 py-2.5 text-body font-medium break-words">
+              <span className="sr-only">{t('profileHeader.statusLabel')} </span>
+              {status}
             </p>
           </div>
-
-          {/* Phones: the message button on its own row, then CV and GitHub (mockup at 360 px). */}
-          <div className="grid grid-cols-[1fr_auto] gap-2">
-            <Link
-              to="/contact"
-              className={`${linkButton} col-span-2 bg-primary text-primary-foreground hover:bg-primary-hover`}
-            >
-              <MessageSquare aria-hidden="true" />
-              {t('profileHeader.message')}
-            </Link>
-            {/* Disabled until the CV exists (#9); aria-disabled keeps it focusable so the reason is heard. */}
-            <Button variant="secondary" aria-disabled="true" aria-describedby="cv-unavailable">
-              <Download aria-hidden="true" />
-              {t('profileHeader.cv')}
-            </Button>
+        )}
+        <div className="flex flex-wrap gap-2 sm:flex-auto sm:pb-1">
+          <Link
+            to="/contact"
+            className={`${linkButton} flex-auto bg-primary text-primary-foreground hover:bg-primary-hover`}
+          >
+            <MessageSquare aria-hidden="true" />
+            {t('profileHeader.message')}
+          </Link>
+          {github.trim() !== '' && (
             <a
-              href={`https://github.com/${user.socials.github}`}
+              href={`https://github.com/${github}`}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={t('profileHeader.github')}
-              className={`${linkButton} w-9 bg-secondary px-0 text-secondary-foreground hover:bg-secondary/80 max-sm:min-w-11`}
+              className={secondaryButton}
             >
               <FolderGit2 aria-hidden="true" />
+              {t('profileHeader.githubName')}
             </a>
-            {/* Visible reason, outside the button so its name does not read it a second time. */}
-            <p id="cv-unavailable" className="col-span-2 text-sm text-muted-foreground">
-              {t('profileHeader.cvUnavailable')}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <Slot label={t('profileHeader.yearsSlot')} value={user.yearsOfExperience}>
-              <Badge variant="secondary" className={badge}>
-                <BriefcaseBusiness className="text-profile-accent" aria-hidden="true" />
-                {t('personalCard.years', { count: user.yearsOfExperience })}
-              </Badge>
-            </Slot>
-            <Slot label={t('profileHeader.stackSlot')} value={user.skills}>
-              <Badge variant="secondary" className={badge}>
-                <Code2 className="text-profile-accent" aria-hidden="true" />
-                {user.skills
-                  .slice(0, 3)
-                  .map((skill) => skill.name)
-                  .join(' \u00b7 ')}
-              </Badge>
-            </Slot>
-            <Slot label={t('profileHeader.locationSlot')} value={user.location}>
-              <Badge variant="secondary" className={badge}>
-                <MapPin className="text-profile-accent" aria-hidden="true" />
-                {location}
-              </Badge>
-            </Slot>
-          </div>
-
-          {/* On phones each link is a 44 px tall line, so the rows need no extra gap. */}
-          <ul className="flex flex-col gap-2 text-body text-muted-foreground max-sm:gap-0">
-            <li className="flex items-center gap-2">
-              <Phone className="size-4 shrink-0" aria-hidden="true" />
-              <a
-                href={`tel:${user.phone.replace(/\s/g, '')}`}
-                className="transition-colors hover:text-foreground max-sm:leading-11"
-              >
-                {user.phone}
-              </a>
-            </li>
-            <li className="flex min-w-0 items-center gap-2">
-              <Mail className="size-4 shrink-0" aria-hidden="true" />
-              <a
-                href={`mailto:${user.email}`}
-                className="truncate transition-colors hover:text-foreground max-sm:leading-11"
-              >
-                {user.email}
-              </a>
-            </li>
-            <li className="flex items-center gap-2">
-              <Link2 className="size-4 shrink-0" aria-hidden="true" />
-              <a
-                href={user.socials.linkedin}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="transition-colors hover:text-foreground max-sm:leading-11"
-              >
-                {t('bio.linkedin')}
-              </a>
-            </li>
-          </ul>
-
-          <div className="h-px bg-border" />
-          <p className="text-body">{localize(user.description, language)}</p>
+          )}
+          {linkedin.trim() !== '' && (
+            <a
+              href={linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t('profileHeader.linkedin')}
+              className={secondaryButton}
+            >
+              <Link2 aria-hidden="true" />
+              {t('profileHeader.linkedinName')}
+            </a>
+          )}
         </div>
-      </section>
+      </div>
+    </header>
+  );
+};
 
+/** Description, contact and skills, below the tabs until the About panel (#90) takes them. */
+export const ProfileDetails: React.FC = () => {
+  const { t, i18n } = useTranslation();
+
+  return (
+    <aside aria-label={t('profileHeader.details')} className="flex flex-col gap-3">
+      <section className="flex flex-col gap-4 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
+        <p className="text-body">{localize(user.description, i18n.resolvedLanguage)}</p>
+        {/* On phones each link is a 44 px tall line, so the rows need no extra gap. */}
+        <ul className="flex flex-col gap-2 text-body text-muted-foreground max-sm:gap-0">
+          <li className="flex items-center gap-2">
+            <Phone className="size-4 shrink-0" aria-hidden="true" />
+            <a
+              href={`tel:${user.phone.replace(/\s/g, '')}`}
+              className="transition-colors hover:text-foreground max-sm:leading-11"
+            >
+              {user.phone}
+            </a>
+          </li>
+          <li className="flex min-w-0 items-center gap-2">
+            <Mail className="size-4 shrink-0" aria-hidden="true" />
+            <a
+              href={`mailto:${user.email}`}
+              className="truncate transition-colors hover:text-foreground max-sm:leading-11"
+            >
+              {user.email}
+            </a>
+          </li>
+        </ul>
+      </section>
       <SkillsCard />
-    </div>
+    </aside>
   );
 };
 
