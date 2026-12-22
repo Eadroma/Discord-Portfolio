@@ -167,7 +167,8 @@
   },
   "experience": {
     "title": "Expérience",
-    "present": "Présent",
+    "timeline": "Parcours",
+    "present": "aujourd’hui",
     "duration": {
       "years_one": "{{count}} an",
       "years_other": "{{count}} ans",
