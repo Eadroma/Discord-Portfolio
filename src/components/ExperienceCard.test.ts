@@ -55,6 +55,10 @@ describe('ExperienceCard timeline', () => {
     }
   });
 
+  it('names the timeline with a heading for screen readers only', () => {
+    expect(render()).toContain('<h2 class="sr-only">Parcours</h2>');
+  });
+
   it('hides the decorative dot from screen readers', () => {
     expect(render()).toContain('<span class="flex flex-col items-center" aria-hidden="true">');
   });

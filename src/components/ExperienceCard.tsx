@@ -1,6 +1,5 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Briefcase } from 'lucide-react';
 import { localize, profile as user, type Experience } from '@/content/profile';
 import { formatMonthYear, monthsBetween } from '@/lib/dates';
 import { languageColor } from '@/lib/languageColors';
@@ -155,10 +154,8 @@ const ExperienceCard: React.FC<ExperienceCardProps> = ({ variant = 'full' }) => 
 
   return (
     <section className="w-full">
-      <h2 className="mb-3 flex items-center gap-2 text-xs font-bold tracking-wider text-muted-foreground uppercase">
-        <Briefcase className="size-4 text-primary" aria-hidden="true" />
-        {t('experience.title')}
-      </h2>
+      {/* The tab already names the timeline on screen (design F); the heading stays for screen readers. */}
+      <h2 className="sr-only">{t('experience.timeline')}</h2>
       <ol className="rounded-xl border bg-card px-4 pt-5 sm:px-5">
         {experiences.map((experience) => (
           <ExperienceItem
