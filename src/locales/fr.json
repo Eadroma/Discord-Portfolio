@@ -165,7 +165,7 @@
   },
   "experience": {
     "title": "Expérience",
-    "present": "Présent",
+    "present": "aujourd’hui",
     "duration": {
       "years_one": "{{count}} an",
       "years_other": "{{count}} ans",

@@ -17,6 +17,18 @@ function useDates() {
     formatMonthYear(date, i18n.resolvedLanguage?.startsWith('fr') ? 'fr-FR' : 'en-US');
   const range = (e: Experience) =>
     `${formatDate(e.startDate)} — ${e.endDate ? formatDate(e.endDate) : t('experience.present')}`;
+  // Same text as range(), with machine-readable dates.
+  const rangeElement = (e: Experience) => (
+    <>
+      <time dateTime={e.startDate}>{formatDate(e.startDate)}</time>
+      {' — '}
+      {e.endDate ? (
+        <time dateTime={e.endDate}>{formatDate(e.endDate)}</time>
+      ) : (
+        t('experience.present')
+      )}
+    </>
+  );
   const duration = (e: Experience) => {
     const months = monthsBetween(e.startDate, e.endDate);
     const years = t('experience.duration.years', { count: Math.floor(months / 12) });
@@ -25,70 +37,79 @@ function useDates() {
     if (months % 12 === 0) return years;
     return t('experience.duration.yearsAndMonths', { years, months: rest });
   };
-  return { range, duration };
+  return { range, rangeElement, duration };
 }
 
-// Full card on the Parcours tab: fades in on scroll, staggered with the cards entering with it.
+// One step of the Parcours timeline: fades in on scroll, staggered with the steps entering with it.
+// The dot only repeats what the dates say (green for the current job), so it is hidden from screen readers.
 const ExperienceItem: React.FC<{ experience: Experience }> = ({ experience }) => {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage;
-  const { range, duration } = useDates();
+  const { rangeElement, duration } = useDates();
   const ref = useReveal<HTMLLIElement>();
 
   return (
-    <li ref={ref} className="flex flex-col gap-2 rounded-xl border bg-card p-4 sm:p-5">
-      <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-        <h3 className="text-base font-bold">
-          {experience.company}
-          <span className="font-normal text-muted-foreground">
-            {' · '}
+    <li ref={ref} className="grid grid-cols-[1rem_minmax(0,1fr)] gap-3.5">
+      <span className="flex flex-col items-center" aria-hidden="true">
+        <span
+          className={cn(
+            'mt-1.5 size-3 shrink-0 rounded-full',
+            experience.endDate === null ? 'bg-online' : 'bg-primary',
+          )}
+        />
+        <span className="w-0.5 flex-1 bg-border" />
+      </span>
+      <div className="flex min-w-0 flex-col gap-2 pb-6">
+        <header className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <h3 className="text-base font-bold">{experience.company}</h3>
+          <span className="text-body text-muted-foreground">
             {localize(experience.position, language)}
           </span>
-        </h3>
-        <p className="text-sm text-muted-foreground tabular-nums">
-          {range(experience)}
-          <span aria-hidden="true"> · </span>
-          {duration(experience)}
-        </p>
-      </header>
-      {/* The wrapper keeps the inline hint from stretching; left out when it would be empty, so no extra gap. */}
-      {(import.meta.env.DEV || Slot.isFilled(experience.stack)) && (
-        <div>
-          <Slot label={t('experience.slots.stack')} value={experience.stack}>
-            <ul className="flex flex-wrap gap-1.5" aria-label={t('experience.stack')}>
-              {experience.stack?.map((tech) => (
-                <li
-                  key={tech}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2 py-0.5 text-sm"
-                >
-                  <span
-                    className="size-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: languageColor(tech) }}
-                    aria-hidden="true"
-                  />
-                  {tech}
-                </li>
-              ))}
-            </ul>
-          </Slot>
-        </div>
-      )}
-      {experience.description && (
-        <p className="max-w-prose text-body text-muted-foreground">
-          {localize(experience.description, language)}
-        </p>
-      )}
-      <Slot label={t('experience.slots.highlight')} value={experience.highlight} block>
-        {experience.highlight && (
-          <p className="max-w-prose text-body">{localize(experience.highlight, language)}</p>
+          <p className="font-mono text-sm text-muted-foreground">
+            {rangeElement(experience)}
+            <span aria-hidden="true"> · </span>
+            {duration(experience)}
+          </p>
+        </header>
+        {/* The wrapper keeps the inline hint from stretching; left out when it would be empty, so no extra gap. */}
+        {(import.meta.env.DEV || Slot.isFilled(experience.stack)) && (
+          <div>
+            <Slot label={t('experience.slots.stack')} value={experience.stack}>
+              <ul className="flex flex-wrap gap-1.5" aria-label={t('experience.stack')}>
+                {experience.stack?.map((tech) => (
+                  <li
+                    key={tech}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2 py-0.5 text-sm"
+                  >
+                    <span
+                      className="size-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: languageColor(tech) }}
+                      aria-hidden="true"
+                    />
+                    {tech}
+                  </li>
+                ))}
+              </ul>
+            </Slot>
+          </div>
         )}
-      </Slot>
+        {experience.description && (
+          <p className="max-w-prose text-body text-muted-foreground">
+            {localize(experience.description, language)}
+          </p>
+        )}
+        <Slot label={t('experience.slots.highlight')} value={experience.highlight} block>
+          {experience.highlight && (
+            <p className="max-w-prose text-body">{localize(experience.highlight, language)}</p>
+          )}
+        </Slot>
+      </div>
     </li>
   );
 };
 
 interface ExperienceCardProps {
-  /** "compact": name, position and dates for the side column; "full": cards with stack and result. */
+  /** "compact": name, position and dates for the side column; "full": timeline with stack and result. */
   variant?: 'compact' | 'full';
 }
 
@@ -138,7 +159,7 @@ const ExperienceCard: React.FC<ExperienceCardProps> = ({ variant = 'full' }) => 
         <Briefcase className="size-4 text-primary" aria-hidden="true" />
         {t('experience.title')}
       </h2>
-      <ol className="grid gap-3">
+      <ol className="rounded-xl border bg-card px-4 pt-5 sm:px-5">
         {experiences.map((experience) => (
           <ExperienceItem
             key={`${experience.company}-${experience.startDate}`}
