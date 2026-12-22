@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -15,6 +15,9 @@ const SECTIONS = [
   { id: 'admin-experiences', label: 'experiences', paths: ['experiences'] },
   { id: 'admin-projects', label: 'projects', paths: ['projects'] },
 ] as const;
+
+/** Quiet time after the last scroll event that ends a click's scroll. */
+const SETTLE_MS = 150;
 
 const item =
   'flex min-h-11 shrink-0 items-center justify-between gap-2.5 whitespace-nowrap rounded-md px-2.5 text-body font-semibold transition-colors duration-(--dur-fast)';
@@ -35,27 +38,76 @@ const AdminNav: React.FC<AdminNavProps> = ({ hasErrorsUnder, onLogout }) => {
   const { t } = useTranslation();
   const [current, setCurrent] = useState<string>(SECTIONS[0].id);
 
-  // A section is current while it crosses a line a fifth of the way down the screen.
+  // While a click's scroll runs, the clicked section stays current; set to null when it ends.
+  const clicked = useRef<string | null>(null);
+  const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
+
   useEffect(() => {
-    const sections = SECTIONS.map((s) => document.getElementById(s.id)?.closest('section')).filter(
-      (s): s is HTMLElement => s != null,
+    const headings = SECTIONS.map((s) => document.getElementById(s.id)).filter(
+      (h): h is HTMLElement => h != null,
     );
-    if (!sections.length || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const hit = entries.find((e) => e.isIntersecting);
-        const id = hit?.target.getAttribute('aria-labelledby');
-        if (id) setCurrent(id);
-      },
-      { rootMargin: '-20% 0px -79% 0px' },
-    );
-    sections.forEach((s) => {
-      observer.observe(s);
+    if (!headings.length) return;
+
+    // The current section is the last heading at or above where an anchor puts it (its
+    // scroll-margin), so a clicked heading always counts; at the page end, the last one.
+    const update = () => {
+      if (clicked.current) return;
+      const root = document.documentElement;
+      if (window.scrollY > 0 && window.scrollY + window.innerHeight >= root.scrollHeight - 2) {
+        setCurrent(headings[headings.length - 1].id);
+        return;
+      }
+      let id = headings[0].id;
+      for (const h of headings) {
+        const line = parseFloat(getComputedStyle(h).scrollMarginTop) || 0;
+        if (h.getBoundingClientRect().top <= line + 2) id = h.id;
+      }
+      setCurrent(id);
+    };
+    // A click's scroll is over once scroll events stop for a moment.
+    const onScroll = () => {
+      if (clicked.current) {
+        clearTimeout(settle.current);
+        settle.current = setTimeout(release, SETTLE_MS);
+        return;
+      }
+      update();
+    };
+    // The user scrolls on their own: follow the page again.
+    const release = () => {
+      clicked.current = null;
+      clearTimeout(settle.current);
+    };
+    const userScroll = () => {
+      if (clicked.current) release();
+    };
+    const userEvents = ['wheel', 'touchstart', 'keydown'] as const;
+
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', update);
+    userEvents.forEach((e) => {
+      window.addEventListener(e, userScroll, { passive: true });
     });
     return () => {
-      observer.disconnect();
+      clearTimeout(settle.current);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', update);
+      userEvents.forEach((e) => {
+        window.removeEventListener(e, userScroll);
+      });
     };
   }, []);
+
+  const pick = (id: string) => {
+    setCurrent(id);
+    clicked.current = id;
+    // Released by the end of the scroll it starts, or at once if there is nothing to scroll.
+    clearTimeout(settle.current);
+    settle.current = setTimeout(() => {
+      clicked.current = null;
+    }, SETTLE_MS);
+  };
 
   return (
     <nav
@@ -71,7 +123,7 @@ const AdminNav: React.FC<AdminNavProps> = ({ hasErrorsUnder, onLogout }) => {
           href={`#${s.id}`}
           aria-current={current === s.id ? 'location' : undefined}
           onClick={() => {
-            setCurrent(s.id);
+            pick(s.id);
           }}
           onFocus={reveal}
           className={`${item} text-muted-foreground hover:bg-accent/60 hover:text-foreground aria-[current]:bg-accent aria-[current]:text-foreground`}

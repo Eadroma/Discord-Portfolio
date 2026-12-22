@@ -98,6 +98,33 @@ describe('Admin publish after a server refusal', () => {
     expect(blocked()).toBe(true);
   });
 
+  it('goes back to the unpublished title after an edit, server errors kept until the next try', async () => {
+    const badged = () =>
+      [...container.querySelectorAll('nav a')]
+        .filter((a) => a.textContent?.includes('À corriger'))
+        .map((a) => a.getAttribute('href'));
+    await type('name', 'Saif B.');
+    await publish(refused());
+    expect(badged()).toEqual(['#admin-profile']);
+
+    await type('phone', '+33 6 00 00 00 00');
+    expect(barTitle()).toBe('Modifications non publiées');
+    expect(blocked()).toBe(false);
+    expect(container.querySelector('#name-error')?.textContent).toBe('Trop long.');
+    expect(badged()).toEqual(['#admin-profile']);
+
+    await publish(
+      Response.json(
+        { error: 'invalid', issues: [{ path: 'phone', code: 'tooLong' }] },
+        { status: 400 },
+      ),
+    );
+    expect(container.querySelector('#name-error')).toBeNull();
+    expect(container.querySelector('#phone-error')?.textContent).toBe('Trop long.');
+    expect(badged()).toEqual(['#admin-contact']);
+    expect(barTitle()).toBe('Certains champs sont à corriger avant de publier.');
+  });
+
   it.each([
     ['a 500', () => Response.json({ error: 'upstream' }, { status: 500 })],
     ['a network failure', () => null],

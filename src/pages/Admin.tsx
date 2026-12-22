@@ -168,8 +168,16 @@ const Admin: React.FC = () => {
   };
   const hasErrorsUnder = (prefix: string) => issues.some((i) => i.path.startsWith(prefix));
   // Server issues stay listed until the next try; any edit lifts their block, local errors still apply.
-  const blocked = conflict || serverBlocked || (attempted && !validateProfile(draft).ok);
-  const barState = conflict ? 'conflict' : issues.length ? 'errors' : dirty ? 'dirty' : 'clean';
+  const localInvalid = attempted && !validateProfile(draft).ok;
+  const blocked = conflict || serverBlocked || localInvalid;
+  // After an edit, the server's issues stay on their fields but no longer set the bar's title.
+  const barState = conflict
+    ? 'conflict'
+    : serverBlocked || localInvalid
+      ? 'errors'
+      : dirty
+        ? 'dirty'
+        : 'clean';
 
   const patch = (edit: (d: Profile) => void) => {
     setServerBlocked(false);
