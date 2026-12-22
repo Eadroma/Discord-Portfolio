@@ -83,7 +83,11 @@ const ErrorBox: React.FC<{
 }> = ({ mailto, box, long, copied, onCopy, onRetry }) => {
   const { t } = useTranslation();
   return (
-    <div className="flex max-w-[560px] flex-col gap-2.5 rounded-lg border-t-3 border-destructive bg-secondary p-3.5 transition-[opacity,translate] duration-(--dur-fast) ease-(--ease-out) starting:opacity-0 motion-safe:starting:-translate-y-(--dist-sm)">
+    <div
+      id="contact-error-box"
+      tabIndex={-1}
+      className="flex max-w-[560px] flex-col gap-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg border-t-3 border-destructive bg-secondary p-3.5 transition-[opacity,translate] duration-(--dur-fast) ease-(--ease-out) starting:opacity-0 motion-safe:starting:-translate-y-(--dist-sm)"
+    >
       {/* Only the explanation is the alert: the buttons and the copy note below stay out of it. */}
       <div role="alert" className="flex flex-col gap-2.5">
         <p className="font-bold">{t('contact.fallback.title')}</p>
@@ -129,6 +133,8 @@ const Contact: React.FC = () => {
   const [typing, setTyping] = useState(false);
   // The last copy from an error box: "Message copied" for 2 s, or the manual-copy hint.
   const [copied, setCopied] = useState<{ id: number; ok: boolean } | null>(null);
+  // Where focus goes once the thread has rendered: a moved bubble, or its error box.
+  const [focusTo, setFocusTo] = useState<{ id: number; box: boolean } | null>(null);
   const nextId = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -155,6 +161,18 @@ const Contact: React.FC = () => {
     window.scrollBy({ top: gap, behavior: reduce ? 'auto' : 'smooth' });
     // Again when an error box opens under a failed message, so its buttons are on screen.
   }, [thread]);
+
+  useEffect(() => {
+    if (!focusTo) return;
+    const target = document.getElementById(
+      focusTo.box ? 'contact-error-box' : `contact-sent-${focusTo.id}`,
+    );
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+    // Set in the same batch as the thread change, so one run per request: later updates never steal focus.
+  }, [focusTo]);
 
   // The typing dots and auto reply run on timers: leaving the page mid-way cancels them.
   const timers = useRef(new Set<number>());
@@ -199,17 +217,22 @@ const Contact: React.FC = () => {
     );
 
   // Posts one thread entry; the caller holds the `busy` guard. Fields are never emptied on failure.
-  const deliver = async (entry: Extract<Entry, { kind: 'visitor' }>) => {
+  // `fromThread`: sent again with a Retry button, whose place is gone; else from the composer.
+  const deliver = async (entry: Extract<Entry, { kind: 'visitor' }>, fromThread = false) => {
     setStatus(entry.id, 'sending');
     setSending(true);
-    setCopied(null);
+    // A new send is the next action on this message: its copy result goes.
+    setCopied((c) => (c?.id === entry.id ? null : c));
+    let boxed = false;
     try {
       // The server asks Discord who owns this token and signs the message with that account.
       const token = user ? sessionStorage.getItem(DISCORD_TOKEN_KEY) : null;
       const result = await postContact(entry.body, token);
       if (result !== 'sent') {
         // A refused message (400) gets no box: an email would be refused too. The box says the rest.
-        setStatus(entry.id, 'failed', failureBox(result));
+        const box = failureBox(result);
+        boxed = box !== null;
+        setStatus(entry.id, 'failed', box);
         return;
       }
       setStatus(entry.id, 'sent');
@@ -230,8 +253,13 @@ const Contact: React.FC = () => {
       });
     } finally {
       setSending(false);
-      // The disabled send button dropped focus to <body>: give it back to the message.
-      messageRef.current?.focus();
+      if (fromThread) {
+        // The bubble moved to the end: focus follows it, or its error box when one opens.
+        setFocusTo({ id: entry.id, box: boxed });
+      } else {
+        // The disabled send button dropped focus to <body>: give it back to the message.
+        messageRef.current?.focus();
+      }
     }
   };
 
@@ -293,7 +321,11 @@ const Contact: React.FC = () => {
   };
 
   const retry = (entry: Extract<Entry, { kind: 'visitor' }>) =>
-    exclusive(busy, () => deliver(moveToEnd(entry)));
+    exclusive(busy, () => {
+      // The Retry button goes with the bubble's old place: focus must not fall to <body>.
+      setFocusTo({ id: entry.id, box: false });
+      return deliver(moveToEnd(entry), true);
+    });
 
   // Copies the whole message, subject line included, as the email would hold it.
   const copy = async (entry: Extract<Entry, { kind: 'visitor' }>) => {
@@ -428,69 +460,78 @@ const Contact: React.FC = () => {
                       </p>
                       <p
                         id={`contact-sent-${m.id}`}
-                        className="text-body break-words whitespace-pre-wrap"
+                        tabIndex={-1}
+                        className="rounded text-body break-words whitespace-pre-wrap outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         {m.shown}
                       </p>
                       {m === boxed ? null : (
                         /* One fixed 20px line whatever the state, so nothing below moves. The buttons sit
                            outside role="status": a label change must not be announced a second time. */
-                        <div className="mt-1 flex h-5 items-center gap-1.5 text-sm">
-                          <p role="status" className="flex items-center gap-1.5">
-                            {m.status === 'sending' && (
-                              <>
-                                <span
-                                  aria-hidden="true"
-                                  className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent text-muted-foreground [animation-duration:700ms] motion-reduce:animate-none motion-reduce:border-r-current motion-reduce:opacity-60"
-                                />
-                                <span className="text-muted-foreground">
-                                  {t('contact.delivery.sending')}
+                        <>
+                          <div className="mt-1 flex h-5 items-center gap-1.5 text-sm">
+                            <p role="status" className="flex items-center gap-1.5">
+                              {m.status === 'sending' && (
+                                <>
+                                  <span
+                                    aria-hidden="true"
+                                    className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent text-muted-foreground [animation-duration:700ms] motion-reduce:animate-none motion-reduce:border-r-current motion-reduce:opacity-60"
+                                  />
+                                  <span className="text-muted-foreground">
+                                    {t('contact.delivery.sending')}
+                                  </span>
+                                </>
+                              )}
+                              {m.status === 'sent' && (
+                                <span className="flex items-center gap-1.5 text-online-text">
+                                  <CheckCheck
+                                    aria-hidden="true"
+                                    className="size-4 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) starting:opacity-0 motion-safe:starting:scale-50"
+                                  />
+                                  {t('contact.delivery.sent', { name: ownerFirstName })}
                                 </span>
+                              )}
+                              {m.status === 'failed' && (
+                                <span className="flex items-center gap-1.5 text-destructive-text">
+                                  <CircleAlert aria-hidden="true" className="size-4" />
+                                  {t('contact.delivery.failed')}
+                                </span>
+                              )}
+                            </p>
+                            {m.status === 'failed' && (
+                              <>
+                                <span aria-hidden="true" className="text-muted-foreground">
+                                  ·
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => void retry(m)}
+                                  className={lineButton}
+                                >
+                                  {t('contact.delivery.retry')}
+                                </button>
+                                <span aria-hidden="true" className="text-muted-foreground">
+                                  ·
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => void copy(m)}
+                                  className={lineButton}
+                                >
+                                  {copied?.id === m.id && copied.ok
+                                    ? t('contact.fallback.copied')
+                                    : t('contact.delivery.copy')}
+                                </button>
                               </>
                             )}
-                            {m.status === 'sent' && (
-                              <span className="flex items-center gap-1.5 text-online-text">
-                                <CheckCheck
-                                  aria-hidden="true"
-                                  className="size-4 transition-[opacity,scale] duration-(--dur-base) ease-(--ease-out) starting:opacity-0 motion-safe:starting:scale-50"
-                                />
-                                {t('contact.delivery.sent', { name: ownerFirstName })}
-                              </span>
-                            )}
-                            {m.status === 'failed' && (
-                              <span className="flex items-center gap-1.5 text-destructive-text">
-                                <CircleAlert aria-hidden="true" className="size-4" />
-                                {t('contact.delivery.failed')}
-                              </span>
-                            )}
-                          </p>
-                          {m.status === 'failed' && (
-                            <>
-                              <span aria-hidden="true" className="text-muted-foreground">
-                                ·
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => void retry(m)}
-                                className={lineButton}
-                              >
-                                {t('contact.delivery.retry')}
-                              </button>
-                              <span aria-hidden="true" className="text-muted-foreground">
-                                ·
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => void copy(m)}
-                                className={lineButton}
-                              >
-                                {copied?.id === m.id && copied.ok
-                                  ? t('contact.fallback.copied')
-                                  : t('contact.delivery.copy')}
-                              </button>
-                            </>
+                          </div>
+                          {/* Until the next action on this message. The copy region already says it. */}
+                          {m.status === 'failed' && copied?.id === m.id && !copied.ok && (
+                            <p aria-hidden="true" className="mt-1 text-sm text-destructive-text">
+                              {t('contact.fallback.copyFailed')}
+                            </p>
                           )}
-                        </div>
+                        </>
                       )}
                     </div>
                   </li>

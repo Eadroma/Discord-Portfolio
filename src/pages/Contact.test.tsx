@@ -151,6 +151,44 @@ describe('Contact short line', () => {
     expect(copyRegion()?.textContent).toBe(fr.contact.fallback.copyFailed);
   });
 
+  it('shows the manual-copy hint under the line, unannounced, until the next action', async () => {
+    await send('Bonjour', 400);
+    vi.stubGlobal('navigator', {});
+    await click(button(item(bubbles()[0]), fr.contact.delivery.copy));
+    const hint = [...item(bubbles()[0]).querySelectorAll('p')].find(
+      (p) => p.textContent === fr.contact.fallback.copyFailed,
+    );
+    expect(hint?.getAttribute('aria-hidden')).toBe('true');
+    expect(hint?.className).toContain('text-destructive-text');
+
+    // Retrying is the next action on this message: the hint goes.
+    await click(button(item(bubbles()[0]), fr.contact.delivery.retry));
+    expect(item(bubbles()[0]).textContent).not.toContain(fr.contact.fallback.copyFailed);
+  });
+
+  it('moves focus to the retried bubble, or to its box when one opens', async () => {
+    await send('Bonjour', 400);
+    await click(button(item(bubbles()[0]), fr.contact.delivery.retry));
+    // Refused again (400): no box, focus on the bubble itself.
+    expect(document.activeElement).toBe(bubbles()[0]);
+
+    await send('Second');
+    // Back from the composer: focus stays in the field.
+    expect(document.activeElement?.id).toBe('contact-message');
+    const [first] = bubbles();
+    expect(first.textContent).toBe('Bonjour');
+    await click(button(item(first), fr.contact.delivery.retry));
+    // Failed again on the server side: it is the last message, and its box takes focus.
+    expect(document.activeElement?.id).toBe('contact-error-box');
+  });
+
+  it('keeps focus in the field when the same text is sent again from it', async () => {
+    await send('Bonjour', 400);
+    await send('Bonjour', 400);
+    expect(bubbles()).toHaveLength(1);
+    expect(document.activeElement?.id).toBe('contact-message');
+  });
+
   it('gives the box back to an older message retried and failed again, still one box', async () => {
     await send('Premier');
     await send('Second');
