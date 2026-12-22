@@ -67,23 +67,17 @@ describe('status text colors', () => {
   });
 });
 
-describe('language dot ring (LanguageDot.tsx)', () => {
-  // The ring token, read from the component so the test follows it.
-  const component = readFileSync(new URL('../components/LanguageDot.tsx', import.meta.url), 'utf8');
-  const ring = /\bring-(?!inset\b)([a-z-]+)/.exec(component)?.[1];
-
-  it('uses a token ring', () => {
-    expect(ring).toBeDefined();
-  });
-
-  // Non-text contrast (WCAG 1.4.11): the ring outlines even #f1e05a, which never reaches 3:1 on white.
+describe('language name next to LanguageDot', () => {
+  // The dot is decorative (aria-hidden) and #f1e05a never reaches 3:1 on white: the name carries the meaning, so it must be readable.
   for (const [theme, body] of [
     ['light', light],
     ['dark', dark],
   ] as const) {
-    it(`reaches 3:1 on --card in ${theme}`, () => {
-      expect(contrast(themed(body, ring ?? ''), themed(body, 'card'))).toBeGreaterThanOrEqual(3);
-    });
+    for (const name of ['foreground', 'muted-foreground']) {
+      it(`--${name} reaches 4.5:1 on --card in ${theme}`, () => {
+        expect(contrast(themed(body, name), themed(body, 'card'))).toBeGreaterThanOrEqual(4.5);
+      });
+    }
   }
 });
 
