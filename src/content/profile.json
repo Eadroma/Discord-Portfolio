@@ -172,7 +172,7 @@
       "title": "Arkan",
       "summary": {
         "en": "Rust/Tauri League of Legends companion app for Riot ID lookup, local match-history cache, champion statistics, and progression insights.",
-        "fr": "Compagnon League of Legends en Rust et Tauri : recherche de Riot ID, historique des parties en cache local, statistiques de champions et suivi de progression."
+        "fr": "Compagnon League of Legends en Rust et Tauri : recherche de Riot ID, historique local des parties, statistiques de champions et progression."
       },
       "stack": [
         "Rust",
