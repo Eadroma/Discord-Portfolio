@@ -23,6 +23,8 @@ const FAST = 150;
 const BASE = 240;
 // The ink is drawn 100 px wide and scaled to the label, inset by the tab's horizontal padding (smaller below sm).
 const INK_WIDTH = 100;
+// The tab list's scroll margin is the fixed navbar's height (101 px below sm, 57 px from sm) plus this gap.
+const SCROLL_GAP = 12;
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -50,10 +52,8 @@ const ProfileTabs: React.FC<ProfileTabsProps> = ({
   const tabRefs = useRef(new Map<string, HTMLButtonElement>());
   const panelRefs = useRef(new Map<string, HTMLDivElement>());
   const shown = useRef(selected);
-  const panelsRef = useRef<HTMLDivElement>(null);
-  // Height of the panel a tab click or key leaves: the panel area keeps it, so a shorter panel
-  // does not shorten the page, the browser does not clamp the scroll and the tab list stays put.
-  const leftHeight = useRef<number | null>(null);
+  // Set by a tab click or key: the next selection may bring the tab list back into view.
+  const fromUser = useRef(false);
 
   const selectedRef = useRef(selected);
   selectedRef.current = selected;
@@ -102,16 +102,21 @@ const ProfileTabs: React.FC<ProfileTabsProps> = ({
     placeInk(true);
   }, [selected, placeInk]);
 
+  // A shorter panel can leave the tab list above the screen: only then, bring it back just under the
+  // fixed navbar (its scroll margin), smoothly unless motion is reduced. A visible list is left alone.
+  // scrollIntoView does not move the focus, which stays on the tab.
   useLayoutEffect(() => {
-    const panels = panelsRef.current;
-    if (!panels) return;
-    panels.style.minHeight = leftHeight.current ? `${String(leftHeight.current)}px` : '';
-    leftHeight.current = null;
+    if (!fromUser.current) return;
+    fromUser.current = false;
+    const list = listRef.current;
+    if (!list) return;
+    const navbarBottom = (parseFloat(getComputedStyle(list).scrollMarginTop) || 0) - SCROLL_GAP;
+    if (list.getBoundingClientRect().top >= navbarBottom) return;
+    list.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' });
   }, [selected]);
 
   const select = (next: string) => {
-    if (next !== selected)
-      leftHeight.current = panelRefs.current.get(selected)?.offsetHeight ?? null;
+    if (next !== selected) fromUser.current = true;
     onSelect(next);
   };
 
@@ -156,7 +161,7 @@ const ProfileTabs: React.FC<ProfileTabsProps> = ({
         id={id}
         role="tablist"
         aria-label={label}
-        className="relative flex scroll-mt-28 gap-0.5 overflow-x-auto rounded-xl border bg-card px-1.5 shadow-sm [scrollbar-width:none] sm:scroll-mt-20 sm:gap-1 sm:px-4"
+        className="relative flex scroll-mt-28 gap-0.5 overflow-x-auto rounded-xl border bg-card px-1.5 shadow-sm [scrollbar-width:none] sm:scroll-mt-[4.25rem] sm:gap-1 sm:px-4"
       >
         {tabs.map((tab) => {
           const active = tab.id === selected;
@@ -193,7 +198,7 @@ const ProfileTabs: React.FC<ProfileTabsProps> = ({
         />
       </div>
 
-      <div ref={panelsRef} className="mt-6">
+      <div className="mt-6">
         {tabs.map((tab) => (
           <div
             key={tab.id}

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ProfileTabs from './ProfileTabs';
 
 const animate = vi.fn();
@@ -117,36 +117,82 @@ it("marks the active tab by its text too, keeping each tab's width", () => {
   expect(container.querySelector('[role=tablist] > span')?.className).toContain('bg-primary');
 });
 
-it('keeps the height of the panel it leaves, so the tab list does not move', () => {
-  render();
-  const panels = () => [...container.querySelectorAll<HTMLElement>('[role=tabpanel]')];
-  const area = () => panels()[0].parentElement as HTMLElement;
-  const heights = new Map([
-    ['a-panel', 900],
-    ['b-panel', 300],
-    ['c-panel', 500],
-  ]);
-  for (const panel of panels()) {
-    Object.defineProperty(panel, 'offsetHeight', {
-      configurable: true,
-      get: () => heights.get(panel.id) ?? 0,
+describe('bringing the tab list back after a tab change', () => {
+  const scrollIntoView = vi.fn();
+  let top = 0;
+  const setup = () => {
+    scrollIntoView.mockReset();
+    render();
+    const list = container.querySelector<HTMLElement>('[role=tablist]');
+    if (!list) throw new Error('no tab list');
+    // 68 px of scroll margin: a 56 px navbar plus the 12 px gap.
+    list.style.scrollMarginTop = '68px';
+    list.getBoundingClientRect = () => ({ top }) as DOMRect;
+    list.scrollIntoView = scrollIntoView;
+  };
+
+  it('leaves a visible tab list alone', () => {
+    top = 56;
+    setup();
+    act(() => {
+      tabs()[1].click();
     });
-  }
-  expect(area().style.minHeight).toBe('');
-  act(() => {
-    tabs()[1].click();
+    expect(selectedId()).toBe('b-tab');
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
-  expect(area().style.minHeight).toBe('900px');
-  tabs()[1].focus();
-  press('ArrowRight');
-  expect(selectedId()).toBe('c-tab');
-  expect(area().style.minHeight).toBe('300px');
-  // Clicking the open tab leaves it as it is; no focus is moved by any of this.
-  act(() => {
-    tabs()[2].click();
+
+  it('scrolls smoothly to a tab list that went above the screen, keeping the focus on the tab', () => {
+    top = -300;
+    setup();
+    tabs()[0].focus();
+    press('ArrowRight');
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start', behavior: 'smooth' });
+    expect(document.activeElement?.id).toBe('b-tab');
+    // Clicking the open tab changes nothing.
+    act(() => {
+      tabs()[1].click();
+    });
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
   });
-  expect(area().style.minHeight).toBe('300px');
-  expect(document.activeElement?.id).toBe('c-tab');
+
+  it('jumps with reduced motion', () => {
+    reducedMotion = true;
+    top = 20;
+    setup();
+    act(() => {
+      tabs()[2].click();
+    });
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start', behavior: 'auto' });
+  });
+
+  it('does not scroll when the selection comes from outside (a link)', () => {
+    const controlled = (selected: string) => (
+      <ProfileTabs
+        label="Profile"
+        selected={selected}
+        onSelect={() => undefined}
+        tabs={[
+          { id: 'a', label: 'A', panel: 'Panel A' },
+          { id: 'b', label: 'B', panel: 'Panel B' },
+        ]}
+      />
+    );
+    scrollIntoView.mockReset();
+    act(() => {
+      root.render(controlled('a'));
+    });
+    const list = container.querySelector<HTMLElement>('[role=tablist]');
+    if (!list) throw new Error('no tab list');
+    list.style.scrollMarginTop = '68px';
+    list.getBoundingClientRect = () => ({ top: -300 }) as DOMRect;
+    list.scrollIntoView = scrollIntoView;
+    act(() => {
+      root.render(controlled('b'));
+    });
+    expect(selectedId()).toBe('b-tab');
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
 });
 
 it('narrows the tabs below sm so three labels fit at 360 px, keeping 44 px targets', () => {
