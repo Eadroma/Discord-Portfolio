@@ -64,6 +64,15 @@ const AdminNav: React.FC<AdminNavProps> = ({ hasErrorsUnder, onLogout }) => {
       }
       setCurrent(id);
     };
+    // At most one update per frame: each reads the layout of every heading.
+    let frame = 0;
+    const schedule = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        update();
+      });
+    };
     // A click's scroll is over once scroll events stop for a moment.
     const onScroll = () => {
       if (clicked.current) {
@@ -71,7 +80,7 @@ const AdminNav: React.FC<AdminNavProps> = ({ hasErrorsUnder, onLogout }) => {
         settle.current = setTimeout(release, SETTLE_MS);
         return;
       }
-      update();
+      schedule();
     };
     // The user scrolls on their own: follow the page again.
     const release = () => {
@@ -85,14 +94,15 @@ const AdminNav: React.FC<AdminNavProps> = ({ hasErrorsUnder, onLogout }) => {
 
     update();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', update);
+    window.addEventListener('resize', schedule);
     userEvents.forEach((e) => {
       window.addEventListener(e, userScroll, { passive: true });
     });
     return () => {
+      cancelAnimationFrame(frame);
       clearTimeout(settle.current);
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', update);
+      window.removeEventListener('resize', schedule);
       userEvents.forEach((e) => {
         window.removeEventListener(e, userScroll);
       });

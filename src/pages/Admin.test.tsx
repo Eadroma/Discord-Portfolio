@@ -125,6 +125,24 @@ describe('Admin publish after a server refusal', () => {
     expect(barTitle()).toBe('Certains champs sont à corriger avant de publier.');
   });
 
+  it('drops the server errors once the form is back to the saved profile', async () => {
+    const badges = () => container.querySelectorAll('nav a span').length;
+    await type('name', 'Saif B.');
+    await publish(refused());
+    expect(badges()).toBe(1);
+
+    await type('name', profile.name);
+    expect(barTitle()).toBe('À jour');
+    expect(publishButton().hasAttribute('disabled')).toBe(true);
+    expect(container.querySelector('#name-error')).toBeNull();
+    expect(badges()).toBe(0);
+
+    await type('name', 'Saif B.');
+    expect(barTitle()).toBe('Modifications non publiées');
+    expect(container.querySelector('#name-error')).toBeNull();
+    expect(badges()).toBe(0);
+  });
+
   it.each([
     ['a 500', () => Response.json({ error: 'upstream' }, { status: 500 })],
     ['a network failure', () => null],

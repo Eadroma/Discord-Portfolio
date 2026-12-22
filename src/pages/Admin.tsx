@@ -89,6 +89,13 @@ const Admin: React.FC = () => {
 
   const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(saved);
 
+  // Back to the published profile: the server's last refusal no longer applies, for good.
+  useEffect(() => {
+    if (dirty) return;
+    setServerIssues([]);
+    setServerBlocked(false);
+  }, [dirty]);
+
   // Warn before closing the tab with unpublished edits.
   useEffect(() => {
     if (!dirty) return;
