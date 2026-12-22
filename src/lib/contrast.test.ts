@@ -59,6 +59,26 @@ describe('status text colors', () => {
       ).toBeGreaterThanOrEqual(4.5);
     });
   }
+
+  it('--destructive-text reaches 4.5:1 on --secondary in light', () => {
+    expect(
+      contrast(token(light, 'destructive-text'), token(light, 'secondary')),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('language name next to LanguageDot', () => {
+  // The dot is decorative (aria-hidden) and #f1e05a never reaches 3:1 on white: the name carries the meaning, so it must be readable.
+  for (const [theme, body] of [
+    ['light', light],
+    ['dark', dark],
+  ] as const) {
+    for (const name of ['foreground', 'muted-foreground']) {
+      it(`--${name} reaches 4.5:1 on --card in ${theme}`, () => {
+        expect(contrast(themed(body, name), themed(body, 'card'))).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+  }
 });
 
 // Same math as the browser's color-mix(in srgb, a p%, b), rounded per channel.
