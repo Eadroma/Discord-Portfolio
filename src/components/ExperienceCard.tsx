@@ -48,7 +48,7 @@ const ExperienceItem: React.FC<{ experience: Experience }> = ({ experience }) =>
   const ref = useReveal<HTMLLIElement>();
 
   return (
-    <li ref={ref} className="grid grid-cols-[1rem_minmax(0,1fr)] gap-3.5">
+    <li ref={ref} className="group grid grid-cols-[1rem_minmax(0,1fr)] gap-3.5">
       <span className="flex flex-col items-center" aria-hidden="true">
         <span
           className={cn(
@@ -56,7 +56,8 @@ const ExperienceItem: React.FC<{ experience: Experience }> = ({ experience }) =>
             experience.endDate === null ? 'bg-online' : 'bg-primary',
           )}
         />
-        <span className="w-0.5 flex-1 bg-border" />
+        {/* The line stops at the last dot; the text keeps its bottom padding, so the card's bottom space is unchanged. */}
+        <span className="w-0.5 flex-1 bg-border group-last:hidden" />
       </span>
       <div className="flex min-w-0 flex-col gap-2 pb-6">
         <header className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">

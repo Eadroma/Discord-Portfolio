@@ -32,7 +32,10 @@ describe('ExperienceCard timeline', () => {
     await i18n.use(initReactI18next).init({ lng: 'fr', resources: { fr: { translation: fr } } });
   });
 
-  const items = () => render().split('<li class="grid').slice(1);
+  const items = () =>
+    render()
+      .split(/<li class="[^"]*grid-cols-\[1rem/)
+      .slice(1);
 
   it('marks the current job with the online dot and says "aujourd’hui"', () => {
     const current = profile.experiences.find((e) => e.endDate === null);
@@ -61,5 +64,10 @@ describe('ExperienceCard timeline', () => {
 
   it('hides the decorative dot from screen readers', () => {
     expect(render()).toContain('<span class="flex flex-col items-center" aria-hidden="true">');
+  });
+
+  it('stops the line at the last dot', () => {
+    expect(render()).toContain('<li class="group grid');
+    for (const li of items()) expect(li).toContain('bg-border group-last:hidden');
   });
 });
