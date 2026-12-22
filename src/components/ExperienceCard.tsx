@@ -13,9 +13,7 @@ function useDates() {
   const { t, i18n } = useTranslation();
   const formatDate = (date: string) =>
     formatMonthYear(date, i18n.resolvedLanguage?.startsWith('fr') ? 'fr-FR' : 'en-US');
-  const range = (e: Experience) =>
-    `${formatDate(e.startDate)} — ${e.endDate ? formatDate(e.endDate) : t('experience.present')}`;
-  // Same text as range(), with machine-readable dates.
+  // Machine-readable dates, with "present" for the current job.
   const rangeElement = (e: Experience) => (
     <>
       <time dateTime={e.startDate}>{formatDate(e.startDate)}</time>
@@ -35,7 +33,7 @@ function useDates() {
     if (months % 12 === 0) return years;
     return t('experience.duration.yearsAndMonths', { years, months: rest });
   };
-  return { range, rangeElement, duration };
+  return { rangeElement, duration };
 }
 
 // One step of the Parcours timeline: fades in on scroll, staggered with the steps entering with it.
@@ -99,50 +97,8 @@ const ExperienceItem: React.FC<{ experience: Experience }> = ({ experience }) =>
   );
 };
 
-interface ExperienceCardProps {
-  /** "compact": name, position and dates for the side column; "full": timeline with stack and result. */
-  variant?: 'compact' | 'full';
-}
-
-const ExperienceCard: React.FC<ExperienceCardProps> = ({ variant = 'full' }) => {
-  const { t, i18n } = useTranslation();
-  const language = i18n.resolvedLanguage;
-  const { range } = useDates();
-
-  if (variant === 'compact') {
-    // Information, not an action: the timeline never animates (motion.md).
-    return (
-      <section className="w-full rounded-xl border bg-card p-4">
-        <h2 className="mb-3 text-xs font-bold tracking-wider text-muted-foreground uppercase">
-          {t('experience.title')}
-        </h2>
-        <ol className="grid gap-3.5">
-          {experiences.map((experience) => (
-            <li
-              key={`${experience.company}-${experience.startDate}`}
-              className="grid grid-cols-[0.75rem_minmax(0,1fr)] gap-3"
-            >
-              <span
-                className={cn(
-                  'mt-1.5 size-2.5 rounded-full',
-                  experience.endDate === null ? 'bg-online' : 'bg-primary',
-                )}
-                aria-hidden="true"
-              />
-              <div className="text-body">
-                <span className="font-bold">{experience.company}</span>
-                {' · '}
-                {localize(experience.position, language)}
-                <small className="block text-sm text-muted-foreground tabular-nums">
-                  {range(experience)}
-                </small>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
-    );
-  }
+const ExperienceCard: React.FC = () => {
+  const { t } = useTranslation();
 
   return (
     <section className="w-full">
