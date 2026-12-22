@@ -262,7 +262,8 @@ export const ProfileDetails: React.FC = () => {
     <aside aria-label={t('profileHeader.details')} className="flex flex-col gap-3">
       <section className="flex flex-col gap-4 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
         <p className="text-body">{localize(user.description, i18n.resolvedLanguage)}</p>
-        {user.yearsOfExperience !== undefined && (
+        {/* Only a positive number: 0 or a null saved by the admin would read "0 years" or "null years". */}
+        {typeof user.yearsOfExperience === 'number' && user.yearsOfExperience > 0 && (
           <Badge
             variant="secondary"
             className="w-fit max-w-full gap-2 rounded-full px-3 py-1 text-sm whitespace-normal [&>svg]:size-4"

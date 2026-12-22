@@ -68,6 +68,14 @@ describe('ProfileDetails years of experience', () => {
     expect(renderDetails()).not.toContain('personalCard.years');
   });
 
+  it('shows nothing for 0 or null', () => {
+    profile.yearsOfExperience = 0;
+    expect(renderDetails()).not.toContain('personalCard.years');
+    // The admin can save null; the type does not allow it.
+    (profile as { yearsOfExperience?: number | null }).yearsOfExperience = null;
+    expect(renderDetails()).not.toContain('personalCard.years');
+  });
+
   it('shows the badge when written', () => {
     profile.yearsOfExperience = 5;
     expect(renderDetails()).toContain('personalCard.years');
