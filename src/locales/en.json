@@ -8,6 +8,7 @@
     "CTA": {
       "login": "Sign in with Discord",
       "loginShort": "Discord",
+      "account": "{{name}}, Discord account",
       "logout": "Logout",
       "switchLanguage": "Switch to French",
       "theme": {

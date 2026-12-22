@@ -59,6 +59,7 @@ describe('Discord login button', () => {
     expect(button.className).toMatch(/\bborder\b/);
     expect(button.className).toMatch(/\bbg-transparent\b/);
     expect(button.className).not.toMatch(/\bbg-primary\b/);
+    expect(button.className).toMatch(/\bhover:bg-secondary\b/);
     const labels = [...button.querySelectorAll('span')].map((s) => [s.className, s.textContent]);
     expect(labels).toEqual([
       ['sm:hidden', 'Discord'],
@@ -81,5 +82,27 @@ describe('Discord login button', () => {
     expect(button.className).toMatch(/\bmin-h-11\b/);
     expect(button.className).toMatch(/\bmin-w-11\b/);
     expect(container.querySelector('.bg-online')).toBeNull();
+    expect(button.getAttribute('aria-label')).toBe('nelly, compte Discord');
+  });
+
+  it('names the account menu with the visible name, truncates it, and gives Logout 44 px', () => {
+    store.set(
+      DISCORD_USER_KEY,
+      JSON.stringify({
+        id: '80351110224678912',
+        username: 'nelly',
+        globalName: 'Nelly Bly',
+        avatar: null,
+      }),
+    );
+    const button = mount();
+    expect(button.getAttribute('aria-label')).toBe('Nelly Bly @nelly, compte Discord');
+    const names = [...button.querySelectorAll('span.truncate')].map((s) => s.textContent);
+    expect(names).toEqual(['Nelly Bly', '@nelly']);
+    expect(button.querySelector('.max-w-36')).not.toBeNull();
+    const logout = [...container.querySelectorAll('button')].find(
+      (b) => b.textContent === 'Se déconnecter',
+    );
+    expect(logout?.className).toMatch(/\bmin-h-11\b/);
   });
 });

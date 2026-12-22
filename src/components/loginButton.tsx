@@ -74,7 +74,7 @@ const DiscordLogin: React.FC<DiscordLoginProps> = ({ clientId, redirectUri }) =>
         variant="outline"
         onClick={login}
         aria-label={t('header.CTA.login')}
-        className="h-11 min-w-11 bg-transparent px-3.5 text-body font-semibold text-foreground shadow-none dark:border-border dark:bg-transparent"
+        className="h-11 min-w-11 bg-transparent px-3.5 text-body font-semibold text-foreground shadow-none hover:bg-secondary hover:text-foreground dark:border-border dark:bg-transparent dark:hover:bg-secondary"
       >
         <span className="sm:hidden">{t('header.CTA.loginShort')}</span>
         <span className="hidden sm:inline">{t('header.CTA.login')}</span>
@@ -92,18 +92,24 @@ const DiscordLogin: React.FC<DiscordLoginProps> = ({ clientId, redirectUri }) =>
         type="button"
         aria-haspopup="true"
         aria-expanded={menuOpen}
+        // Below sm only the avatar shows, so the button needs a name of its own; it starts with the visible text.
+        aria-label={t('header.CTA.account', {
+          name: user.globalName ? `${user.globalName} @${user.username}` : user.username,
+        })}
         onClick={() => setMenuOpen((open) => !open)}
         onKeyDown={closeOnEscape}
         className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md bg-secondary px-2 transition-colors hover:bg-accent"
       >
         {/* No status dot: the site does not know the visitor's Discord presence. */}
         <img src={avatarUrl(user, 48)} alt="" className="size-6 rounded-full" />
-        <span className="hidden flex-col text-left sm:flex">
-          <span className="text-sm leading-tight font-semibold">
+        <span className="hidden max-w-36 min-w-0 flex-col text-left sm:flex">
+          <span className="truncate text-sm leading-tight font-semibold">
             {user.globalName ?? user.username}
           </span>
           {user.globalName && (
-            <span className="text-sm leading-tight text-muted-foreground">@{user.username}</span>
+            <span className="truncate text-sm leading-tight text-muted-foreground">
+              @{user.username}
+            </span>
           )}
         </span>
       </button>
@@ -119,7 +125,7 @@ const DiscordLogin: React.FC<DiscordLoginProps> = ({ clientId, redirectUri }) =>
           <Link
             to="/admin"
             onKeyDown={closeOnEscape}
-            className="mb-1 flex w-full items-center gap-2 rounded-md border bg-popover px-3 py-2 text-left text-sm font-medium shadow-lg hover:bg-accent"
+            className="mb-1 flex min-h-11 w-full items-center gap-2 rounded-md border bg-popover px-3 py-2 text-left text-sm font-medium shadow-lg hover:bg-accent"
           >
             <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
             {t('header.CTA.admin')}
@@ -129,7 +135,7 @@ const DiscordLogin: React.FC<DiscordLoginProps> = ({ clientId, redirectUri }) =>
           type="button"
           onClick={logout}
           onKeyDown={closeOnEscape}
-          className="flex w-full items-center gap-2 rounded-md border bg-popover px-3 py-2 text-left text-sm font-medium text-destructive shadow-lg hover:bg-accent"
+          className="flex min-h-11 w-full items-center gap-2 rounded-md border bg-popover px-3 py-2 text-left text-sm font-medium text-destructive shadow-lg hover:bg-accent"
         >
           <LogOut className="size-4" aria-hidden="true" />
           {t('header.CTA.logout')}
