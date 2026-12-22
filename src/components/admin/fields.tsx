@@ -18,6 +18,8 @@ interface FieldProps {
   type?: 'text' | 'email' | 'tel' | 'url' | 'date';
   placeholder?: string;
   lang?: string;
+  /** Shows an "n / max" counter under the field; past max the field is invalid. */
+  maxLength?: number;
 }
 
 export const Field: React.FC<FieldProps> = ({
@@ -31,14 +33,25 @@ export const Field: React.FC<FieldProps> = ({
   type = 'text',
   placeholder,
   lang,
+  maxLength,
 }) => {
-  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
+  const { t } = useTranslation();
+  // Trimmed, like validateProfile counts it.
+  const count = value.trim().length;
+  const tooLong = maxLength !== undefined && count > maxLength;
+  const describedBy =
+    [
+      error ? `${id}-error` : hint ? `${id}-hint` : undefined,
+      maxLength === undefined ? undefined : `${id}-count`,
+    ]
+      .filter(Boolean)
+      .join(' ') || undefined;
   const shared = {
     id,
     value,
     placeholder,
     lang,
-    'aria-invalid': error ? true : undefined,
+    'aria-invalid': error || tooLong ? true : undefined,
     'aria-describedby': describedBy,
   };
 
@@ -75,6 +88,17 @@ export const Field: React.FC<FieldProps> = ({
             {hint}
           </p>
         )
+      )}
+      {maxLength !== undefined && (
+        <p
+          id={`${id}-count`}
+          className={cn(
+            'text-sm tabular-nums',
+            tooLong ? 'text-destructive-text' : 'text-muted-foreground',
+          )}
+        >
+          {t(tooLong ? 'adminStatus.tooLong' : 'adminStatus.count', { count, max: maxLength })}
+        </p>
       )}
     </div>
   );
@@ -124,9 +148,11 @@ interface LocalizedFieldProps {
   errors: { en?: string; fr?: string };
   multiline?: boolean;
   hint?: string;
+  /** Character limit of each language, shown as a counter. */
+  maxLength?: number;
 }
 
-/** English and French side by side on wide screens, stacked on phones. */
+/** French and English side by side from md (768 px), stacked below. */
 export const LocalizedField: React.FC<LocalizedFieldProps> = ({
   id,
   label,
@@ -135,6 +161,7 @@ export const LocalizedField: React.FC<LocalizedFieldProps> = ({
   errors,
   multiline,
   hint,
+  maxLength,
 }) => {
   const { t } = useTranslation();
 
@@ -142,16 +169,7 @@ export const LocalizedField: React.FC<LocalizedFieldProps> = ({
     <fieldset className="flex min-w-0 flex-col gap-2">
       <legend className="mb-2 text-base font-bold">{label}</legend>
       {hint && <p className="-mt-1 text-sm text-muted-foreground">{hint}</p>}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Field
-          id={`${id}-en`}
-          label={t('admin.lang.en')}
-          lang="en"
-          value={value.en}
-          onChange={(en) => onChange({ ...value, en })}
-          error={errors.en}
-          multiline={multiline}
-        />
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <Field
           id={`${id}-fr`}
           label={t('admin.lang.fr')}
@@ -160,6 +178,17 @@ export const LocalizedField: React.FC<LocalizedFieldProps> = ({
           onChange={(fr) => onChange({ ...value, fr })}
           error={errors.fr}
           multiline={multiline}
+          maxLength={maxLength}
+        />
+        <Field
+          id={`${id}-en`}
+          label={t('admin.lang.en')}
+          lang="en"
+          value={value.en}
+          onChange={(en) => onChange({ ...value, en })}
+          error={errors.en}
+          multiline={multiline}
+          maxLength={maxLength}
         />
       </div>
     </fieldset>

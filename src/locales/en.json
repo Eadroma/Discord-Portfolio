@@ -271,7 +271,7 @@
       "hiddenRepos": "Hidden repositories"
     },
     "hints": {
-      "status": "Shown under your name. Leave both languages empty to hide it.",
+      "status": "Shown under your name, in a bubble. Leave both languages empty to hide it.",
       "github": "Used to list your public repositories.",
       "experiences": "Shown most recent first, whatever the order here.",
       "endDate": "Leave empty for your current job.",
@@ -440,5 +440,10 @@
     "github": "View on GitHub",
     "about": ": {{title}}",
     "aboutNewTab": ": {{title}} (new tab)"
+  },
+  "adminStatus": {
+    "count": "{{count}} / {{max}}",
+    "tooLong": "{{count}} / {{max}} · Too long.",
+    "preview": "Preview"
   }
 }
