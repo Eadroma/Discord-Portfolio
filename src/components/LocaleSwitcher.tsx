@@ -12,7 +12,7 @@ const LanguageSwitcher: React.FC = () => {
       variant="secondary"
       onClick={() => void i18n.changeLanguage(next)}
       aria-label={t('header.CTA.switchLanguage')}
-      className="h-9 gap-1.5 px-3 text-sm font-semibold"
+      className="h-11 min-w-11 gap-1.5 px-3 text-sm font-semibold"
     >
       <Globe2 className="text-primary" aria-hidden="true" />
       <span>{next.toUpperCase()}</span>

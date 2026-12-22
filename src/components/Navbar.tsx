@@ -93,12 +93,7 @@ const Navbar: React.FC = () => {
           <div className="ml-auto flex items-center gap-2">
             <ModeToggle />
             <LocaleSwitcher />
-            {/* The login button lives in loginButton.tsx; on phones it is 40 px wide, so widen it to a 44 px target here. */}
-            {clientId && (
-              <div className="max-sm:[&_button]:min-h-11 max-sm:[&_button]:min-w-11">
-                <DiscordLoginButton clientId={clientId} redirectUri={redirectUri} />
-              </div>
-            )}
+            {clientId && <DiscordLoginButton clientId={clientId} redirectUri={redirectUri} />}
           </div>
         </div>
         {/* Below sm the top row is full (logo, theme, language, login), so the links get their own row. */}

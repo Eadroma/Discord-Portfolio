@@ -21,7 +21,7 @@ export function ModeToggle() {
       size="icon"
       onClick={() => setTheme(next)}
       aria-label={t(`header.CTA.theme.${next}`)}
-      className="relative size-9"
+      className="relative size-11"
     >
       <Sun
         aria-hidden="true"

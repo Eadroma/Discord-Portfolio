@@ -7,6 +7,7 @@
   "header": {
     "CTA": {
       "login": "Se connecter avec Discord",
+      "loginShort": "Discord",
       "logout": "Se déconnecter",
       "switchLanguage": "Passer en anglais",
       "theme": {
