@@ -142,3 +142,16 @@ it('hides a cover that fails to load, leaving the neutral background', () => {
   expect(img.hidden).toBe(true);
   expect(img.parentElement?.classList.contains('bg-secondary')).toBe(true);
 });
+
+it('gives cards of a row the same height, with the link at the bottom and the whole summary', () => {
+  const article = card('With study');
+  // Grid items stretch; the li passes that height to the article, whose body and summary fill it.
+  expect(article.parentElement?.classList.contains('flex')).toBe(true);
+  expect([...article.classList]).toEqual(expect.arrayContaining(['flex', 'flex-col', 'w-full']));
+  const summary = article.querySelector('p');
+  expect(summary?.classList.contains('flex-1')).toBe(true);
+  expect(summary?.parentElement?.classList.contains('flex-1')).toBe(true);
+  expect(summary?.className).not.toMatch(/line-clamp/);
+  // Stack chips carry no language color dot.
+  expect(article.querySelector('ul li span')).toBeNull();
+});
