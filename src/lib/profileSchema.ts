@@ -344,7 +344,16 @@ export const shownIssues = (draft: unknown, attempted: boolean, serverIssues: Is
   return [...(live && !live.ok ? live.issues : []), ...serverIssues];
 };
 
-/** Reads an API error body once: its code (`upstream` when unreadable) and any validation issues. */
+const isIssue = (value: unknown): value is Issue => {
+  if (typeof value !== 'object' || value === null) return false;
+  const { path, code } = value as { path?: unknown; code?: unknown };
+  return typeof path === 'string' && (ISSUE_CODES as readonly unknown[]).includes(code);
+};
+
+/**
+ * Reads an API error body once: its code (`upstream` when unreadable) and its validation issues.
+ * Issues without a text path or with an unknown code are dropped, so the form never breaks on them.
+ */
 export const readApiError = async (
   response: Response,
 ): Promise<{ error: string; issues: Issue[] }> => {
@@ -352,7 +361,7 @@ export const readApiError = async (
     const body = (await response.json()) as { error?: unknown; issues?: unknown };
     return {
       error: typeof body.error === 'string' ? body.error : 'upstream',
-      issues: Array.isArray(body.issues) ? (body.issues as Issue[]) : [],
+      issues: Array.isArray(body.issues) ? body.issues.filter(isIssue) : [],
     };
   } catch {
     return { error: 'upstream', issues: [] };

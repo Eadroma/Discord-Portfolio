@@ -244,4 +244,31 @@ describe('readApiError', () => {
       issues: [],
     });
   });
+
+  const read400 = (issues: unknown) =>
+    readApiError(new Response(JSON.stringify({ error: 'invalid', issues }), { status: 400 }));
+
+  it.each([
+    ['null', [null]],
+    ['an issue without a path', [{ code: 'required' }]],
+    ['a number path and an unknown code', [{ path: 1, code: 'x' }]],
+    ['an unknown code', [{ path: 'name', code: 'notACode' }]],
+    ['a non-array', { path: 'name', code: 'required' }],
+  ])('drops malformed issues: %s', async (_, issues) => {
+    expect(await read400(issues)).toEqual({ error: 'invalid', issues: [] });
+  });
+
+  it('keeps only the well-formed issues of a mixed list', async () => {
+    const valid = [
+      { path: 'name', code: 'required' },
+      { path: 'experiences.0.endDate', code: 'dateOrder' },
+    ];
+    const issues = [null, valid[0], { code: 'required' }, 'name', { path: 'email' }, valid[1]];
+    expect(await read400(issues)).toEqual({ error: 'invalid', issues: valid });
+  });
+
+  it('returns no issues for a 400 without them', async () => {
+    const response = new Response(JSON.stringify({ error: 'invalid' }), { status: 400 });
+    expect(await readApiError(response)).toEqual({ error: 'invalid', issues: [] });
+  });
 });
