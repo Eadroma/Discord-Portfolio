@@ -156,6 +156,16 @@ it('gives every card of a mixed list the 16:9 block, with an aria-hidden name wh
   expect(card('No study').querySelector('h3')?.textContent).toBe('No study');
 });
 
+it('wraps a long name without spaces inside the filler and in the title, instead of overflowing', () => {
+  const filler = card('No study').querySelector('.aspect-video > span');
+  expect([...(filler?.classList ?? [])]).toEqual(
+    expect.arrayContaining(['px-4', 'text-center', '[overflow-wrap:anywhere]', 'overflow-hidden']),
+  );
+  for (const h3 of container.querySelectorAll('article h3')) {
+    expect(h3.classList.contains('[overflow-wrap:anywhere]')).toBe(true);
+  }
+});
+
 it('uses the localized alt, and an empty one when it only repeats the title', () => {
   expect(card('With study').querySelector('img')?.getAttribute('alt')).toBe('Capture');
   expect(card('Alt is title').querySelector('img')?.getAttribute('alt')).toBe('');

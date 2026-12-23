@@ -47,7 +47,7 @@ const PinnedCard: React.FC<{ project: Project; frame: boolean }> = ({ project, f
               // Next to cards with an image, a filler keeps the titles aligned; the real title is just below.
               <span
                 aria-hidden="true"
-                className="absolute inset-0 flex items-center justify-center p-3 text-center font-mono text-[13px] text-muted-foreground"
+                className="absolute inset-0 flex items-center justify-center overflow-hidden px-4 py-3 text-center font-mono text-[13px] text-muted-foreground [overflow-wrap:anywhere]"
               >
                 {project.title}
               </span>
@@ -55,7 +55,7 @@ const PinnedCard: React.FC<{ project: Project; frame: boolean }> = ({ project, f
           </div>
         )}
         <div className="flex flex-1 flex-col gap-2 p-3.5">
-          <h3 className="text-[17px] font-extrabold">{project.title}</h3>
+          <h3 className="text-[17px] font-extrabold [overflow-wrap:anywhere]">{project.title}</h3>
           <Slot block value={project.summary} label={t('projects.card.summary')}>
             <p className="flex-1 text-body text-muted-foreground">
               {localize(project.summary, lang)}
