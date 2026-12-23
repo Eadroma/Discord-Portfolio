@@ -118,15 +118,19 @@ deployments, so redeploy after each change.
   nothing else), put it in Vercel, then redeploy. That token can write anywhere in the repository,
   on every branch, not only `profile.json`: review every commit pushed to any branch since the
   leak, and any new branch or tag (on GitHub: the branches list, or Insights → Network). Revert
-  or delete anything you did not write. To limit the damage next time, protect `main` so it only
-  changes through a pull request.
+  or delete anything you did not write, and check Vercel's deployment list for deployments you
+  did not trigger. To limit the damage next time, protect `main` so it only changes through a pull
+  request.
 - **`DISCORD_CLIENT_SECRET`**: Developer Portal → your application → OAuth2 → Reset Secret, put the
   new one in Vercel, then redeploy.
 - **`DISCORD_WEBHOOK_URL`**: in the Discord channel settings → Integrations → Webhooks, delete the
   webhook, create a new one, put its URL in Vercel, then redeploy.
+- **`UPSTASH_REDIS_REST_TOKEN`** (only once Upstash is set up): in the Upstash console, rotate the
+  database's REST token, put it in Vercel, then redeploy.
 
 Changing `GITHUB_TOKEN` or a Discord secret does not end admin sessions already open. If someone
-may have signed in as the admin, change `SESSION_SECRET` as well.
+may have signed in as the admin, change `SESSION_SECRET` as well. A session also expires on its own
+after 8 hours, but that is no reason to wait: change the secret.
 
 ### Your profile
 
