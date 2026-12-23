@@ -1,125 +1,159 @@
-import React from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import user from '@/config/user.json';
+import { FolderGit2, Link2, MessageSquare } from 'lucide-react';
+import { localize, profile as user } from '@/content/profile';
 
-// Skills card component
-const SkillsCard: React.FC = () => {
-  const { t } = useTranslation();
+// Header actions: links styled like Button, 44 px tall at every width (design F).
+const linkButton =
+  'inline-flex h-11 items-center justify-center gap-2 rounded-md px-4 text-body font-semibold whitespace-nowrap outline-none transition-[background-color,transform] duration-(--dur-fast) ease-(--ease-out) focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.97] motion-reduce:active:scale-100 [&_svg]:size-4 [&_svg]:shrink-0';
+const secondaryButton = `${linkButton} bg-secondary text-secondary-foreground hover:bg-secondary/80`;
 
-  return (
-    <div className="bg-white dark:bg-[#2B2D31] p-2 sm:p-3 md:p-4 rounded-xl shadow-xl w-full border border-gray-200 dark:border-[#1E1F22]/50 animate__animated animate__fadeInLeft mt-2 sm:mt-3">
-      <div className="flex items-center gap-1.5 mb-2 sm:mb-3">
-        <span className="text-[#5865F2] text-sm sm:text-base">💻</span>
-        <h3 className="font-medium text-gray-900 dark:text-white text-xs sm:text-sm">
-          {t('bio.skills')}
-        </h3>
-      </div>
-      <div className="flex flex-wrap gap-1 sm:gap-1.5 max-h-[100px] sm:max-h-[120px] md:max-h-[150px] overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-300 dark:[&::-webkit-scrollbar-thumb]:bg-[#4E5058] [&::-webkit-scrollbar-track]:bg-gray-100 dark:[&::-webkit-scrollbar-track]:bg-[#2E3035]">
-        {user.skills.map((skill, index) => (
-          <div
-            key={index}
-            className="flex items-center gap-1 bg-gray-100 hover:bg-gray-200 dark:bg-[#2F3136] dark:hover:bg-[#36393F] px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md text-gray-700 dark:text-[#B5BAC1] transition-colors cursor-default text-[10px] sm:text-xs"
-            title={skill.name}
-          >
-            {skill.icon && (
-              <img
-                src={skill.icon}
-                alt={skill.name}
-                className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0"
-              />
-            )}
-            <span className="truncate max-w-[50px] sm:max-w-[60px] md:max-w-[80px] lg:max-w-full">
-              {skill.name}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+/** The status bubble under the name, also drawn by the admin preview. */
+export const STATUS_BUBBLE_CLASS =
+  'w-fit max-w-full rounded-[4px_14px_14px_14px] bg-secondary px-3.5 py-2.5 text-body font-medium break-words';
+
+const reducedMotion = '(prefers-reduced-motion: reduce)';
+
+/** Banner light following a mouse pointer. Writes the transform in a frame, never a render per move. */
+const useBannerGlow = () => {
+  const cardRef = useRef<HTMLElement>(null);
+  const glowRef = useRef<HTMLDivElement>(null);
+  const [enabled, setEnabled] = useState(false);
+
+  // Layout effect: the glow is in place before the first paint, no pop-in.
+  useLayoutEffect(() => {
+    const mouse = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const reduce = window.matchMedia(reducedMotion);
+    const update = () => {
+      setEnabled(mouse.matches && !reduce.matches);
+    };
+    update();
+    mouse.addEventListener('change', update);
+    reduce.addEventListener('change', update);
+    return () => {
+      mouse.removeEventListener('change', update);
+      reduce.removeEventListener('change', update);
+    };
+  }, []);
+
+  useEffect(() => {
+    const card = cardRef.current;
+    const glow = glowRef.current;
+    const banner = glow?.parentElement;
+    if (!enabled || !card || !glow || !banner) return;
+    let frame = 0;
+    let offset = 0;
+    const onMove = (event: PointerEvent) => {
+      const box = banner.getBoundingClientRect();
+      // The glow rests at 70% of the banner (CSS left), so move it by the distance from there.
+      offset = Math.min(Math.max(event.clientX - box.left, 0), box.width) - box.width * 0.7;
+      frame ||= requestAnimationFrame(() => {
+        frame = 0;
+        glow.style.transform = `translateX(${String(offset)}px)`;
+      });
+    };
+    card.addEventListener('pointermove', onMove);
+    return () => {
+      card.removeEventListener('pointermove', onMove);
+      cancelAnimationFrame(frame);
+    };
+  }, [enabled]);
+
+  return { cardRef, glowRef, enabled };
 };
 
-// Contact card component
-const ContactCard: React.FC = () => {
-  const { t } = useTranslation();
-
-  return (
-    <div className="bg-white dark:bg-[#2B2D31] p-2 sm:p-3 md:p-4 rounded-xl shadow-xl w-full border border-gray-200 dark:border-[#1E1F22]/50 animate__animated animate__fadeInLeft mt-2 sm:mt-3">
-      <div className="flex items-center gap-1.5 mb-2 sm:mb-3">
-        <span className="text-[#5865F2] text-sm sm:text-base">📩</span>
-        <h3 className="font-medium text-gray-900 dark:text-white text-xs sm:text-sm">
-          {t('header.navigation.contact')}
-        </h3>
-      </div>
-      <Link
-        to="/contact"
-        className="block w-full bg-[#5865F2] hover:bg-[#4752C4] text-white font-medium py-2 sm:py-2.5 px-3 sm:px-4 rounded-md text-center transition-colors text-xs sm:text-sm"
-      >
-        {t('header.navigation.contact')}
-      </Link>
-    </div>
-  );
-};
-
+/**
+ * Full-width profile header (design F): banner, avatar, name, "@handle · title · city", the actions and
+ * the status bubble. Home puts the profile tabs right under it, so the card has no bottom edge of its own.
+ */
 const PersonalCard: React.FC = () => {
-  const { i18n } = useTranslation();
-  const currentLanguage = React.useMemo(() => i18n.language, [i18n.language]);
+  const { t, i18n } = useTranslation();
+  const glow = useBannerGlow();
+  const language = i18n.resolvedLanguage;
+  const { discord, github, linkedin } = user.socials;
+  const handle = [
+    discord && `@${discord}`,
+    localize(user.jobTitle, language),
+    localize(user.location, language),
+  ]
+    .filter(Boolean)
+    .join(' \u00b7 ');
+  const status = user.status ? localize(user.status, language).trim() : '';
 
   return (
-    <div className="flex flex-col justify-start gap-2 sm:gap-3 h-full w-full lg:w-[40%] min-h-[400px] sm:min-h-[500px] lg:min-h-[600px]">
-      {/* Main profile card */}
-      <div className="bg-white dark:bg-[#2B2D31] p-3 sm:p-4 rounded-xl shadow-xl w-full border border-gray-200 dark:border-[#1E1F22]/50 animate__animated animate__fadeInLeft overflow-y-auto flex-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-300 dark:[&::-webkit-scrollbar-thumb]:bg-[#4E5058] [&::-webkit-scrollbar-track]:bg-gray-100 dark:[&::-webkit-scrollbar-track]:bg-[#2E3035]">
-        <div className="flex gap-2 sm:gap-3 items-start mb-3 sm:mb-4">
-          <div className="relative flex-shrink-0">
-            <img
-              src="/icon.png"
-              alt="Profile"
-              className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 rounded-full object-cover ring-2 ring-[#5865F2]"
-            />
-            <div className="absolute bottom-0 right-0 w-3 h-3 sm:w-4 sm:h-4 bg-[#23A559] rounded-full border-2 sm:border-3 border-white dark:border-[#2B2D31]" />
-          </div>
-          <div className="flex flex-col items-start justify-center min-w-0 flex-1">
-            <h2 className="text-left text-sm sm:text-base md:text-lg font-bold text-gray-900 dark:text-white truncate w-full">
-              {user.name}
-            </h2>
-            <p className="text-left text-gray-600 dark:text-[#B5BAC1] text-xs sm:text-sm truncate w-full">
-              {user.jobTitle[currentLanguage as keyof typeof user.jobTitle]}
+    <header
+      ref={glow.cardRef}
+      className="overflow-hidden rounded-t-2xl border border-b-0 bg-card shadow-sm"
+    >
+      {/* Gradient from profile.json `theme`, like a Discord profile banner. Fixed height: no layout shift. */}
+      <div
+        aria-hidden="true"
+        className="relative h-24 overflow-hidden bg-linear-to-br from-profile-primary to-profile-accent sm:h-40"
+      >
+        {glow.enabled && (
+          <div
+            ref={glow.glowRef}
+            className="pointer-events-none absolute -top-36 left-[70%] -ml-80 h-80 w-160 rounded-full bg-radial-[closest-side] from-primary-foreground/25 to-transparent transition-transform duration-600 ease-(--ease-out) will-change-transform"
+          />
+        )}
+      </div>
+      <div className="flex flex-col gap-4 px-4 pb-4 sm:flex-row sm:flex-wrap sm:items-end sm:gap-x-6 sm:px-7">
+        <img
+          src="/icon.png"
+          alt=""
+          width={128}
+          height={128}
+          className="relative -mt-12 size-24 self-start shrink-0 rounded-full border-[7px] border-card bg-card object-cover sm:-mt-16 sm:size-32"
+        />
+        <div className="min-w-0 sm:flex-[999_1_20rem] sm:pt-3">
+          <h1 className="text-[1.75rem] leading-tight font-extrabold sm:text-4xl">{user.name}</h1>
+          <p className="mt-1.5 text-base text-muted-foreground">{handle}</p>
+        </div>
+        {/* Before the actions on phones, so the tabs follow the actions; under them from sm. */}
+        {status && (
+          <div className="sm:order-last sm:basis-full">
+            <p className={STATUS_BUBBLE_CLASS}>
+              <span className="sr-only">{t('profileHeader.statusLabel')} </span>
+              {status}
             </p>
           </div>
-        </div>
-        {/* Contact information */}
-        <div className="space-y-1 sm:space-y-1.5 text-gray-600 dark:text-[#B5BAC1] text-[10px] sm:text-xs">
-          <p className="flex items-center gap-1 sm:gap-1.5">
-            <span className="opacity-70 flex-shrink-0">📍</span>
-            <span className="truncate">
-              {user.location[currentLanguage as keyof typeof user.location]}
-            </span>
-          </p>
-          <p className="flex items-center gap-1 sm:gap-1.5">
-            <span className="opacity-70 flex-shrink-0">📞</span>
-            <span className="truncate">{user.phone}</span>
-          </p>
-          <p className="flex items-center gap-1 sm:gap-1.5">
-            <span className="opacity-70 flex-shrink-0">📧</span>
-            <span className="truncate">{user.email}</span>
-          </p>
-          <a
-            className="flex items-center gap-1 sm:gap-1.5 hover:text-[#5865F2] transition-colors"
-            href={user.socials.linkedin}
+        )}
+        <div className="flex flex-wrap gap-2 sm:flex-auto sm:pb-1">
+          <Link
+            to="/contact"
+            className={`${linkButton} flex-auto bg-primary text-primary-foreground hover:bg-primary-hover`}
           >
-            <span className="opacity-70 flex-shrink-0">🔗</span>
-            <span className="truncate">LinkedIn</span>
-          </a>
-          <div className="h-px bg-gray-200 dark:bg-[#1E1F22] my-2 sm:my-3" />
-          <p className="text-[10px] sm:text-xs text-left line-clamp-3 sm:line-clamp-4">
-            {user.description[currentLanguage as keyof typeof user.description]}
-          </p>
+            <MessageSquare aria-hidden="true" />
+            {t('profileHeader.message')}
+          </Link>
+          {github.trim() !== '' && (
+            <a
+              href={`https://github.com/${github}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t('profileHeader.github')}
+              className={secondaryButton}
+            >
+              <FolderGit2 aria-hidden="true" />
+              {t('profileHeader.githubName')}
+            </a>
+          )}
+          {linkedin.trim() !== '' && (
+            <a
+              href={linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t('profileHeader.linkedin')}
+              className={secondaryButton}
+            >
+              <Link2 aria-hidden="true" />
+              {t('profileHeader.linkedinName')}
+            </a>
+          )}
         </div>
       </div>
-
-      <SkillsCard />
-      <ContactCard />
-    </div>
+    </header>
   );
 };
 

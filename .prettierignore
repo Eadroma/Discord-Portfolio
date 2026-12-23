@@ -1,11 +1,8 @@
-
-build/**/*
-public/**/*
-node_modules/**/*
-.history/**/*
-.vscode/**/*
-.yarn/**/*
-.yarncache/**/*
-.idea/**/*
-
-package.json
+dist
+coverage
+node_modules
+public
+package-lock.json
+# Written by the admin with JSON.stringify(…, null, 2); Prettier would fold short arrays and fight it.
+src/content/profile.json
+src/content/profile.example.json

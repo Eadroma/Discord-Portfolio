@@ -1,64 +1,116 @@
 import React from 'react';
-import { cn } from '@/lib/utils';
-import icon from '/icon.png';
+import { Link, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ModeToggle } from '@/components/mode-toggle';
 import DiscordLoginButton from '@/components/loginButton';
-import { useTranslation } from 'react-i18next';
 import LocaleSwitcher from '@/components/LocaleSwitcher.tsx';
+import Slot from '@/components/Slot';
+import { PAGE_CONTENT_ID } from '@/components/PageTransition';
+import { profile } from '@/content/profile';
 
-interface NavbarProps extends React.HTMLAttributes<HTMLElement> {
-  className?: string;
-}
+// The fixed header: Contact measures it to scroll a focused element clear of it.
+export const SITE_HEADER_ID = 'site-header';
 
-const Navbar: React.FC<NavbarProps> = ({ className, ...props }) => {
+// The router keeps the scroll position and focus on the same page: links to '/' bring the visitor back
+// to the top (instant jump, no motion) and move the focus to the start of the main content, the
+// page wrapper PageTransition already focuses on a path change.
+const scrollToTop = () => {
+  window.scrollTo({ top: 0 });
+  document.getElementById(PAGE_CONTENT_ID)?.focus({ preventScroll: true });
+};
+
+// Profile covers the whole home page (every tab hash) and the case studies under /projets/:slug.
+const pageLinks = [
+  { id: 'profile', to: '/', key: 'navbar.profile', onClick: scrollToTop },
+  { id: 'contact', to: '/contact', key: 'header.navigation.contact', onClick: undefined },
+] as const;
+
+const currentPage = (pathname: string) =>
+  pathname === '/' || pathname.startsWith('/projets/')
+    ? 'profile'
+    : pathname === '/contact'
+      ? 'contact'
+      : null;
+
+// Underline: scaleX 0→1 from the left (motion.md, Navbar); reduced motion shows it without movement.
+const linkClass =
+  'relative flex min-h-11 items-center rounded-md px-3 text-body font-semibold text-muted-foreground transition-colors duration-(--dur-fast) hover:text-foreground aria-[current=page]:text-foreground after:absolute after:inset-x-3 after:bottom-1.5 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-current after:transition-transform after:duration-(--dur-base) after:ease-(--ease-out) aria-[current=page]:after:scale-x-100 motion-reduce:after:transition-none';
+
+const initials = profile.name
+  .split(/\s+/)
+  .map((word) => word.charAt(0))
+  .join('')
+  .slice(0, 2);
+
+const Navbar: React.FC = () => {
   const { t } = useTranslation();
-  const { VITE_DISCORD_CLIENT_ID, VITE_DISCORD_REDIRECT_URI } = import.meta.env;
+  const { pathname } = useLocation();
+  const current = currentPage(pathname);
+  const { VITE_DISCORD_CLIENT_ID: clientId, VITE_DISCORD_REDIRECT_URI: redirectUri } = import.meta
+    .env;
+
+  const links = pageLinks.map(({ id, to, key, onClick }) => (
+    <Link
+      key={id}
+      to={to}
+      onClick={onClick}
+      aria-current={current === id ? 'page' : undefined}
+      className={linkClass}
+    >
+      {t(key)}
+    </Link>
+  ));
 
   return (
     <>
-      <nav
-        className={cn(
-          'fixed top-0 w-full bg-background border-b z-50',
-          'px-3 sm:px-4 h-12 flex items-center justify-between',
-          className,
-        )}
-        {...props}
+      <header
+        id={SITE_HEADER_ID}
+        className="fixed inset-x-0 top-0 z-50 border-b bg-background px-3 sm:px-5"
       >
-        <div className="flex items-center gap-2 sm:gap-3">
-          <a href="/" className="font-semibold text-sm text-foreground flex items-center gap-1.5">
-            <img src={icon} alt="Logo" className="h-5 sm:h-6 w-auto" />
-          </a>
-          <div className="hidden md:flex items-center gap-3">
-            <a
-              href="/"
-              className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+        <div className="flex h-14 items-center gap-2">
+          <Link
+            to="/"
+            onClick={scrollToTop}
+            aria-label={
+              Slot.isFilled(profile.name)
+                ? t('navbar.homeLink', { name: profile.name })
+                : t('header.navigation.home')
+            }
+            className="flex min-h-11 min-w-11 items-center gap-2.5 rounded-md font-bold"
+          >
+            <span
+              aria-hidden="true"
+              className="grid size-8 place-items-center rounded-[10px] bg-primary text-[13px] font-extrabold text-primary-foreground"
             >
-              {t('header.navigation.home')}
-            </a>
-          </div>
-        </div>
+              {initials}
+            </span>
+            <span className="max-sm:hidden">
+              <Slot label={t('navbar.nameSlot')} value={profile.name}>
+                {profile.name}
+              </Slot>
+            </span>
+          </Link>
+          <nav aria-label={t('navbar.pages')} className="ml-4 hidden items-center gap-1 sm:flex">
+            {links}
+          </nav>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3">
-          <div className="hidden sm:block">
-            <ModeToggle />
-          </div>
-          <div className="hidden sm:block">
-            <LocaleSwitcher />
-          </div>
-          <DiscordLoginButton
-            clientId={VITE_DISCORD_CLIENT_ID}
-            redirectUri={VITE_DISCORD_REDIRECT_URI}
-          />
-          {/* Mobile controls - show only on small screens */}
-          <div className="flex sm:hidden items-center gap-1.5">
+          <div className="ml-auto flex items-center gap-2">
             <ModeToggle />
             <LocaleSwitcher />
+            {clientId && <DiscordLoginButton clientId={clientId} redirectUri={redirectUri} />}
           </div>
         </div>
-      </nav>
-      <div className="h-12" />
+        {/* Below sm the top row is full (logo, theme, language, login), so the links get their own row. */}
+        <nav aria-label={t('navbar.pages')} className="-mx-3 flex items-center sm:hidden">
+          {links}
+        </nav>
+      </header>
+      <div className="h-25 sm:h-14" />
     </>
   );
 };
 
-export default Navbar;
+// A static, not a named export, so the file still only exports a component (react-refresh lint).
+const NavbarWithLinks = Object.assign(Navbar, { pageLinks, currentPage });
+
+export default NavbarWithLinks;

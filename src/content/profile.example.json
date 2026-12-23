@@ -1,0 +1,150 @@
+{
+  "name": "John Doe",
+  "jobTitle": {
+    "en": "Frontend Developer",
+    "fr": "Développeur Frontend"
+  },
+  "description": {
+    "en": "I am a passionate frontend developer dedicated to creating exceptional user experiences. I love solving problems and bringing designs to life.",
+    "fr": "Je suis un développeur frontend passionné par la création d'expériences utilisateur exceptionnelles. J'aime résoudre des problèmes et donner vie aux designs."
+  },
+  "location": {
+    "en": "Sample City, Country",
+    "fr": "Exemple Ville, Pays"
+  },
+  "status": {
+    "en": "Open to freelance work",
+    "fr": "Disponible pour des missions freelance"
+  },
+  "email": "example@example.com",
+  "phone": "+00 123 456 7890",
+  "theme": {
+    "primary": "#5865F2",
+    "accent": "#3BA55C"
+  },
+  "socials": {
+    "linkedin": "https://linkedin.com/in/example",
+    "github": "octocat",
+    "discord": "johndoe"
+  },
+  "skills": [
+    {
+      "name": "Javascript",
+      "icon": "https://path-to-icon.js"
+    },
+    {
+      "name": "React",
+      "icon": "https://react-icon-link.png"
+    },
+    {
+      "name": "CSS",
+      "icon": "https://css-icon-link.png"
+    },
+    {
+      "name": "Docker",
+      "icon": "https://docker-icon-link.png"
+    },
+    {
+      "name": "Git",
+      "icon": "https://git-icon-link.png"
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Tech Solutions",
+      "position": {
+        "en": "Frontend Developer",
+        "fr": "Développeur frontend"
+      },
+      "startDate": "2020-01-01",
+      "endDate": "2021-12-31",
+      "description": {
+        "en": "Worked on building and improving user interfaces for various web projects.",
+        "fr": "A travaillé sur la création et l'amélioration d'interfaces utilisateur pour divers projets web."
+      },
+      "stack": [
+        "React",
+        "TypeScript"
+      ],
+      "highlight": {
+        "en": "Replace with one key result, with a real figure.",
+        "fr": "À remplacer par un résultat clé, avec un chiffre réel."
+      }
+    },
+    {
+      "company": "Innovate Inc.",
+      "position": {
+        "en": "Full Stack Developer",
+        "fr": "Développeur full stack"
+      },
+      "startDate": "2022-01-01",
+      "endDate": null,
+      "description": {
+        "en": "Focused on full-stack development using React.js and Node.js to deliver high-quality software solutions.",
+        "fr": "Focalisé sur le développement full-stack en utilisant React.js et Node.js pour fournir des solutions logicielles de haute qualité."
+      }
+    }
+  ],
+  "projects": [
+    {
+      "slug": "weather-app",
+      "repo": "weather-app",
+      "title": "Weather App",
+      "summary": {
+        "en": "A small weather dashboard with a 7-day forecast.",
+        "fr": "Un petit tableau de bord météo avec les prévisions sur 7 jours."
+      },
+      "stack": [
+        "React",
+        "TypeScript"
+      ],
+      "role": {
+        "en": "Solo project",
+        "fr": "Projet solo"
+      },
+      "period": {
+        "en": "2024, 3 weeks",
+        "fr": "2024, 3 semaines"
+      },
+      "projectStatus": "done",
+      "demo": "https://example.com",
+      "images": [
+        {
+          "src": "/projects/weather-app.webp",
+          "alt": {
+            "en": "The forecast screen",
+            "fr": "L’écran des prévisions"
+          }
+        }
+      ],
+      "problem": {
+        "en": "Weather sites bury the forecast under ads.",
+        "fr": "Les sites météo cachent les prévisions sous la publicité."
+      },
+      "choices": [
+        {
+          "title": {
+            "en": "No backend",
+            "fr": "Pas de serveur"
+          },
+          "text": {
+            "en": "The forecast API is called from the browser and cached for an hour.",
+            "fr": "L’API de prévisions est appelée depuis le navigateur et mise en cache une heure."
+          }
+        }
+      ],
+      "result": {
+        "en": "Loads in under a second on a phone.",
+        "fr": "Se charge en moins d’une seconde sur téléphone."
+      },
+      "lessons": {
+        "en": "Caching mattered more than the framework.",
+        "fr": "Le cache a compté plus que le framework."
+      }
+    }
+  ],
+  "hiddenRepos": [
+    "dotfiles",
+    "my-first-exercise"
+  ]
+}

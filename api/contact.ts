@@ -1,0 +1,124 @@
+import {
+  CONTACT_SUBJECTS,
+  isContactSubject,
+  validateContact,
+  type ContactInput,
+} from '../src/lib/contact.js';
+import { allow, clientIp } from './_lib/rateLimit.js';
+
+const str = (v: unknown) => (typeof v === 'string' ? v : '');
+// A newline in a one-line field would let a visitor fake an extra "**Email:**" line in the message.
+const oneLine = (s: string) => s.replace(/\s+/g, ' ');
+
+/** 5 messages per 10 minutes and per IP: plenty for a person, a wall for a script. */
+export const CONTACT_RATE = { limit: 5, windowSeconds: 600 };
+
+interface DiscordIdentity {
+  id: string;
+  username: string;
+  globalName: string | null;
+}
+
+/**
+ * The visitor's Discord account, proven by asking Discord who owns the token sent along.
+ * Anything else (no token, expired, Discord down) means "not verified", never an error:
+ * the message still goes through with the name typed in the form.
+ */
+async function verifiedIdentity(request: Request): Promise<DiscordIdentity | null> {
+  const authorization = request.headers.get('authorization');
+  if (!authorization?.startsWith('Bearer ')) return null;
+  try {
+    const response = await fetch('https://discord.com/api/users/@me', {
+      headers: { Authorization: authorization },
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!response.ok) return null;
+    const user = (await response.json()) as Partial<{
+      id: string;
+      username: string;
+      global_name: string | null;
+    }>;
+    if (typeof user.id !== 'string' || typeof user.username !== 'string') return null;
+    return { id: user.id, username: user.username, globalName: user.global_name ?? null };
+  } catch {
+    return null;
+  }
+}
+
+export async function POST(request: Request): Promise<Response> {
+  const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
+  if (!webhookUrl) return Response.json({ error: 'notConfigured' }, { status: 500 });
+
+  let body: Record<string, unknown>;
+  try {
+    const parsed: unknown = await request.json();
+    if (typeof parsed !== 'object' || parsed === null) throw new Error('not an object');
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return Response.json({ error: 'invalidJson' }, { status: 400 });
+  }
+
+  // Honeypot: the "website" field is hidden from people, bots fill it in.
+  if (str(body.website)) return new Response(null, { status: 204 });
+
+  // No subject is fine; anything else must be one of the listed keys, never free text.
+  const rawSubject = body.subject ?? '';
+  if (rawSubject !== '' && !isContactSubject(rawSubject)) {
+    return Response.json({ error: 'invalidSubject' }, { status: 400 });
+  }
+  const subject = isContactSubject(rawSubject) ? rawSubject : undefined;
+
+  const input: ContactInput = {
+    name: str(body.name),
+    email: str(body.email),
+    phone: str(body.phone),
+    message: str(body.message),
+    ...(subject && { subject }),
+  };
+  const error = validateContact(input);
+  if (error) return Response.json({ error }, { status: 400 });
+
+  // Counted only here: a refused request posts nothing to Discord, so it costs no send (#33).
+  // Before the identity lookup too, so a flood of valid requests can't hammer Discord's /users/@me.
+  if (
+    !(await allow(`contact:${clientIp(request)}`, CONTACT_RATE.limit, CONTACT_RATE.windowSeconds))
+  ) {
+    return Response.json(
+      { error: 'tooManyRequests' },
+      { status: 429, headers: { 'Retry-After': String(CONTACT_RATE.windowSeconds) } },
+    );
+  }
+
+  const identity = await verifiedIdentity(request);
+  // A verified sender's name comes from Discord, not from the form.
+  const name = identity ? (identity.globalName ?? identity.username) : oneLine(input.name);
+  // <@id> renders as a clickable member in Discord (to answer by DM); allowed_mentions stops the ping.
+  const discordLine = identity
+    ? `**Discord:** <@${identity.id}> (@${identity.username}, verified)`
+    : '**Discord:** not signed in, name not verified';
+
+  // From the server's own labels: the visitor only picks a key.
+  const subjectLine = input.subject ? `**Subject:** ${CONTACT_SUBJECTS[input.subject]}\n` : '';
+
+  // Shorter than the browser's 15 s, so a slow webhook can't post after the visitor saw a failure and retried.
+  let response: Response;
+  try {
+    response = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        content: `**Name:** ${name}\n${discordLine}\n**Email:** ${oneLine(input.email.trim()) || '-'}\n**Phone:** ${oneLine(input.phone.trim()) || '-'}\n${subjectLine}\n${input.message}`,
+        username: 'Portfolio contact',
+        // Visitor text must never ping @everyone, roles or users.
+        allowed_mentions: { parse: [] },
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch {
+    // Timeout or network error: same answer as a webhook that refused the message.
+    return Response.json({ error: 'upstream' }, { status: 502 });
+  }
+
+  if (!response.ok) return Response.json({ error: 'upstream' }, { status: 502 });
+  return new Response(null, { status: 204 });
+}

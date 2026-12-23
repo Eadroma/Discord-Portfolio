@@ -1,0 +1,387 @@
+{
+  "header": {
+    "CTA": {
+      "login": "Se connecter avec Discord",
+      "loginShort": "Discord",
+      "account": "{{name}}, compte Discord",
+      "logout": "Se déconnecter",
+      "switchLanguage": "Passer en anglais",
+      "theme": {
+        "dark": "Passer en thème sombre",
+        "light": "Passer en thème clair"
+      },
+      "admin": "Administration"
+    },
+    "navigation": {
+      "home": "Accueil",
+      "contact": "Contact"
+    }
+  },
+  "github": {
+    "search": "Rechercher un projet...",
+    "filter": "Filtrer par langage",
+    "noRepositories": "Aucun dépôt trouvé",
+    "noRepositoriesConfigured": "Aucun compte GitHub configuré",
+    "allHidden": "Aucun dépôt à afficher ici.",
+    "seeAll": "Voir tous les dépôts sur GitHub",
+    "noDescription": "Aucune description disponible",
+    "profile": "Profil GitHub",
+    "rateLimit": "GitHub limite les requêtes de ton réseau. Réessaie dans quelques minutes, ou ouvre la liste directement sur GitHub.",
+    "loadError": "Impossible de charger les dépôts GitHub.",
+    "loading": "Chargement des dépôts",
+    "showMore_one": "Afficher {{count}} dépôt de plus",
+    "showMore_other": "Afficher {{count}} dépôts de plus",
+    "errorTitle": "Les dépôts ne se chargent pas pour l’instant",
+    "retry": "Réessayer",
+    "noMatch": "Aucun dépôt ne correspond à « {{term}} »",
+    "noMatchHint": "Essaie un autre mot, ou retire le filtre de langage.",
+    "clearSearch": "Effacer la recherche"
+  },
+  "discord": {
+    "success": "Vous êtes connecté à Discord avec succès !",
+    "error": "Erreur de connexion à Discord. Veuillez réessayer."
+  },
+  "contact": {
+    "form": {
+      "message": {
+        "label": "Message"
+      },
+      "submit": "Envoyer"
+    },
+    "dm": {
+      "today": "Aujourd’hui",
+      "placeholder": "Envoyer un message à @{{name}}",
+      "counter": "{{n}} / {{max}}",
+      "limitReached": "Limite de {{max}} caractères atteinte",
+      "back": "Retour au profil",
+      "title": "Messages privés",
+      "replies": "Répond en général sous 48 h",
+      "start": "C’est le début de ta conversation avec {{name}}. Le message arrive directement dans son Discord."
+    },
+    "conversation": {
+      "auto": "auto",
+      "greeting": "Salut ! Dis-moi qui tu es et ce que tu cherches. Choisis un sujet pour aller plus vite :",
+      "subjects": "Sujet du message",
+      "subjectLine": "Sujet : {{subject}}",
+      "subject": {
+        "job": {
+          "label": "Proposer un poste",
+          "subject": "Proposition de poste"
+        },
+        "mission": {
+          "label": "Proposer une mission",
+          "subject": "Proposition de mission"
+        },
+        "hello": {
+          "label": "Juste dire bonjour",
+          "subject": "Bonjour"
+        }
+      },
+      "name": "Ton nom",
+      "email": "Ton e-mail",
+      "errors": {
+        "missingName": "Indique ton nom.",
+        "missingContact": "Indique un e-mail ou un téléphone pour que je puisse te répondre.",
+        "invalidEmail": "Indique un e-mail valide.",
+        "missingMessage": "Écris ton message.",
+        "invalidPhone": "Ce numéro ne semble pas valide.",
+        "tooLong": "Ce champ est trop long."
+      },
+      "phone": "Ton téléphone",
+      "required": "L’e-mail ou le téléphone est obligatoire pour recevoir une réponse."
+    },
+    "delivery": {
+      "sending": "Envoi…",
+      "sent": "Livré sur le Discord de {{name}}",
+      "failed": "Pas envoyé",
+      "retry": "Réessayer",
+      "copy": "Copier",
+      "typing": "Réponse automatique…",
+      "autoReply": "Merci {{name}}, ton message est bien arrivé. Je te répondrai à {{email}}.",
+      "autoReplyPhone": "Merci {{name}}, ton message est bien arrivé. Je te recontacterai au {{phone}}."
+    },
+    "fallback": {
+      "title": "Le message n’est pas parti",
+      "text": "Le serveur ne répond pas. Ton texte est gardé dans le champ : envoie-le plutôt par e-mail.",
+      "tooMany": "Trop de messages envoyés. Réessaie dans quelques minutes ou envoie-le par e-mail.",
+      "refused": "Le message n’a pas pu être envoyé.",
+      "long": "Ton message est trop long pour être repris en entier dans l’e-mail. Copie-le, puis colle-le dans l’e-mail.",
+      "button": "Envoyer par e-mail",
+      "copy": "Copier le message",
+      "copied": "Message copié",
+      "copiedNote": "Le message complet est dans ton presse-papiers.",
+      "copyFailed": "Sélectionne le message et copie-le à la main.",
+      "subject": "Contact portfolio : {{name}}"
+    },
+    "visitor": {
+      "label": "Ton profil",
+      "guest": "Visiteur",
+      "verified": "Identité Discord vérifiée par le serveur. {{name}} voit ton vrai pseudo, pas un nom tapé à la main.",
+      "signIn": "Connecte-toi avec Discord pour que {{name}} voie ton vrai pseudo. Sans connexion, le formulaire marche aussi."
+    }
+  },
+  "experience": {
+    "timeline": "Parcours",
+    "present": "aujourd’hui",
+    "upcoming": "À venir",
+    "duration": {
+      "years_one": "{{count}} an",
+      "years_other": "{{count}} ans",
+      "months_one": "{{count}} mois",
+      "months_other": "{{count}} mois",
+      "yearsAndMonths": "{{years}} et {{months}}"
+    },
+    "stack": "Stack",
+    "slots": {
+      "stack": "Stack à renseigner",
+      "highlight": "Résultat clé à écrire (une phrase, un chiffre réel)"
+    }
+  },
+  "notFound": {
+    "label": "#salon-introuvable",
+    "title": "Ce salon n’existe pas",
+    "text": "Le lien est peut-être ancien, ou il manque une lettre. Le profil et les projets sont toujours là.",
+    "back": "Retour au profil",
+    "message": "Envoyer un message"
+  },
+  "admin": {
+    "title": "Administration",
+    "subtitle": "Modifie le portfolio. Publier commite profile.json sur la branche {{branch}}.",
+    "loading": "Chargement du profil",
+    "login": {
+      "title": "Connexion admin",
+      "text": "Seul le propriétaire du portfolio peut le modifier. Connecte-toi avec le compte Discord défini comme admin.",
+      "button": "Se connecter avec Discord",
+      "back": "Retour au portfolio"
+    },
+    "errors": {
+      "title": "L’administration est indisponible",
+      "login": "La connexion Discord a échoué. Réessaie.",
+      "forbidden": "Ce compte Discord n’est pas l’admin de ce portfolio.",
+      "expired": "Ta session a expiré. Reconnecte-toi : tes modifications sont gardées.",
+      "notConfigured": "L’administration n’est pas configurée : vérifie les variables d’environnement décrites dans le README.",
+      "githubConfig": "GitHub a refusé l’accès : vérifie GITHUB_TOKEN, GITHUB_REPO et que la branche GITHUB_BRANCH existe.",
+      "upstream": "Discord ou GitHub n’a pas répondu. Réessaie dans un instant.",
+      "remoteInvalid": "Le profile.json de la branche n’a pas le format attendu. Corrige-le d’abord dans le dépôt.",
+      "invalid": "Certains champs sont à corriger avant de publier.",
+      "unauthenticated": "Ta session a expiré. Reconnecte-toi.",
+      "tooLarge": "Le profil est trop lourd pour être publié.",
+      "invalidJson": "La requête est mal formée.",
+      "unsupportedMediaType": "La requête est mal formée."
+    },
+    "sections": {
+      "profile": "Profil",
+      "contact": "Coordonnées",
+      "theme": "Couleurs de la bannière",
+      "skills": "Compétences",
+      "experiences": "Parcours",
+      "projects": "Projets"
+    },
+    "fields": {
+      "name": "Nom",
+      "jobTitle": "Intitulé du poste",
+      "status": "Statut de disponibilité",
+      "location": "Localisation",
+      "description": "À propos",
+      "email": "Email",
+      "phone": "Téléphone",
+      "linkedin": "URL LinkedIn",
+      "github": "Utilisateur GitHub",
+      "primary": "Première couleur",
+      "accent": "Deuxième couleur",
+      "skillName": "Compétence",
+      "company": "Entreprise",
+      "position": "Poste",
+      "startDate": "Date de début",
+      "endDate": "Date de fin",
+      "expDescription": "Description",
+      "discord": "Pseudo Discord",
+      "projectTitle": "Titre",
+      "slug": "Adresse (slug)",
+      "repo": "Dépôt GitHub",
+      "summary": "Résumé",
+      "stack": "Pile",
+      "demo": "Lien de démo (https)",
+      "role": "Rôle",
+      "period": "Période",
+      "choiceTitle": "Décision",
+      "choiceText": "Pourquoi",
+      "images": "Captures",
+      "imageSrc": "Fichier ou lien",
+      "imageAlt": "Ce que montre la capture",
+      "highlight": "Résultat clé",
+      "yearsOfExperience": "Années de métier",
+      "hiddenRepos": "Dépôts masqués"
+    },
+    "hints": {
+      "status": "Affiché sous ton nom, dans une bulle. Laisse les deux langues vides pour le masquer.",
+      "github": "Sert à lister tes dépôts publics.",
+      "experiences": "Affichées de la plus récente à la plus ancienne, quel que soit l’ordre ici.",
+      "endDate": "Laisse vide pour ton poste actuel.",
+      "discord": "Affiché en @pseudo sur la page contact. Facultatif.",
+      "projects": "Les trois premiers sont épinglés sur l’accueil. Chaque section de l’étude de cas apparaît une fois écrite, dans les deux langues.",
+      "slug": "Adresse de la page : /projets/{{slug}}",
+      "stack": "Séparées par des virgules.",
+      "hiddenRepos": "Noms des dépôts à retirer de la liste de l’accueil, séparés par des virgules. Les forks, les dépôts archivés et ceux sans description sont déjà masqués.",
+      "images": "Mets le fichier dans public/projects/ et écris /projects/<fichier>, ou colle un lien https. La première sert de couverture.",
+      "highlight": "Une phrase, 160 caractères au plus.",
+      "summary": "Affiché en entier sur les cartes épinglées : {{max}} caractères au plus par langue.",
+      "yearsOfExperience": "Nombre entier, affiché dans le panneau À propos, sous « Membre depuis ». Laisser vide pour le masquer."
+    },
+    "lang": {
+      "en": "Anglais",
+      "fr": "Français"
+    },
+    "actions": {
+      "addSkill": "Ajouter une compétence",
+      "addExperience": "Ajouter une expérience",
+      "remove": "Retirer {{name}}",
+      "moveUp": "Monter {{name}}",
+      "moveDown": "Descendre {{name}}",
+      "publish": "Publier",
+      "publishing": "Publication…",
+      "retry": "Réessayer",
+      "addProject": "Ajouter un projet",
+      "addChoice": "Ajouter une décision",
+      "addImage": "Ajouter une capture"
+    },
+    "message": {
+      "label": "Résumé du changement (message du commit)",
+      "placeholder": "Qu’as-tu changé ? ex. nouveau poste"
+    },
+    "dirty": "Modifications non publiées",
+    "clean": "À jour",
+    "blocked": "Publication bloquée",
+    "fixErrors": "Certains champs sont à corriger avant de publier.",
+    "published": "Publié sur {{branch}}.",
+    "publishedDetail": "Vercel construit cette branche en une ou deux minutes.",
+    "seeCommit": "Voir le commit",
+    "nav": {
+      "label": "Sections de l’administration",
+      "portfolio": "Voir le portfolio"
+    },
+    "conflict": {
+      "title": "Le profil a changé depuis l’ouverture de cette page",
+      "text": "Quelqu’un (un autre onglet, ou un commit à la main) a publié entre-temps. Recharge pour repartir de la dernière version ; tes modifications non publiées seront perdues.",
+      "reload": "Recharger la dernière version"
+    },
+    "issues": {
+      "required": "Obligatoire.",
+      "tooLong": "Trop long.",
+      "tooMany": "Trop d’éléments.",
+      "invalidEmail": "Adresse email invalide.",
+      "invalidUrl": "Doit être un lien https://.",
+      "invalidDate": "Date invalide.",
+      "dateOrder": "Doit être après la date de début.",
+      "invalidColor": "Doit être une couleur #RRGGBB.",
+      "invalidUsername": "Lettres, chiffres et tirets uniquement.",
+      "invalidRepoName": "Lettres, chiffres, tirets, points et soulignés uniquement.",
+      "duplicate": "Déjà dans la liste.",
+      "invalidType": "Valeur invalide.",
+      "invalidSlug": "Minuscules, chiffres et tirets uniquement."
+    },
+    "pinned": "Épinglé",
+    "hasErrors": "À corriger",
+    "newProject": "Nouveau projet"
+  },
+  "projects": {
+    "breadcrumb": "Projets",
+    "viewCode": "Voir le code",
+    "demo": "Démo",
+    "facts": {
+      "role": "Rôle",
+      "period": "Période",
+      "stack": "Pile"
+    },
+    "sections": {
+      "problem": "Le problème",
+      "choices": "Mes choix",
+      "result": "Le résultat",
+      "lessons": "Ce que j’en retiens"
+    },
+    "choice": "Choix {{n}}",
+    "soon": "L’étude de cas détaillée est en cours d’écriture. En attendant, le code est sur GitHub.",
+    "next": "Projet suivant",
+    "newTab": "(nouvel onglet)",
+    "projectStatus": {
+      "label": "Statut",
+      "none": "Non affiché",
+      "ongoing": "En cours",
+      "done": "Terminé"
+    },
+    "card": {
+      "summary": "Résumé du projet"
+    }
+  },
+  "pageTitle": {
+    "home": "{{name}} · {{job}}",
+    "page": "{{page}} · {{name}}",
+    "notFound": "Page introuvable"
+  },
+  "profileHeader": {
+    "message": "Envoyer un message",
+    "github": "GitHub (nouvel onglet)",
+    "statusLabel": "Statut :",
+    "githubName": "GitHub",
+    "linkedin": "LinkedIn (nouvel onglet)",
+    "linkedinName": "LinkedIn"
+  },
+  "projectPage": {
+    "breadcrumb": "Fil d’Ariane",
+    "kind": "projet personnel",
+    "toc": "Sur cette page",
+    "anchors": {
+      "problem": "le-problème",
+      "choices": "mes-choix",
+      "result": "le-résultat",
+      "lessons": "ce-que-j’en-retiens"
+    },
+    "talk": "Ce projet te parle ?",
+    "send": "Envoyer un message",
+    "slot": {
+      "summary": "Titre-promesse à écrire (ce que le projet apporte, en une ligne)",
+      "cover": "Capture pleine largeur à venir",
+      "fact": "à renseigner"
+    }
+  },
+  "navbar": {
+    "profile": "Profil",
+    "pages": "Pages",
+    "homeLink": "Accueil, {{name}}",
+    "nameSlot": "Nom"
+  },
+  "profileTabs": {
+    "label": "Sections du profil",
+    "projects": "Projets",
+    "experience": "Parcours",
+    "repos": "Dépôts",
+    "reposCount": "Dépôts · {{count}}",
+    "repoResults_one": "{{count}} résultat",
+    "repoResults_other": "{{count}} résultats"
+  },
+  "pinnedProjects": {
+    "title": "Projets",
+    "caseStudy": "Étude de cas",
+    "github": "Voir sur GitHub",
+    "about": " : {{title}}",
+    "aboutNewTab": " : {{title}} (nouvel onglet)"
+  },
+  "adminStatus": {
+    "count": "{{count}} / {{max}}",
+    "tooLong": "{{count}} / {{max}} · Trop long.",
+    "preview": "Aperçu"
+  },
+  "aboutPanel": {
+    "label": "À propos",
+    "about": "À propos",
+    "roles": "Rôles",
+    "more": "+{{count}}",
+    "moreLabel_one": "+{{count}} : voir l’autre rôle",
+    "moreLabel_other": "+{{count}} : voir les {{count}} autres rôles",
+    "showLess": "Voir moins",
+    "memberSince": "Membre depuis",
+    "years_one": "{{count}} an de métier",
+    "years_other": "{{count}} ans de métier",
+    "contact": "Me joindre"
+  }
+}
