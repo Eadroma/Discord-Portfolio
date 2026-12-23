@@ -279,7 +279,7 @@
   "projects": {
     "breadcrumb": "Projets",
     "viewCode": "Voir le code",
-    "demo": "Essayer",
+    "demo": "Démo",
     "facts": {
       "role": "Rôle",
       "period": "Période",
@@ -293,9 +293,7 @@
     },
     "choice": "Choix {{n}}",
     "soon": "L’étude de cas détaillée est en cours d’écriture. En attendant, le code est sur GitHub.",
-    "previous": "Projet précédent",
     "next": "Projet suivant",
-    "others": "Autres projets",
     "newTab": "(nouvel onglet)",
     "projectStatus": {
       "label": "Statut",
@@ -332,8 +330,17 @@
     "linkedinName": "LinkedIn"
   },
   "projectPage": {
-    "back": "Retour au profil",
-    "talk": "En parler avec moi",
+    "breadcrumb": "Fil d’Ariane",
+    "kind": "projet personnel",
+    "toc": "Sur cette page",
+    "anchors": {
+      "problem": "le-problème",
+      "choices": "mes-choix",
+      "result": "le-résultat",
+      "lessons": "ce-que-j’en-retiens"
+    },
+    "talk": "Ce projet te parle ?",
+    "send": "Envoyer un message",
     "slot": {
       "summary": "Titre-promesse à écrire (ce que le projet apporte, en une ligne)",
       "cover": "Capture pleine largeur à venir",

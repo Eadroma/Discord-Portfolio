@@ -279,7 +279,7 @@
   "projects": {
     "breadcrumb": "Projects",
     "viewCode": "View the code",
-    "demo": "Try it",
+    "demo": "Demo",
     "facts": {
       "role": "Role",
       "period": "Period",
@@ -293,9 +293,7 @@
     },
     "choice": "Choice {{n}}",
     "soon": "The full case study is being written. Meanwhile, the code is on GitHub.",
-    "previous": "Previous project",
     "next": "Next project",
-    "others": "Other projects",
     "newTab": "(opens in a new tab)",
     "projectStatus": {
       "label": "Status",
@@ -332,8 +330,17 @@
     "linkedinName": "LinkedIn"
   },
   "projectPage": {
-    "back": "Back to profile",
-    "talk": "Talk to me about it",
+    "breadcrumb": "Breadcrumb",
+    "kind": "personal project",
+    "toc": "On this page",
+    "anchors": {
+      "problem": "the-problem",
+      "choices": "my-choices",
+      "result": "the-result",
+      "lessons": "what-i-took-away"
+    },
+    "talk": "Interested in this project?",
+    "send": "Send a message",
     "slot": {
       "summary": "One-line promise to write (what the project brings)",
       "cover": "Full-width screenshot to come",

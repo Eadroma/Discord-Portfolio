@@ -1,7 +1,6 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { languageColor } from './languageColors';
 
 // Read from disk: Vitest stubs CSS imports, even with ?raw.
 const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
@@ -107,31 +106,4 @@ describe('toast text colors (Sonner richColors)', () => {
       expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
     });
   }
-});
-
-describe('project header (Project.tsx)', () => {
-  // The lighter stop of the gradient is color-mix(in srgb, <language color> 45%, #000) under white text.
-  for (const name of ['JavaScript', 'React', 'Shell', 'Tauri']) {
-    it(`white reaches 4.5:1 on ${name}`, () => {
-      expect(contrast('#ffffff', mix(languageColor(name), '#000000', 0.45))).toBeGreaterThanOrEqual(
-        4.5,
-      );
-    });
-  }
-
-  // Every color of languageColors.ts, read from disk since the map is not exported.
-  const source = readFileSync(new URL('./languageColors.ts', import.meta.url), 'utf8');
-  const colors = [...source.matchAll(/'(#[0-9a-f]{6})'/gi)].map((m) => m[1]);
-
-  it('white at 85% reaches 4.5:1 on every language color', () => {
-    expect(colors.length).toBeGreaterThan(30);
-    for (const color of colors) {
-      const stop = mix(color, '#000000', 0.45);
-      expect(contrast(mix('#ffffff', stop, 0.85), stop), color).toBeGreaterThanOrEqual(4.5);
-    }
-  });
-
-  it('white reaches 4.5:1 even on the lightest possible color', () => {
-    expect(contrast('#ffffff', mix('#ffffff', '#000000', 0.45))).toBeGreaterThanOrEqual(4.5);
-  });
 });
