@@ -274,7 +274,8 @@ const Contact: React.FC = () => {
   const [error, setError] = useState<{ field: ContactField; code: ContactError } | null>(null);
   const [sending, setSending] = useState(false);
   const [thread, setThread] = useState<Entry[]>([]);
-  const [typing, setTyping] = useState(false);
+  // The message whose auto reply is on its way: the typing dots show only under it.
+  const [typingFor, setTypingFor] = useState<number | null>(null);
   // The last copy from an error box: "Message copied" for 2 s, or the manual-copy hint.
   const [copied, setCopied] = useState<{ id: number; ok: boolean } | null>(null);
   // Where focus goes once the thread has rendered: a moved bubble, or its error box.
@@ -402,9 +403,9 @@ const Contact: React.FC = () => {
       setStatus(entry.id, 'sent');
       // A retry can succeed after the visitor started a new message: keep that one.
       setDraft((d) => (d.message === entry.typed ? NEW_DRAFT : d));
-      later(TYPING_DELAY, () => setTyping(true));
+      later(TYPING_DELAY, () => setTypingFor(entry.id));
       later(AUTO_REPLY_DELAY, () => {
-        setTyping(false);
+        setTypingFor((id) => (id === entry.id ? null : id));
         setThread((list) =>
           insertReply<Entry>(list, entry.id, {
             id: nextId.current++,
@@ -422,7 +423,7 @@ const Contact: React.FC = () => {
         // wherever the send came from, so its buttons are next on Tab, even on a short screen.
         setFocusTo({ id: entry.id, box: boxed });
       } else {
-        // The disabled send button dropped focus to <body>: give it back to the message.
+        // Sent with the button: focus goes back to the message, ready for the next one.
         messageRef.current?.focus();
       }
     }
@@ -767,9 +768,10 @@ const Contact: React.FC = () => {
             {copied?.ok === false && t('contact.fallback.copyFailed')}
           </p>
           {/* Reserved 28px line, so the dots never push the thread. Decorative: the reply itself is announced. */}
-          {/* No dots under an error box: the reply they announce lands above the failed message. */}
+          {/* Only under the message they answer: never under a newer one being sent or failed,
+              since the reply they announce lands above it. */}
           <div ref={endRef} aria-hidden="true" className="h-7 px-4">
-            {typing && !boxed && (
+            {last?.id === typingFor && (
               <p className="flex h-full items-center gap-2 text-sm text-muted-foreground transition-[opacity,translate] duration-(--dur-fast) ease-(--ease-out) starting:opacity-0 motion-safe:starting:translate-y-(--dist-sm)">
                 <span className="flex gap-1">
                   {['', '[animation-delay:150ms]', '[animation-delay:300ms]'].map((delay) => (
@@ -790,6 +792,7 @@ const Contact: React.FC = () => {
         <form
           ref={formRef}
           noValidate
+          aria-busy={sending || undefined}
           onSubmit={(e) => {
             e.preventDefault();
             void send(e.currentTarget);
@@ -901,9 +904,10 @@ const Contact: React.FC = () => {
               />
               <button
                 type="submit"
-                disabled={sending}
-                aria-label={t('contact.form.submit')}
-                className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground outline-none transition-[background-color,scale] duration-(--dur-fast) ease-(--ease-out) hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card active:duration-(--dur-press) motion-safe:active:scale-95 disabled:opacity-50"
+                // Not `disabled`: the button keeps its focus. A click while sending does nothing (`busy`).
+                aria-disabled={sending || undefined}
+                aria-label={t(sending ? 'contact.delivery.sending' : 'contact.form.submit')}
+                className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground outline-none transition-[background-color,scale] duration-(--dur-fast) ease-(--ease-out) hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card active:duration-(--dur-press) motion-safe:active:scale-95 aria-disabled:opacity-50 aria-disabled:hover:bg-primary aria-disabled:active:scale-100"
               >
                 {/* The receipt under the message shows the progress. */}
                 <SendHorizontal className="size-5" aria-hidden="true" />
