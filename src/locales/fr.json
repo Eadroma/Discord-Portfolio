@@ -1,8 +1,4 @@
 {
-  "bio": {
-    "skills": "Compétences",
-    "showLess": "Voir moins"
-  },
   "header": {
     "CTA": {
       "login": "Se connecter avec Discord",
@@ -51,9 +47,6 @@
         "label": "Message"
       },
       "submit": "Envoyer"
-    },
-    "card": {
-      "more": "+{{count}}"
     },
     "sender": {
       "as": "Tu écris en tant que",
@@ -336,8 +329,7 @@
     "statusLabel": "Statut :",
     "githubName": "GitHub",
     "linkedin": "LinkedIn (nouvel onglet)",
-    "linkedinName": "LinkedIn",
-    "details": "À propos"
+    "linkedinName": "LinkedIn"
   },
   "projectPage": {
     "back": "Retour au profil",
@@ -353,10 +345,6 @@
     "pages": "Pages",
     "homeLink": "Accueil, {{name}}",
     "nameSlot": "Nom"
-  },
-  "personalCard": {
-    "years_one": "{{count}} an de métier",
-    "years_other": "{{count}} ans de métier"
   },
   "profileTabs": {
     "label": "Sections du profil",
@@ -378,5 +366,18 @@
     "count": "{{count}} / {{max}}",
     "tooLong": "{{count}} / {{max}} · Trop long.",
     "preview": "Aperçu"
+  },
+  "aboutPanel": {
+    "label": "À propos",
+    "about": "À propos",
+    "roles": "Rôles",
+    "more": "+{{count}}",
+    "moreLabel_one": "Voir l’autre rôle",
+    "moreLabel_other": "Voir les {{count}} autres rôles",
+    "showLess": "Voir moins",
+    "memberSince": "Membre depuis",
+    "years_one": "{{count}} an de métier",
+    "years_other": "{{count}} ans de métier",
+    "contact": "Me joindre"
   }
 }

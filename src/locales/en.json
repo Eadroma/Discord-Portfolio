@@ -1,8 +1,4 @@
 {
-  "bio": {
-    "skills": "Skills",
-    "showLess": "Show less"
-  },
   "header": {
     "CTA": {
       "login": "Sign in with Discord",
@@ -51,9 +47,6 @@
         "label": "Message"
       },
       "submit": "Send"
-    },
-    "card": {
-      "more": "+{{count}}"
     },
     "sender": {
       "as": "Sending as",
@@ -336,8 +329,7 @@
     "statusLabel": "Status:",
     "githubName": "GitHub",
     "linkedin": "LinkedIn (opens in a new tab)",
-    "linkedinName": "LinkedIn",
-    "details": "About"
+    "linkedinName": "LinkedIn"
   },
   "projectPage": {
     "back": "Back to profile",
@@ -353,10 +345,6 @@
     "pages": "Pages",
     "homeLink": "Home, {{name}}",
     "nameSlot": "Name"
-  },
-  "personalCard": {
-    "years_one": "{{count}} year of experience",
-    "years_other": "{{count}} years of experience"
   },
   "profileTabs": {
     "label": "Profile sections",
@@ -378,5 +366,18 @@
     "count": "{{count}} / {{max}}",
     "tooLong": "{{count}} / {{max}} · Too long.",
     "preview": "Preview"
+  },
+  "aboutPanel": {
+    "label": "About",
+    "about": "About",
+    "roles": "Roles",
+    "more": "+{{count}}",
+    "moreLabel_one": "Show {{count}} more role",
+    "moreLabel_other": "Show {{count}} more roles",
+    "showLess": "Show less",
+    "memberSince": "Member since",
+    "years_one": "{{count}} year in the trade",
+    "years_other": "{{count}} years in the trade",
+    "contact": "Reach me"
   }
 }

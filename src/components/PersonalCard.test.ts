@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { profile } from '@/content/profile';
 import en from '@/locales/en.json';
 import fr from '@/locales/fr.json';
-import PersonalCard, { ProfileDetails } from './PersonalCard';
+import PersonalCard from './PersonalCard';
 
 // No i18n init: t() returns the key, enough to find a label; localize() falls back to English.
 const render = () =>
@@ -14,12 +14,10 @@ const render = () =>
 const saved = structuredClone({
   status: profile.status,
   socials: profile.socials,
-  years: profile.yearsOfExperience,
 });
 afterEach(() => {
   profile.status = saved.status;
   profile.socials = structuredClone(saved.socials);
-  profile.yearsOfExperience = saved.years;
 });
 
 describe('PersonalCard status bubble', () => {
@@ -72,27 +70,5 @@ describe('PersonalCard actions', () => {
   it('has no LinkedIn button without a LinkedIn URL', () => {
     profile.socials.linkedin = '';
     expect(render()).not.toContain('profileHeader.linkedinName');
-  });
-});
-
-describe('ProfileDetails years of experience', () => {
-  const renderDetails = () => renderToStaticMarkup(createElement(ProfileDetails));
-
-  it('shows nothing when absent', () => {
-    delete profile.yearsOfExperience;
-    expect(renderDetails()).not.toContain('personalCard.years');
-  });
-
-  it('shows nothing for 0 or null', () => {
-    profile.yearsOfExperience = 0;
-    expect(renderDetails()).not.toContain('personalCard.years');
-    // The admin can save null; the type does not allow it.
-    (profile as { yearsOfExperience?: number | null }).yearsOfExperience = null;
-    expect(renderDetails()).not.toContain('personalCard.years');
-  });
-
-  it('shows the badge when written', () => {
-    profile.yearsOfExperience = 5;
-    expect(renderDetails()).toContain('personalCard.years');
   });
 });
