@@ -1,11 +1,15 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
   avatarUrl,
+  DISCORD_RETURN_KEY,
   DISCORD_STATE_KEY,
   discordSignIn,
   parseDiscordCallback,
   readDiscordUser,
+  returnPath,
+  takeReturnPath,
 } from './discord';
+import type { ReturnPath } from './discord';
 
 describe('readDiscordUser', () => {
   it('returns a stored user and clears anything unreadable', () => {
@@ -62,18 +66,28 @@ describe('parseDiscordCallback', () => {
 });
 
 describe('discordSignIn', () => {
-  function signIn(redirectUri?: string) {
-    const stored = new Map<string, string>();
-    vi.stubGlobal('sessionStorage', { setItem: (k: string, v: string) => stored.set(k, v) });
+  function signIn(redirectUri?: string, returnTo?: ReturnPath, stored = new Map<string, string>()) {
+    vi.stubGlobal('sessionStorage', {
+      setItem: (k: string, v: string) => stored.set(k, v),
+      removeItem: (k: string) => stored.delete(k),
+    });
     const location = { origin: 'https://example.test', href: '' };
     vi.stubGlobal('window', { location });
     onTestFinished(() => {
       vi.unstubAllGlobals();
     });
-    discordSignIn('client-123', redirectUri);
+    discordSignIn('client-123', redirectUri, returnTo);
     const url = new URL(location.href);
-    return { url, params: url.searchParams, state: stored.get(DISCORD_STATE_KEY) };
+    return { url, params: url.searchParams, state: stored.get(DISCORD_STATE_KEY), stored };
   }
+
+  it('keeps the return path next to the state, and drops an older one without it', () => {
+    const { stored } = signIn(undefined, '/contact');
+    expect(stored.get(DISCORD_RETURN_KEY)).toBe('/contact');
+    // The navbar signs in without one: a login abandoned on /contact must not send it there.
+    signIn(undefined, undefined, stored);
+    expect(stored.has(DISCORD_RETURN_KEY)).toBe(false);
+  });
 
   it('stores a fresh state and sends it to Discord with the identify scope only', () => {
     const { url, params, state } = signIn();
@@ -94,5 +108,53 @@ describe('discordSignIn', () => {
     expect(signIn('').params.get('redirect_uri')).toBe(
       'https://example.test/auth/discord/callback',
     );
+  });
+});
+
+describe('returnPath', () => {
+  it('lets /contact through and sends everything else home', () => {
+    expect(returnPath('/contact')).toBe('/contact');
+    for (const raw of [
+      null,
+      '',
+      '/',
+      'https://evil.example',
+      'https://evil.example/contact',
+      '//evil.example',
+      '/\\evil.example',
+      '/%2F%2Fevil.example',
+      '%2Fcontact',
+      'javascript:alert(1)',
+      '/contact?x',
+      '/contact#x',
+      '/contact/',
+      '/contact/../admin',
+      '/Contact',
+      ' /contact',
+      '/contact\n',
+    ]) {
+      expect(returnPath(raw), raw ?? 'null').toBe('/');
+    }
+  });
+});
+
+describe('takeReturnPath', () => {
+  it('reads the path once, and goes home when storage throws', () => {
+    const stored = new Map([[DISCORD_RETURN_KEY, '/contact']]);
+    vi.stubGlobal('sessionStorage', {
+      getItem: (k: string) => stored.get(k) ?? null,
+      removeItem: (k: string) => stored.delete(k),
+    });
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    expect(takeReturnPath()).toBe('/contact');
+    expect(takeReturnPath()).toBe('/');
+    vi.stubGlobal('sessionStorage', {
+      getItem: () => {
+        throw new Error('SecurityError');
+      },
+    });
+    expect(takeReturnPath()).toBe('/');
   });
 });

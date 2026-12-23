@@ -1,15 +1,21 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { CONTACT_LIMITS } from '../lib/contact';
 import {
+  clearContactDraft,
+  CONTACT_DRAFT_KEY,
   COUNTER_FROM,
   errorField,
   exclusive,
   failedTwin,
   failureBox,
   formatCount,
+  MAX_DRAFT_LENGTH,
   messageCounter,
   NEW_DRAFT,
   postContact,
   prepareContact,
+  saveContactDraft,
+  takeContactDraft,
   insertReply,
   revealDelta,
   revealView,
@@ -277,5 +283,89 @@ describe('insertReply', () => {
   it('appends after the last message, or when its message is gone', () => {
     expect(insertReply([{ id: 1 }], 1, reply)).toEqual([{ id: 1 }, reply]);
     expect(insertReply([{ id: 1 }], 5, reply)).toEqual([{ id: 1 }, reply]);
+  });
+});
+
+describe('contact draft', () => {
+  function storage(initial?: string) {
+    const stored = new Map<string, string>();
+    if (initial !== undefined) stored.set(CONTACT_DRAFT_KEY, initial);
+    vi.stubGlobal('sessionStorage', {
+      getItem: (k: string) => stored.get(k) ?? null,
+      setItem: (k: string, v: string) => stored.set(k, v),
+      removeItem: (k: string) => stored.delete(k),
+    });
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    return stored;
+  }
+  const full = {
+    name: 'Ada',
+    email: 'ada@example.com',
+    phone: '+33 6 12 34 56 78',
+    message: 'Bonjour',
+    subject: 'job' as const,
+  };
+
+  it('is saved, restored once, then gone', () => {
+    const stored = storage();
+    saveContactDraft(full);
+    expect(takeContactDraft()).toEqual(full);
+    expect(stored.has(CONTACT_DRAFT_KEY)).toBe(false);
+    expect(takeContactDraft()).toBeNull();
+    saveContactDraft(full);
+    clearContactDraft();
+    expect(stored.size).toBe(0);
+  });
+
+  it('ignores corrupt or mistyped data, and removes it', () => {
+    for (const raw of ['{oops', 'null', '"text"', '42', '[]', '']) {
+      const stored = storage(raw);
+      expect(takeContactDraft(), raw).toBeNull();
+      expect(stored.size).toBe(0);
+    }
+    storage(JSON.stringify({ name: 1, email: null, phone: {}, message: ['x'], subject: 'admin' }));
+    expect(takeContactDraft()).toEqual({ ...NEW_DRAFT, name: '', email: '', phone: '' });
+  });
+
+  it('restores a field over its limit as typed, for the send to refuse it', () => {
+    const name = 'a'.repeat(CONTACT_LIMITS.name + 20);
+    const email = `${'e'.repeat(CONTACT_LIMITS.email)}@example.com`;
+    storage(JSON.stringify({ ...full, name, email }));
+    expect(takeContactDraft()).toEqual({ ...full, name, email });
+  });
+
+  it('ignores a draft longer than any the form can produce, and removes it', () => {
+    const long = JSON.stringify({ ...full, message: 'm'.repeat(MAX_DRAFT_LENGTH) });
+    const stored = storage(long);
+    expect(takeContactDraft()).toBeNull();
+    expect(stored.size).toBe(0);
+    // The longest real draft, every field at its limit and a message of newlines, still fits.
+    const max = JSON.stringify({
+      name: 'n'.repeat(CONTACT_LIMITS.name),
+      email: 'e'.repeat(CONTACT_LIMITS.email),
+      phone: '1'.repeat(CONTACT_LIMITS.phone),
+      message: '\n'.repeat(CONTACT_LIMITS.message),
+      subject: 'mission',
+    });
+    expect(max.length).toBeLessThan(MAX_DRAFT_LENGTH);
+    storage(max);
+    expect(takeContactDraft()).not.toBeNull();
+  });
+
+  it('does without storage that throws', () => {
+    const boom = () => {
+      throw new Error('SecurityError');
+    };
+    vi.stubGlobal('sessionStorage', { getItem: boom, setItem: boom, removeItem: boom });
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    expect(() => {
+      saveContactDraft(full);
+      clearContactDraft();
+    }).not.toThrow();
+    expect(takeContactDraft()).toBeNull();
   });
 });
