@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ExperienceCard, GithubRepo, PersonalCard, PinnedProjects } from '@/components';
-import { ProfileDetails } from '@/components/PersonalCard';
+import { AboutPanel, ExperienceCard, GithubRepo, PersonalCard, PinnedProjects } from '@/components';
 import ProfileTabs from '@/components/ProfileTabs';
 import { profile } from '@/content/profile';
 
@@ -87,8 +86,10 @@ const Home: React.FC = () => {
   ];
 
   return (
-    <div className="mx-auto flex max-w-[1200px] flex-col gap-6 px-3 py-3 sm:px-6 sm:py-6">
-      <div>
+    <div className="mx-auto max-w-[1200px] px-3 py-3 sm:px-6 sm:py-6">
+      {/* One grid: the header and the tab list span it, the About panel sits beside the panels from
+          900 px and under them below. ProfileTabs is `contents` so its tab list and panels are grid items. */}
+      <div className="grid grid-cols-1 gap-x-6 min-[900px]:grid-cols-[minmax(0,1fr)_300px] [&>header]:col-span-full">
         <PersonalCard />
         {/* The tab list closes the profile card: square top edge, its top border under the header. */}
         <ProfileTabs
@@ -97,10 +98,12 @@ const Home: React.FC = () => {
           tabs={tabs}
           selected={selected}
           onSelect={select}
-          className="min-w-0 [&>[role=tablist]]:rounded-t-none [&>[role=tablist]]:rounded-b-2xl"
+          className="contents [&>[role=tablist]]:col-span-full [&>[role=tablist]]:rounded-t-none [&>[role=tablist]]:rounded-b-2xl [&>div:last-child]:min-w-0"
         />
+        <div className="mt-6 min-w-0 min-[900px]:self-start">
+          <AboutPanel />
+        </div>
       </div>
-      <ProfileDetails />
     </div>
   );
 };

@@ -19,8 +19,8 @@ vi.mock('@/components', () => ({
     return null;
   },
   ExperienceCard: () => null,
+  AboutPanel: () => <aside />,
 }));
-vi.mock('@/components/PersonalCard', () => ({ ProfileDetails: () => null }));
 vi.mock('@/content/profile', () => ({ profile: { socials: mocks.socials } }));
 
 let container: HTMLDivElement;
@@ -148,4 +148,13 @@ it('puts the tab list right under the profile header, in the same card', () => {
   open('/');
   const tabs = container.querySelector('[role=tablist]');
   expect(tabs?.parentElement?.previousElementSibling?.tagName).toBe('HEADER');
+});
+
+it('renders the About panel after the tab panels, the profile details only there', () => {
+  open('/');
+  const panel = container.querySelector('aside');
+  expect(panel).not.toBeNull();
+  const panels = container.querySelector('#projets-panel');
+  expect(panels?.compareDocumentPosition(panel as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(container.querySelectorAll('aside')).toHaveLength(1);
 });

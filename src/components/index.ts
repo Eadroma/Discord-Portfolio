@@ -8,6 +8,7 @@ import ExperienceCard from './ExperienceCard';
 import PinnedProjects from './PinnedProjects';
 import Slot from './Slot';
 import LanguageDot from './LanguageDot';
+import AboutPanel from './AboutPanel';
 
 // --------------------- COMPONENTS ----------------------
 import { Button } from './ui/button';
@@ -25,6 +26,7 @@ export {
   PinnedProjects,
   Slot,
   LanguageDot,
+  AboutPanel,
   // --------------------- COMPONENTS ----------------------
   Button,
   Badge,
