@@ -188,6 +188,21 @@ it('hides a cover that fails to load, leaving the neutral background', () => {
   expect(img.parentElement?.classList.contains('bg-secondary')).toBe(true);
 });
 
+it('keeps the 16:9 block after an image error, with the img hidden inside it', () => {
+  const article = card('With study');
+  const img = article.querySelector('img');
+  if (!img) throw new Error('cover not rendered');
+
+  act(() => {
+    img.dispatchEvent(new Event('error'));
+  });
+
+  const frame = article.querySelector('.aspect-video');
+  expect(frame).not.toBeNull();
+  expect(frame?.querySelector('img')).toBe(img);
+  expect(img.hidden).toBe(true);
+});
+
 it('gives cards of a row the same height, with the link at the bottom and the whole summary', () => {
   const article = card('With study');
   // Grid items stretch; the li passes that height to the article, whose body and summary fill it.
