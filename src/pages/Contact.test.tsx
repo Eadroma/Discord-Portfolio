@@ -534,6 +534,10 @@ describe('Contact while sending', () => {
     expect(b?.getAttribute('aria-label')).toBe(fr.contact.delivery.sending);
     expect(b?.getAttribute('aria-disabled')).toBe('true');
     expect(b?.disabled).toBe(false);
+    // No hover or press feedback while sending, but no pointer-events-none: a click still focuses it.
+    expect(b?.className).toContain('aria-disabled:hover:bg-primary');
+    expect(b?.className).toContain('aria-disabled:active:scale-100');
+    expect(b?.className).not.toContain('pointer-events-none');
     expect(form()?.getAttribute('aria-busy')).toBe('true');
     b?.focus();
     expect(document.activeElement).toBe(b);

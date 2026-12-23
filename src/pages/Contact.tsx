@@ -907,7 +907,7 @@ const Contact: React.FC = () => {
                 // Not `disabled`: the button keeps its focus. A click while sending does nothing (`busy`).
                 aria-disabled={sending || undefined}
                 aria-label={t(sending ? 'contact.delivery.sending' : 'contact.form.submit')}
-                className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground outline-none transition-[background-color,scale] duration-(--dur-fast) ease-(--ease-out) hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card active:duration-(--dur-press) motion-safe:active:scale-95 aria-disabled:opacity-50"
+                className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground outline-none transition-[background-color,scale] duration-(--dur-fast) ease-(--ease-out) hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card active:duration-(--dur-press) motion-safe:active:scale-95 aria-disabled:opacity-50 aria-disabled:hover:bg-primary aria-disabled:active:scale-100"
               >
                 {/* The receipt under the message shows the progress. */}
                 <SendHorizontal className="size-5" aria-hidden="true" />
