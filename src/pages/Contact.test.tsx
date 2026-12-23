@@ -800,6 +800,16 @@ describe('Contact draft across a Discord sign-in', () => {
     expect(document.activeElement).toBe(container.querySelector('#contact-email'));
   });
 
+  it('focuses the name when the draft name is only spaces', () => {
+    remount(JSON.stringify({ ...draft, name: '   ' }));
+    expect(document.activeElement).toBe(container.querySelector('#contact-name'));
+  });
+
+  it('focuses the message when the draft has a phone and no email', () => {
+    remount(JSON.stringify({ ...draft, email: '' }));
+    expect(document.activeElement).toBe(container.querySelector('#contact-message'));
+  });
+
   it('signed in, skips the name (Discord gives it) and focuses the message', () => {
     remount(JSON.stringify({ ...draft, name: '' }), true);
     expect(document.activeElement).toBe(container.querySelector('#contact-message'));

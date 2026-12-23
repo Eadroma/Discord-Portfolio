@@ -291,7 +291,7 @@ const Contact: React.FC = () => {
   const messageRef = useRef<HTMLTextAreaElement>(null);
   // Synchronous: a second Enter can land before React re-renders with `sending`.
   const busy = useRef(false);
-  // Set once a draft is back from Discord: the message field then takes focus, after that render.
+  // Set once a draft is back from Discord: the first field to fill then takes focus, after that render.
   const [restored, setRestored] = useState(false);
 
   useEffect(() => {
