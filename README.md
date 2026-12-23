@@ -109,13 +109,17 @@ refused and asked to reload instead of overwriting the first.
 Act on the secret that leaked; the others can stay. Vercel only applies a changed variable to new
 deployments, so redeploy after each change.
 
-- **`SESSION_SECRET`**: set a new value (see step 3) in Vercel for Production and Preview, then
-  redeploy. Every existing admin session cookie stops working, including an intruder's, because
-  each request checks the cookie's signature against the current secret. Sign in again afterwards.
+- **`SESSION_SECRET`**: set a new value (see step 3) in every Vercel environment that has one,
+  Development included, then redeploy. Every existing admin session cookie stops working,
+  including an intruder's, because each request checks the cookie's signature against the current
+  secret. Sign in again afterwards.
 - **`GITHUB_TOKEN`**: revoke it in GitHub (Settings → Developer settings → Fine-grained tokens),
   create a new one with the same rights (this repository only, **Contents: Read and write**,
-  nothing else), put it in Vercel, then redeploy. Then read the commit history of
-  `src/content/profile.json` on `GITHUB_BRANCH` and revert anything you did not write.
+  nothing else), put it in Vercel, then redeploy. That token can write anywhere in the repository,
+  on every branch, not only `profile.json`: review every commit pushed to any branch since the
+  leak, and any new branch or tag (on GitHub: the branches list, or Insights → Network). Revert
+  or delete anything you did not write. To limit the damage next time, protect `main` so it only
+  changes through a pull request.
 - **`DISCORD_CLIENT_SECRET`**: Developer Portal → your application → OAuth2 → Reset Secret, put the
   new one in Vercel, then redeploy.
 - **`DISCORD_WEBHOOK_URL`**: in the Discord channel settings → Integrations → Webhooks, delete the
