@@ -14,7 +14,8 @@ const pinned = (profile.projects ?? []).slice(0, 3);
 const linkClass =
   'group -mx-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-sm px-1 font-bold text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring';
 
-const PinnedCard: React.FC<{ project: Project }> = ({ project }) => {
+// frame: whether the card opens with the 16:9 block, decided for the whole list so titles of a row line up.
+const PinnedCard: React.FC<{ project: Project; frame: boolean }> = ({ project, frame }) => {
   const { t, i18n } = useTranslation();
   const ref = useReveal<HTMLLIElement>();
   const lang = i18n.resolvedLanguage;
@@ -28,23 +29,33 @@ const PinnedCard: React.FC<{ project: Project }> = ({ project }) => {
   return (
     <li ref={ref} className="flex">
       <article className="flex w-full flex-col overflow-hidden rounded-xl border bg-card dark:border-transparent">
-        {/* aspect-video reserves the 16:9 box before the image loads (no layout shift); without one it stays a plain block. */}
-        <div className="relative aspect-video bg-secondary">
-          {cover && (
-            <img
-              src={cover.src}
-              alt={alt}
-              loading="lazy"
-              // A missing file leaves the neutral background, not the browser's broken-image icon.
-              onError={(event) => {
-                event.currentTarget.hidden = true;
-              }}
-              className="absolute inset-0 size-full object-cover"
-            />
-          )}
-        </div>
+        {/* aspect-video reserves the 16:9 box before the image loads (no layout shift). With no image in the list, cards start with their title. */}
+        {frame && (
+          <div className="relative aspect-video bg-secondary">
+            {cover ? (
+              <img
+                src={cover.src}
+                alt={alt}
+                loading="lazy"
+                // A missing file leaves the neutral background, not the browser's broken-image icon.
+                onError={(event) => {
+                  event.currentTarget.hidden = true;
+                }}
+                className="absolute inset-0 size-full object-cover"
+              />
+            ) : (
+              // Next to cards with an image, a filler keeps the titles aligned; the real title is just below.
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 flex items-center justify-center overflow-hidden px-4 py-3 text-center font-mono text-[13px] text-muted-foreground [overflow-wrap:anywhere]"
+              >
+                {project.title}
+              </span>
+            )}
+          </div>
+        )}
         <div className="flex flex-1 flex-col gap-2 p-3.5">
-          <h3 className="text-[17px] font-extrabold">{project.title}</h3>
+          <h3 className="text-[17px] font-extrabold [overflow-wrap:anywhere]">{project.title}</h3>
           <Slot block value={project.summary} label={t('projects.card.summary')}>
             <p className="flex-1 text-body text-muted-foreground">
               {localize(project.summary, lang)}
@@ -98,6 +109,7 @@ const PinnedCard: React.FC<{ project: Project }> = ({ project }) => {
 const PinnedProjects: React.FC = () => {
   const { t } = useTranslation();
   if (!pinned.length) return null;
+  const frame = pinned.some((project) => project.images?.[0]);
 
   return (
     <section aria-labelledby="pinned-title" className="w-full">
@@ -106,7 +118,7 @@ const PinnedProjects: React.FC = () => {
       </h2>
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-3.5">
         {pinned.map((project) => (
-          <PinnedCard key={project.slug} project={project} />
+          <PinnedCard key={project.slug} project={project} frame={frame} />
         ))}
       </ul>
     </section>

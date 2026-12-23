@@ -104,11 +104,66 @@ it('says where each link leads and names it with the project title', () => {
   expect(code.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
 });
 
-it('renders no img for a project without images, only the 16:9 background', () => {
+// The mocked list is mixed; this renders it again with no image at all, then puts the images back.
+const renderWithoutImages = () => {
+  const projects = profile.projects ?? [];
+  const saved = projects.map((project) => project.images);
+  for (const project of projects) delete project.images;
+  act(() => {
+    root.render(createElement(MemoryRouter, null, createElement(PinnedProjects)));
+  });
+  return () => {
+    projects.forEach((project, i) => {
+      if (saved[i]) project.images = saved[i];
+    });
+  };
+};
+
+it('renders no 16:9 block when no pinned project has an image, so cards start with their title', () => {
+  const restore = renderWithoutImages();
+  try {
+    expect(container.querySelectorAll('article')).toHaveLength(3);
+    expect(container.querySelector('.aspect-video')).toBeNull();
+    const article = card('No study');
+    expect(article.querySelector('img')).toBeNull();
+    expect(article.firstElementChild?.querySelector('h3')?.textContent).toBe('No study');
+  } finally {
+    restore();
+  }
+});
+
+it('keeps the 16:9 block and its img for a project with an image', () => {
+  const frame = card('With study').querySelector('.aspect-video');
+  expect(frame?.classList.contains('bg-secondary')).toBe(true);
+  expect(frame?.querySelector('img')?.getAttribute('src')).toBe('/projects/missing.png');
+});
+
+it('gives every card of a mixed list the 16:9 block, with an aria-hidden name where there is no image', () => {
+  const articles = [...container.querySelectorAll('article')];
+  expect(articles).toHaveLength(3);
+  for (const article of articles) expect(article.querySelector('.aspect-video')).not.toBeNull();
+
   const frame = card('No study').querySelector('.aspect-video');
   expect(frame?.classList.contains('bg-secondary')).toBe(true);
   expect(frame?.querySelector('img')).toBeNull();
-  expect(frame?.textContent).toBe('');
+  const filler = frame?.firstElementChild;
+  expect(filler?.textContent).toBe('No study');
+  expect(filler?.getAttribute('aria-hidden')).toBe('true');
+  expect([...(filler?.classList ?? [])]).toEqual(
+    expect.arrayContaining(['font-mono', 'text-[13px]', 'text-muted-foreground', 'text-center']),
+  );
+  // The real title stays the h3 below the block.
+  expect(card('No study').querySelector('h3')?.textContent).toBe('No study');
+});
+
+it('wraps a long name without spaces inside the filler and in the title, instead of overflowing', () => {
+  const filler = card('No study').querySelector('.aspect-video > span');
+  expect([...(filler?.classList ?? [])]).toEqual(
+    expect.arrayContaining(['px-4', 'text-center', '[overflow-wrap:anywhere]', 'overflow-hidden']),
+  );
+  for (const h3 of container.querySelectorAll('article h3')) {
+    expect(h3.classList.contains('[overflow-wrap:anywhere]')).toBe(true);
+  }
 });
 
 it('uses the localized alt, and an empty one when it only repeats the title', () => {
@@ -141,6 +196,21 @@ it('hides a cover that fails to load, leaving the neutral background', () => {
   // [hidden] is display: none in browsers (happy-dom skips that UA rule), so no broken-image icon.
   expect(img.hidden).toBe(true);
   expect(img.parentElement?.classList.contains('bg-secondary')).toBe(true);
+});
+
+it('keeps the 16:9 block after an image error, with the img hidden inside it', () => {
+  const article = card('With study');
+  const img = article.querySelector('img');
+  if (!img) throw new Error('cover not rendered');
+
+  act(() => {
+    img.dispatchEvent(new Event('error'));
+  });
+
+  const frame = article.querySelector('.aspect-video');
+  expect(frame).not.toBeNull();
+  expect(frame?.querySelector('img')).toBe(img);
+  expect(img.hidden).toBe(true);
 });
 
 it('gives cards of a row the same height, with the link at the bottom and the whole summary', () => {
