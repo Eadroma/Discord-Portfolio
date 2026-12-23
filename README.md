@@ -119,8 +119,11 @@ deployments, so redeploy after each change.
   on every branch, not only `profile.json`: review every commit pushed to any branch since the
   leak, and any new branch or tag (on GitHub: the branches list, or Insights → Network). Revert
   or delete anything you did not write, and check Vercel's deployment list for deployments you
-  did not trigger. To limit the damage next time, protect `main` so it only changes through a pull
-  request.
+  did not trigger. To limit the damage next time, protect your production branch so it only changes
+  through a pull request, with "Do not allow bypassing the above settings" checked (otherwise an
+  admin's token can bypass it). Only do this if `GITHUB_BRANCH` (step 5) is a different branch: the
+  admin commits straight to `GITHUB_BRANCH`, so protecting that branch would block publishing from
+  `/admin`.
 - **`DISCORD_CLIENT_SECRET`**: Developer Portal → your application → OAuth2 → Reset Secret, put the
   new one in Vercel, then redeploy.
 - **`DISCORD_WEBHOOK_URL`**: in the Discord channel settings → Integrations → Webhooks, delete the
