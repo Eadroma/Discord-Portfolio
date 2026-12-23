@@ -7,6 +7,7 @@ import i18n from '@/i18n';
 import fr from '@/locales/fr.json';
 import { SITE_HEADER_ID } from '@/components/Navbar';
 import { profile } from '@/content/profile';
+import { CONTACT_LIMITS } from '@/lib/contact';
 import { discordSignIn } from '@/lib/discord';
 import Contact from './Contact';
 import { AUTO_REPLY_DELAY, CONTACT_DRAFT_KEY, TYPING_DELAY } from './contactForm';
@@ -666,6 +667,15 @@ describe('Contact typing dots', () => {
   });
 });
 
+describe('Contact limits', () => {
+  it('caps the name and the email at the server limits, like the phone', () => {
+    const max = (id: string) => container.querySelector<HTMLInputElement>(id)?.maxLength;
+    expect(max('#contact-name')).toBe(CONTACT_LIMITS.name);
+    expect(max('#contact-email')).toBe(CONTACT_LIMITS.email);
+    expect(max('#contact-phone')).toBe(CONTACT_LIMITS.phone);
+  });
+});
+
 describe('Contact draft across a Discord sign-in', () => {
   const draft = {
     name: 'Ada Lovelace',
@@ -770,6 +780,45 @@ describe('Contact draft across a Discord sign-in', () => {
     expect(container.querySelector('#contact-name-error')?.textContent).toBe(
       fr.contact.conversation.errors.tooLong,
     );
+  });
+
+  it('focuses the message, caret at the end, when a draft comes back', () => {
+    remount(JSON.stringify(draft));
+    const message = container.querySelector<HTMLTextAreaElement>('#contact-message');
+    expect(document.activeElement).toBe(message);
+    expect(message?.selectionStart).toBe(draft.message.length);
+    expect(message?.selectionEnd).toBe(draft.message.length);
+  });
+
+  it('focuses the empty name first, when a draft comes back without one', () => {
+    remount(JSON.stringify({ ...draft, name: '' }));
+    expect(document.activeElement).toBe(container.querySelector('#contact-name'));
+  });
+
+  it('focuses the email when a draft comes back with neither email nor phone', () => {
+    remount(JSON.stringify({ ...draft, email: '', phone: '' }));
+    expect(document.activeElement).toBe(container.querySelector('#contact-email'));
+  });
+
+  it('focuses the name when the draft name is only spaces', () => {
+    remount(JSON.stringify({ ...draft, name: '   ' }));
+    expect(document.activeElement).toBe(container.querySelector('#contact-name'));
+  });
+
+  it('focuses the message when the draft has a phone and no email', () => {
+    remount(JSON.stringify({ ...draft, email: '' }));
+    expect(document.activeElement).toBe(container.querySelector('#contact-message'));
+  });
+
+  it('signed in, skips the name (Discord gives it) and focuses the message', () => {
+    remount(JSON.stringify({ ...draft, name: '' }), true);
+    expect(document.activeElement).toBe(container.querySelector('#contact-message'));
+  });
+
+  it('takes no focus on a plain visit', () => {
+    remount();
+    expect(document.activeElement).not.toBe(container.querySelector('#contact-message'));
+    expect(document.activeElement).toBe(document.body);
   });
 
   it('ignores a corrupt draft, and does without storage that throws', () => {

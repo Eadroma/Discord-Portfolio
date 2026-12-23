@@ -291,6 +291,8 @@ const Contact: React.FC = () => {
   const messageRef = useRef<HTMLTextAreaElement>(null);
   // Synchronous: a second Enter can land before React re-renders with `sending`.
   const busy = useRef(false);
+  // Set once a draft is back from Discord: the first field to fill then takes focus, after that render.
+  const [restored, setRestored] = useState(false);
 
   useEffect(() => {
     const stored = readDiscordUser();
@@ -302,11 +304,33 @@ const Contact: React.FC = () => {
       setDraft({ message: saved.message, subject: saved.subject });
       // Signed in, the Discord name replaces the typed one.
       if (!stored) setName(saved.name);
+      setRestored(true);
     }
     if (!stored) return;
     setUser(stored);
     setName(stored.globalName ?? stored.username);
   }, []);
+
+  // Back from Discord, pick up at the first field still to fill, as rendered (signed in, the name
+  // field is gone): the name, else an email when there is no phone either, else the message,
+  // caret at the end. A plain visit takes no focus.
+  useEffect(() => {
+    if (!restored) return;
+    const value = (id: string) =>
+      document.querySelector<HTMLInputElement>(`#${id}`)?.value.trim() ?? null;
+    if (value('contact-name') === '') {
+      document.getElementById('contact-name')?.focus();
+      return;
+    }
+    if (!value('contact-email') && !value('contact-phone')) {
+      document.getElementById('contact-email')?.focus();
+      return;
+    }
+    const el = messageRef.current;
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, [restored]);
 
   const signedOut = useRef(false);
   useEffect(() => {
@@ -835,6 +859,7 @@ const Contact: React.FC = () => {
                 name="name"
                 autoComplete="name"
                 value={name}
+                maxLength={CONTACT_LIMITS.name}
                 onChange={(e) => {
                   setName(e.target.value);
                   clear('name');
@@ -856,6 +881,7 @@ const Contact: React.FC = () => {
                 name="email"
                 autoComplete="email"
                 value={email}
+                maxLength={CONTACT_LIMITS.email}
                 onChange={(e) => {
                   setEmail(e.target.value);
                   clear('email');
