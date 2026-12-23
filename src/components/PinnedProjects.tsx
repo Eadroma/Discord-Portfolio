@@ -28,9 +28,9 @@ const PinnedCard: React.FC<{ project: Project }> = ({ project }) => {
   return (
     <li ref={ref} className="flex">
       <article className="flex w-full flex-col overflow-hidden rounded-xl border bg-card dark:border-transparent">
-        {/* aspect-video reserves the 16:9 box before the image loads (no layout shift); without one it stays a plain block. */}
-        <div className="relative aspect-video bg-secondary">
-          {cover && (
+        {/* aspect-video reserves the 16:9 box before the image loads (no layout shift); a card without an image starts with its title. */}
+        {cover && (
+          <div className="relative aspect-video bg-secondary">
             <img
               src={cover.src}
               alt={alt}
@@ -41,8 +41,8 @@ const PinnedCard: React.FC<{ project: Project }> = ({ project }) => {
               }}
               className="absolute inset-0 size-full object-cover"
             />
-          )}
-        </div>
+          </div>
+        )}
         <div className="flex flex-1 flex-col gap-2 p-3.5">
           <h3 className="text-[17px] font-extrabold">{project.title}</h3>
           <Slot block value={project.summary} label={t('projects.card.summary')}>

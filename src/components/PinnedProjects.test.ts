@@ -104,11 +104,17 @@ it('says where each link leads and names it with the project title', () => {
   expect(code.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
 });
 
-it('renders no img for a project without images, only the 16:9 background', () => {
-  const frame = card('No study').querySelector('.aspect-video');
+it('renders no 16:9 block for a project without images, so the card starts with its title', () => {
+  const article = card('No study');
+  expect(article.querySelector('.aspect-video')).toBeNull();
+  expect(article.querySelector('img')).toBeNull();
+  expect(article.firstElementChild?.querySelector('h3')?.textContent).toBe('No study');
+});
+
+it('keeps the 16:9 block and its img for a project with an image', () => {
+  const frame = card('With study').querySelector('.aspect-video');
   expect(frame?.classList.contains('bg-secondary')).toBe(true);
-  expect(frame?.querySelector('img')).toBeNull();
-  expect(frame?.textContent).toBe('');
+  expect(frame?.querySelector('img')?.getAttribute('src')).toBe('/projects/missing.png');
 });
 
 it('uses the localized alt, and an empty one when it only repeats the title', () => {
