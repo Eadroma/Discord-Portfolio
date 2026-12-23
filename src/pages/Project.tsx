@@ -9,7 +9,7 @@ import NotFound from '@/pages/NotFound';
 
 const projects = profile.projects ?? [];
 
-/** Opening a page on #section: the browser's own jump ran before React rendered the section. */
+/** Opening a page on #section (or following a table of contents link): the browser's own jump ran before React rendered the section. */
 const scrollToHash = (hash: string) => {
   let id = hash.slice(1);
   try {
@@ -17,7 +17,11 @@ const scrollToHash = (hash: string) => {
   } catch {
     // Malformed escape such as #%E0%A4%A: look the raw id up rather than crash the page.
   }
-  if (id) document.getElementById(id)?.scrollIntoView();
+  const target = id ? document.getElementById(id) : null;
+  if (!target) return;
+  target.scrollIntoView();
+  // Keyboard and screen reader users land in the section, not back on the link they followed.
+  target.focus({ preventScroll: true });
 };
 
 // Says "maybe missing" (unknown slug), which plain indexing hides from TypeScript.
@@ -51,7 +55,8 @@ const Section: React.FC<{ id: string; title: string; children: React.ReactNode }
     <section
       ref={targeted ? undefined : ref}
       id={id}
-      className="flex scroll-mt-28 flex-col gap-3.5 sm:scroll-mt-20"
+      tabIndex={-1}
+      className="flex scroll-mt-28 outline-none flex-col gap-3.5 sm:scroll-mt-20"
     >
       <h2 className="text-2xl font-extrabold sm:text-[26px]">{title}</h2>
       {children}

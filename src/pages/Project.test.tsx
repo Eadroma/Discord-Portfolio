@@ -1,4 +1,7 @@
+// @vitest-environment happy-dom
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import i18n from 'i18next';
@@ -79,7 +82,9 @@ afterEach(() => {
 describe('ProjectPage', () => {
   it('renders written sections with anchors that clear the bar on mobile', () => {
     const html = render({ ...bare, problem: both('Le problème réel.'), lessons: both('Leçon.') });
-    expect(html).toMatch(/id="probleme" class="[^"]*\bscroll-mt-28\b[^"]*\bsm:scroll-mt-20\b/);
+    expect(html).toMatch(
+      /id="probleme" tabindex="-1" class="[^"]*\bscroll-mt-28\b[^"]*\bsm:scroll-mt-20\b/,
+    );
     expect(html).toContain('id="retenu"');
     expect(html).not.toContain('id="choix"');
     expect(html).not.toContain('id="resultat"');
@@ -123,7 +128,9 @@ describe('ProjectPage', () => {
     const scrolled: string[] = [];
     vi.stubGlobal('document', {
       getElementById: (id: string) =>
-        id === 'resultat' || id === 'é' ? { scrollIntoView: () => scrolled.push(id) } : null,
+        id === 'resultat' || id === 'é'
+          ? { scrollIntoView: () => scrolled.push(id), focus: () => undefined }
+          : null,
     });
     ProjectPage.scrollToHash('#resultat');
     ProjectPage.scrollToHash('#%C3%A9');
@@ -231,5 +238,37 @@ describe('ProjectPage', () => {
 
   it('shows no next project when the list has only this one', () => {
     expect(render(full)).not.toContain(fr.projects.next);
+  });
+
+  it('moves focus to the section a table of contents link leads to', async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    data.projects.splice(0, data.projects.length, full);
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={['/projets/complet']}>
+          <Routes>
+            <Route path="/projets/:slug" element={<ProjectPage />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      await Promise.resolve();
+    });
+    const link = container.querySelector<HTMLAnchorElement>(
+      `nav[aria-label="${fr.projectPage.toc}"] a[href$="#resultat"]`,
+    );
+    link?.focus();
+    await act(async () => {
+      link?.click();
+      await Promise.resolve();
+    });
+    expect(document.activeElement?.id).toBe('resultat');
+    expect(document.activeElement?.tagName).toBe('SECTION');
+    act(() => {
+      root.unmount();
+    });
+    container.remove();
   });
 });
