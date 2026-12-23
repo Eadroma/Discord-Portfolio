@@ -40,6 +40,8 @@ export async function allow(
           ['INCR', `ratelimit:${key}`],
           ['EXPIRE', `ratelimit:${key}`, windowSeconds, 'NX'],
         ]),
+        // A slow Redis must not eat the function's time: past 2 s it counts as unreachable.
+        signal: AbortSignal.timeout(2000),
       });
       if (response.ok) {
         // An empty answer is possible, hence `| undefined`.
@@ -47,7 +49,7 @@ export async function allow(
         if (typeof incr?.result === 'number') return incr.result <= limit;
       }
     } catch {
-      // Redis unreachable: fall back to this instance's count rather than refusing everyone.
+      // Redis unreachable or too slow: fall back to this instance's count rather than refusing everyone.
     }
   }
   return allowInMemory(key, limit, windowSeconds * 1000, now);
