@@ -30,6 +30,25 @@ export function avatarUrl(user: Pick<DiscordUser, 'id' | 'avatar'>, size = 64): 
   return `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(user.id) >> 22n) % 6n)}.png`;
 }
 
+/**
+ * Starts the visitor's implicit-grant login: `identify` scope only, and a fresh `state` kept in
+ * sessionStorage, so the callback rejects any token whose state doesn't match (other sites can't
+ * log a visitor in). `redirectUri` defaults to this origin's /auth/discord/callback.
+ */
+export function discordSignIn(clientId: string, redirectUri?: string): void {
+  const state = crypto.randomUUID();
+  sessionStorage.setItem(DISCORD_STATE_KEY, state);
+  const params = new URLSearchParams({
+    response_type: 'token',
+    client_id: clientId,
+    scope: 'identify',
+    // `||`: an empty VITE_DISCORD_REDIRECT_URI= line in .env counts as unset.
+    redirect_uri: redirectUri || `${window.location.origin}/auth/discord/callback`,
+    state,
+  });
+  window.location.href = `https://discord.com/api/oauth2/authorize?${params.toString()}`;
+}
+
 export type DiscordCallback =
   { ok: true; tokenType: string; accessToken: string } | { ok: false; error: string };
 

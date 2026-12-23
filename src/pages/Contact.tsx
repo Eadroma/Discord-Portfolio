@@ -13,7 +13,7 @@ import { SITE_HEADER_ID } from '@/components/Navbar';
 import { profile } from '@/content/profile';
 import {
   avatarUrl,
-  DISCORD_STATE_KEY,
+  discordSignIn,
   DISCORD_TOKEN_KEY,
   DISCORD_USER_KEY,
   readDiscordUser,
@@ -176,23 +176,6 @@ function scrollPage(top: number) {
   window.scrollBy({ top, behavior: reduce ? 'auto' : 'smooth' });
 }
 
-/** The visitor's Discord sign-in, as in the navbar's button: the callback checks `state`. */
-function signIn(clientId: string) {
-  const state = crypto.randomUUID();
-  sessionStorage.setItem(DISCORD_STATE_KEY, state);
-  const params = new URLSearchParams({
-    response_type: 'token',
-    client_id: clientId,
-    scope: 'identify',
-    // `||`: an empty VITE_DISCORD_REDIRECT_URI= line in .env counts as unset.
-    redirect_uri:
-      import.meta.env.VITE_DISCORD_REDIRECT_URI ||
-      `${window.location.origin}/auth/discord/callback`,
-    state,
-  });
-  window.location.href = `https://discord.com/api/oauth2/authorize?${params.toString()}`;
-}
-
 // Same quiet look as the navbar's sign-in: the send button stays the only primary one.
 const quietButton =
   'flex min-h-11 items-center justify-center gap-2 rounded-md px-3.5 font-semibold outline-none transition-[background-color] duration-(--dur-fast) ease-(--ease-out) focus-visible:ring-2 focus-visible:ring-ring';
@@ -264,7 +247,7 @@ const VisitorPanel: React.FC<{
                 <button
                   type="button"
                   onClick={() => {
-                    signIn(clientId);
+                    discordSignIn(clientId, import.meta.env.VITE_DISCORD_REDIRECT_URI);
                   }}
                   className={`${quietButton} border hover:bg-secondary`}
                 >
