@@ -17,8 +17,9 @@ vi.mock('@/content/profile', () => ({
 
 const both = (s: string) => ({ en: s, fr: s });
 
-function render(project: Project, hash = '') {
-  data.projects.splice(0, data.projects.length, project);
+/** Renders `project`'s page; `others` come after it in profile.projects. */
+function render(project: Project, hash = '', others: Project[] = []) {
+  data.projects.splice(0, data.projects.length, project, ...others);
   return renderToStaticMarkup(
     <MemoryRouter initialEntries={[`/projets/${project.slug}${hash}`]}>
       <Routes>
@@ -30,12 +31,49 @@ function render(project: Project, hash = '') {
 
 const bare: Project = { slug: 'test', repo: 'Test', title: 'Test', summary: both(''), stack: [] };
 
+/** A case study with every field written. */
+const full: Project = {
+  slug: 'complet',
+  repo: 'Complet',
+  title: 'Complet',
+  summary: both('Un résumé.'),
+  stack: ['Rust', 'Tauri'],
+  role: both('Seul développeur'),
+  period: both('2025'),
+  projectStatus: 'done',
+  demo: 'https://example.com',
+  images: [
+    { src: '/projects/a.png', alt: both('Capture principale.') },
+    { src: '/projects/b.png', alt: both('Autre capture.') },
+  ],
+  problem: both('Le problème réel.'),
+  choices: [
+    { title: both('Premier'), text: both('Pourquoi.') },
+    { title: both('Second'), text: both('Parce que.') },
+  ],
+  result: both('Le résultat.'),
+  lessons: both('Leçon.'),
+};
+
+/** A case study with some sections missing: no choices, no result, no image. */
+const partial: Project = {
+  ...bare,
+  slug: 'partiel',
+  title: 'Partiel',
+  problem: both('Le problème.'),
+  lessons: both('Leçon.'),
+};
+
+const tocOf = (html: string) =>
+  new RegExp(`<nav aria-label="${fr.projectPage.toc}".*?</nav>`).exec(html)?.[0] ?? '';
+
 beforeAll(async () => {
   await i18n.use(initReactI18next).init({ lng: 'fr', resources: { fr: { translation: fr } } });
 });
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
 describe('ProjectPage', () => {
@@ -76,7 +114,9 @@ describe('ProjectPage', () => {
     vi.stubEnv('DEV', false);
     const html = render(bare);
     expect(html).not.toContain(fr.projectPage.slot.cover);
-    expect(html).toMatch(/<div class="flex min-w-0 flex-col gap-7"><p/);
+    expect(html).not.toContain('<figure');
+    expect(html).not.toContain(fr.projectPage.toc);
+    expect(html).toContain(fr.projects.soon);
   });
 
   it('scrolls to the section named by the hash, and ignores an empty or unknown one', () => {
@@ -90,7 +130,6 @@ describe('ProjectPage', () => {
     ProjectPage.scrollToHash('#absent');
     ProjectPage.scrollToHash('#');
     ProjectPage.scrollToHash('');
-    vi.unstubAllGlobals();
     expect(scrolled).toEqual(['resultat', 'é']);
   });
 
@@ -102,7 +141,95 @@ describe('ProjectPage', () => {
     expect(() => {
       ProjectPage.scrollToHash('#%E0%A4%A');
     }).not.toThrow();
-    vi.unstubAllGlobals();
     expect(looked).toEqual(['%E0%A4%A']);
+  });
+
+  it('renders a complete case study: breadcrumb, header, facts, figure, table of contents and choices', () => {
+    vi.stubEnv('DEV', false);
+    const html = render(full);
+    expect(html).toMatch(/<li aria-current="page"[^>]*>Complet<\/li>/);
+    expect(html).toContain(`#complet · ${fr.projectPage.kind} · 2025`);
+    expect(html).toMatch(/<h1[^>]*>Complet<\/h1>/);
+    expect(html).toContain('href="https://github.com/someone/Complet"');
+    expect(html).toContain('href="https://example.com"');
+    expect(html).toContain(fr.projects.demo);
+    for (const term of [
+      fr.projects.facts.role,
+      fr.projects.facts.period,
+      fr.projects.facts.stack,
+    ]) {
+      expect(html).toContain(`>${term}</dt>`);
+    }
+    expect(html).toContain('Rust · Tauri');
+    expect(html).toContain(fr.projects.projectStatus.done);
+    expect(html).toMatch(
+      /<figure[^>]*>.*<figcaption[^>]*>Capture principale\.<\/figcaption><\/figure>/,
+    );
+    const toc = tocOf(html);
+    for (const [id, name] of [
+      ['probleme', fr.projectPage.anchors.problem],
+      ['choix', fr.projectPage.anchors.choices],
+      ['resultat', fr.projectPage.anchors.result],
+      ['retenu', fr.projectPage.anchors.lessons],
+    ]) {
+      expect(toc).toContain(`href="/projets/complet#${id}"`);
+      expect(toc).toContain(name);
+      expect(html).toContain(`id="${id}"`);
+    }
+    expect(html).toContain('Choix 1');
+    expect(html).toContain('Choix 2');
+    expect(html).not.toContain(fr.projects.soon);
+  });
+
+  it('leaves unwritten sections out of the table of contents', () => {
+    const toc = tocOf(render(partial));
+    expect(toc).toContain('#probleme');
+    expect(toc).toContain('#retenu');
+    expect(toc).not.toContain('#choix');
+    expect(toc).not.toContain('#resultat');
+    expect(toc).not.toContain(fr.projectPage.anchors.choices);
+  });
+
+  it('marks the section named by the hash as current in the table of contents', () => {
+    const toc = tocOf(render(full, '#choix'));
+    expect(toc).toMatch(/aria-current="location"[^>]*href="\/projets\/complet#choix"/);
+    expect(toc.match(/aria-current/g)).toHaveLength(1);
+  });
+
+  it('hides the fact row of an empty field and the demo button without a demo', () => {
+    vi.stubEnv('DEV', false);
+    const html = render({ ...full, role: undefined, period: both(' '), demo: undefined });
+    expect(html).not.toContain(`>${fr.projects.facts.role}</dt>`);
+    expect(html).not.toContain(`>${fr.projects.facts.period}</dt>`);
+    expect(html).toContain(`>${fr.projects.facts.stack}</dt>`);
+    expect(html).not.toContain(fr.projects.demo);
+    expect(html).not.toContain(fr.projectPage.kind + ' ·');
+  });
+
+  it('renders no figure without an image', () => {
+    vi.stubEnv('DEV', false);
+    expect(render(partial)).not.toContain('<figure');
+  });
+
+  it('links the next project, and loops from the last one to the first', () => {
+    const second = { ...partial, slug: 'deuxieme', title: 'Deuxième' };
+    const next = (title: string) => new RegExp(`>${fr.projects.next}</span>.*?${title}`);
+    expect(render(full, '', [second])).toMatch(next('Deuxième'));
+    // Same list (full, second), now on its last project.
+    const last = renderToStaticMarkup(
+      <MemoryRouter initialEntries={['/projets/deuxieme']}>
+        <Routes>
+          <Route path="/projets/:slug" element={<ProjectPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(last).toMatch(/href="\/projets\/complet"/);
+    expect(last).toMatch(next('Complet'));
+    expect(last).toContain('href="/contact"');
+    expect(last).toContain(fr.projectPage.send);
+  });
+
+  it('shows no next project when the list has only this one', () => {
+    expect(render(full)).not.toContain(fr.projects.next);
   });
 });

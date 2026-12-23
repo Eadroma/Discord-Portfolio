@@ -82,6 +82,8 @@ const DYNAMIC: Record<string, string[]> = {
   ],
   // Project.tsx: Project.projectStatus values
   'projects.projectStatus.': ['none', 'ongoing', 'done'],
+  // Project.tsx: table of contents, one name per written section
+  'projectPage.anchors.': ['problem', 'choices', 'result', 'lessons'],
 };
 const dynamicKeys = Object.entries(DYNAMIC).flatMap(([prefix, rest]) =>
   rest.map((r) => prefix + r),
