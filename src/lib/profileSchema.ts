@@ -11,20 +11,22 @@ import type {
 // run in the browser to show errors next to the fields. It rebuilds the object, so unknown keys
 // never reach profile.json.
 
-export type IssueCode =
-  | 'required'
-  | 'tooLong'
-  | 'tooMany'
-  | 'invalidEmail'
-  | 'invalidUrl'
-  | 'invalidDate'
-  | 'dateOrder'
-  | 'invalidColor'
-  | 'invalidUsername'
-  | 'invalidRepoName'
-  | 'duplicate'
-  | 'invalidSlug'
-  | 'invalidType';
+export const ISSUE_CODES = [
+  'required',
+  'tooLong',
+  'tooMany',
+  'invalidEmail',
+  'invalidUrl',
+  'invalidDate',
+  'dateOrder',
+  'invalidColor',
+  'invalidUsername',
+  'invalidRepoName',
+  'duplicate',
+  'invalidSlug',
+  'invalidType',
+] as const;
+export type IssueCode = (typeof ISSUE_CODES)[number];
 
 /** `path` names the field, e.g. "experiences.1.endDate" or "jobTitle.fr". */
 export interface Issue {
