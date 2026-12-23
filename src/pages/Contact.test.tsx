@@ -7,6 +7,7 @@ import i18n from '@/i18n';
 import fr from '@/locales/fr.json';
 import { SITE_HEADER_ID } from '@/components/Navbar';
 import { profile } from '@/content/profile';
+import { CONTACT_LIMITS } from '@/lib/contact';
 import { discordSignIn } from '@/lib/discord';
 import Contact from './Contact';
 import { AUTO_REPLY_DELAY, CONTACT_DRAFT_KEY, TYPING_DELAY } from './contactForm';
@@ -666,6 +667,15 @@ describe('Contact typing dots', () => {
   });
 });
 
+describe('Contact limits', () => {
+  it('caps the name and the email at the server limits, like the phone', () => {
+    const max = (id: string) => container.querySelector<HTMLInputElement>(id)?.maxLength;
+    expect(max('#contact-name')).toBe(CONTACT_LIMITS.name);
+    expect(max('#contact-email')).toBe(CONTACT_LIMITS.email);
+    expect(max('#contact-phone')).toBe(CONTACT_LIMITS.phone);
+  });
+});
+
 describe('Contact draft across a Discord sign-in', () => {
   const draft = {
     name: 'Ada Lovelace',
@@ -770,6 +780,20 @@ describe('Contact draft across a Discord sign-in', () => {
     expect(container.querySelector('#contact-name-error')?.textContent).toBe(
       fr.contact.conversation.errors.tooLong,
     );
+  });
+
+  it('focuses the message, caret at the end, when a draft comes back', () => {
+    remount(JSON.stringify(draft));
+    const message = container.querySelector<HTMLTextAreaElement>('#contact-message');
+    expect(document.activeElement).toBe(message);
+    expect(message?.selectionStart).toBe(draft.message.length);
+    expect(message?.selectionEnd).toBe(draft.message.length);
+  });
+
+  it('takes no focus on a plain visit', () => {
+    remount();
+    expect(document.activeElement).not.toBe(container.querySelector('#contact-message'));
+    expect(document.activeElement).toBe(document.body);
   });
 
   it('ignores a corrupt draft, and does without storage that throws', () => {
