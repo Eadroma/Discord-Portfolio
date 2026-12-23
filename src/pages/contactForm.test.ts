@@ -9,6 +9,7 @@ import {
   failedTwin,
   failureBox,
   formatCount,
+  MAX_DRAFT_LENGTH,
   messageCounter,
   NEW_DRAFT,
   postContact,
@@ -328,11 +329,29 @@ describe('contact draft', () => {
     expect(takeContactDraft()).toEqual({ ...NEW_DRAFT, name: '', email: '', phone: '' });
   });
 
-  it('cuts each field to the form limit', () => {
-    storage(JSON.stringify({ ...full, name: 'a'.repeat(500), message: 'm'.repeat(5000) }));
-    const draft = takeContactDraft();
-    expect(draft?.name.length).toBe(CONTACT_LIMITS.name);
-    expect(draft?.message.length).toBe(CONTACT_LIMITS.message);
+  it('restores a field over its limit as typed, for the send to refuse it', () => {
+    const name = 'a'.repeat(CONTACT_LIMITS.name + 20);
+    const email = `${'e'.repeat(CONTACT_LIMITS.email)}@example.com`;
+    storage(JSON.stringify({ ...full, name, email }));
+    expect(takeContactDraft()).toEqual({ ...full, name, email });
+  });
+
+  it('ignores a draft longer than any the form can produce, and removes it', () => {
+    const long = JSON.stringify({ ...full, message: 'm'.repeat(MAX_DRAFT_LENGTH) });
+    const stored = storage(long);
+    expect(takeContactDraft()).toBeNull();
+    expect(stored.size).toBe(0);
+    // The longest real draft, every field at its limit and a message of newlines, still fits.
+    const max = JSON.stringify({
+      name: 'n'.repeat(CONTACT_LIMITS.name),
+      email: 'e'.repeat(CONTACT_LIMITS.email),
+      phone: '1'.repeat(CONTACT_LIMITS.phone),
+      message: '\n'.repeat(CONTACT_LIMITS.message),
+      subject: 'mission',
+    });
+    expect(max.length).toBeLessThan(MAX_DRAFT_LENGTH);
+    storage(max);
+    expect(takeContactDraft()).not.toBeNull();
   });
 
   it('does without storage that throws', () => {

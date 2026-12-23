@@ -755,6 +755,23 @@ describe('Contact draft across a Discord sign-in', () => {
     expect(JSON.parse(init.body as string)).toMatchObject({ name: 'Ada', email: draft.email });
   });
 
+  it('restores a name over its limit whole, and the send refuses it as before the sign-in', async () => {
+    const name = 'a'.repeat(120);
+    remount(JSON.stringify({ ...draft, name }));
+    expect(value('#contact-name')).toBe(name);
+    const fetch = vi.fn(() => Promise.resolve(new Response(null, { status: 200 })));
+    vi.stubGlobal('fetch', fetch);
+    await act(async () => {
+      container.querySelector('form')?.requestSubmit();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(container.querySelector('#contact-name')?.getAttribute('aria-invalid')).toBe('true');
+    expect(container.querySelector('#contact-name-error')?.textContent).toBe(
+      fr.contact.conversation.errors.tooLong,
+    );
+  });
+
   it('ignores a corrupt draft, and does without storage that throws', () => {
     remount('{oops');
     expect(value('#contact-email')).toBe('');

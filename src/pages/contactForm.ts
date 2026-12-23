@@ -19,6 +19,8 @@ export const NEW_DRAFT: Draft = { message: '', subject: null };
  * the way back, then removed; also removed after a sent message or a refused return path.
  */
 export const CONTACT_DRAFT_KEY = 'contactDraft';
+/** Far above any draft the form can produce (limits plus JSON escaping): longer is not ours. */
+export const MAX_DRAFT_LENGTH = 10_000;
 
 /** Every field of the form, as typed. */
 export interface SavedDraft extends Draft {
@@ -46,8 +48,9 @@ export function clearContactDraft(): void {
 
 /**
  * Reads the saved draft and removes it, so it is restored once. sessionStorage is editable:
- * anything that is not an object of strings counts as no draft, a field of the wrong type is
- * empty, and each one is cut to the same limit as the form's.
+ * anything too long or not an object counts as no draft, and a field of the wrong type is empty.
+ * Fields are restored as typed, never cut: one over its limit is refused at send time
+ * (validateContact's tooLong), as before the sign-in, instead of becoming a different value.
  */
 export function takeContactDraft(): SavedDraft | null {
   let raw: string | null;
@@ -57,7 +60,7 @@ export function takeContactDraft(): SavedDraft | null {
     return null;
   }
   clearContactDraft();
-  if (!raw) return null;
+  if (!raw || raw.length > MAX_DRAFT_LENGTH) return null;
   let data: unknown;
   try {
     data = JSON.parse(raw);
@@ -68,7 +71,7 @@ export function takeContactDraft(): SavedDraft | null {
   const record = data as Record<string, unknown>;
   const text = (key: ContactField) => {
     const value = record[key];
-    return typeof value === 'string' ? value.slice(0, CONTACT_LIMITS[key]) : '';
+    return typeof value === 'string' ? value : '';
   };
   const subject = SUBJECTS.find((s) => s === record.subject) ?? null;
   return {
