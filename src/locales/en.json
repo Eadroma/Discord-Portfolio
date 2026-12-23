@@ -137,9 +137,11 @@
     }
   },
   "notFound": {
+    "label": "#channel-not-found",
     "title": "This channel doesn't exist",
-    "text": "The page you were looking for was moved or never existed.",
-    "back": "Back to the profile"
+    "text": "The link may be old, or a letter is missing. The profile and the projects are still here.",
+    "back": "Back to the profile",
+    "message": "Send a message"
   },
   "admin": {
     "title": "Administration",

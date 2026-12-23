@@ -137,9 +137,11 @@
     }
   },
   "notFound": {
-    "title": "Ce salon n'existe pas",
-    "text": "La page que vous cherchez a été déplacée ou n'a jamais existé.",
-    "back": "Retour au profil"
+    "label": "#salon-introuvable",
+    "title": "Ce salon n’existe pas",
+    "text": "Le lien est peut-être ancien, ou il manque une lettre. Le profil et les projets sont toujours là.",
+    "back": "Retour au profil",
+    "message": "Envoyer un message"
   },
   "admin": {
     "title": "Administration",
