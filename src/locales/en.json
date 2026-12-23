@@ -226,7 +226,7 @@
       "images": "Put the file in public/projects/ and write /projects/<file>, or paste an https link. The first one is the cover.",
       "highlight": "One sentence, 160 characters at most.",
       "summary": "Shown in full on the pinned cards: {{max}} characters at most per language.",
-      "yearsOfExperience": "Whole number, shown in the profile header. Leave empty to hide it."
+      "yearsOfExperience": "Whole number, shown in the About panel under \"Member since\". Leave empty to hide it."
     },
     "lang": {
       "en": "English",
