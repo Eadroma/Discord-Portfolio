@@ -43,3 +43,10 @@ describe('Content-Security-Policy', () => {
     expect(scriptSrc).not.toContain("'unsafe-inline'");
   });
 });
+
+it('gives api/contact.ts a maxDuration of 15 s', () => {
+  const config = JSON.parse(read('vercel.json')) as {
+    functions?: Record<string, { maxDuration?: number }>;
+  };
+  expect(config.functions?.['api/contact.ts']?.maxDuration).toBe(15);
+});
