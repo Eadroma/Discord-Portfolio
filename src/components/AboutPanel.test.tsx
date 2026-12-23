@@ -13,6 +13,7 @@ const saved = structuredClone({
   years: profile.yearsOfExperience,
   experiences: profile.experiences,
   skills: profile.skills,
+  description: profile.description,
   email: profile.email,
   phone: profile.phone,
 });
@@ -42,6 +43,7 @@ afterEach(() => {
   profile.yearsOfExperience = saved.years;
   profile.experiences = structuredClone(saved.experiences);
   profile.skills = structuredClone(saved.skills);
+  profile.description = saved.description;
   profile.email = saved.email;
   profile.phone = saved.phone;
 });
@@ -111,6 +113,29 @@ describe('AboutPanel', () => {
     expect(section('Membre depuis')?.textContent).not.toContain('métier');
   });
 
+  it('shows the years alone without any job', () => {
+    profile.experiences = [];
+    profile.yearsOfExperience = 3;
+    render();
+    expect(section('Membre depuis')?.querySelector('p')?.textContent).toBe('3 ans de métier');
+  });
+
+  it('breaks a long word or a pasted URL instead of widening the panel', () => {
+    const url = 'https://github.com/Eadroma/un-depot-au-nom-vraiment-tres-long';
+    profile.description = { en: `See ${url}`, fr: `Voir ${url}` };
+    profile.skills = [{ name: 'Un-nom-de-role-sans-espace-tres-long' }];
+    profile.email = 'une.adresse.vraiment.tres.longue@exemple-de-domaine.fr';
+    render();
+    const description = section('À propos')?.querySelector('p');
+    expect(description?.textContent).toContain(url);
+    expect(description?.className).toContain('[overflow-wrap:anywhere]');
+    expect(container.querySelector('#about-roles li')?.className).toContain(
+      '[overflow-wrap:anywhere]',
+    );
+    expect(section('Me joindre')?.querySelector('a')?.className).toContain('break-all');
+    expect(container.querySelector('aside')?.className).toContain('min-w-0');
+  });
+
   it('has no "Member since" line without a job nor years', () => {
     profile.experiences = [];
     delete profile.yearsOfExperience;
@@ -149,6 +174,17 @@ describe('AboutPanel', () => {
     expect(button?.hasAttribute('aria-label')).toBe(false);
   });
 
+  it('shows "+1" in the singular with 9 roles', () => {
+    profile.skills = Array.from({ length: VISIBLE_ROLES + 1 }, (_, i) => ({
+      name: `Role ${String(i)}`,
+    }));
+    render();
+    const button = container.querySelector('button[aria-controls="about-roles"]');
+    expect(container.querySelectorAll('#about-roles li')).toHaveLength(VISIBLE_ROLES);
+    expect(button?.textContent).toBe('+1');
+    expect(button?.getAttribute('aria-label')).toBe('+1 : voir l’autre rôle');
+  });
+
   it('names the button with its visible text first, in English too', async () => {
     await i18n.changeLanguage('en');
     profile.skills = Array.from({ length: VISIBLE_ROLES + 1 }, (_, i) => ({
@@ -165,7 +201,8 @@ describe('AboutPanel', () => {
     expect(button?.getAttribute('aria-label')).toBe('+3: show 3 more roles');
   });
 
-  it('has no button with up to 8 roles', () => {
+  it('has no button with exactly 8 roles', () => {
+    expect(VISIBLE_ROLES).toBe(8);
     profile.skills = Array.from({ length: VISIBLE_ROLES }, (_, i) => ({
       name: `Role ${String(i)}`,
     }));

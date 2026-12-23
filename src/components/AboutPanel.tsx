@@ -7,6 +7,8 @@ import { formatMonthYear } from '@/lib/dates';
 /** Roles shown before the "+N" button, on every screen size. */
 export const VISIBLE_ROLES = 8;
 
+// Free text (a pasted URL, a long role name) breaks anywhere rather than widening the 300 px panel.
+const wrap = '[overflow-wrap:anywhere]';
 const label = 'text-xs font-bold tracking-wider text-muted-foreground uppercase';
 const contactLink =
   'inline-flex min-h-11 max-w-full items-center rounded-sm break-all text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring';
@@ -39,11 +41,11 @@ const AboutPanel: React.FC = () => {
   return (
     <aside
       aria-label={t('aboutPanel.label')}
-      className="flex flex-col gap-4 rounded-xl border bg-card p-4 shadow-sm sm:p-5"
+      className="flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4 shadow-sm sm:p-5"
     >
       <section className="flex flex-col gap-1.5">
         <h2 className={label}>{t('aboutPanel.about')}</h2>
-        <p className="text-body">{localize(user.description, language)}</p>
+        <p className={`text-body ${wrap}`}>{localize(user.description, language)}</p>
       </section>
 
       {user.skills.length > 0 && (
@@ -53,7 +55,7 @@ const AboutPanel: React.FC = () => {
             {roles.map((skill) => (
               <li
                 key={skill.name}
-                className="flex items-center gap-1.5 rounded-md bg-secondary px-2 py-1 text-sm font-medium"
+                className={`flex min-w-0 items-center gap-1.5 rounded-md bg-secondary px-2 py-1 text-sm font-medium ${wrap}`}
               >
                 <LanguageDot name={skill.name} />
                 {skill.name}
@@ -80,7 +82,7 @@ const AboutPanel: React.FC = () => {
       {memberLine && (
         <section className="flex flex-col gap-1">
           <h2 className={label}>{t('aboutPanel.memberSince')}</h2>
-          <p className="text-body">{memberLine}</p>
+          <p className={`text-body ${wrap}`}>{memberLine}</p>
         </section>
       )}
 
