@@ -271,4 +271,41 @@ describe('ProjectPage', () => {
     });
     container.remove();
   });
+
+  it('jumps again and refocuses the section when the current link is clicked again', async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    data.projects.splice(0, data.projects.length, full);
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={['/projets/complet#choix']}>
+          <Routes>
+            <Route path="/projets/:slug" element={<ProjectPage />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      await Promise.resolve();
+    });
+    const section = container.querySelector<HTMLElement>('#choix');
+    const link = container.querySelector<HTMLAnchorElement>(
+      `nav[aria-label="${fr.projectPage.toc}"] a[href$="#choix"]`,
+    );
+    expect(link?.getAttribute('aria-current')).toBe('location');
+    // The reader scrolled on and is back on the link: the section has lost focus.
+    const scrollIntoView = vi.fn();
+    if (section) section.scrollIntoView = scrollIntoView;
+    link?.focus();
+    await act(async () => {
+      link?.click();
+      await Promise.resolve();
+    });
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(section);
+    act(() => {
+      root.unmount();
+    });
+    container.remove();
+  });
 });

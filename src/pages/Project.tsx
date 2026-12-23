@@ -1,10 +1,10 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Code2, ExternalLink } from 'lucide-react';
 import { localize, profile, type Localized, type Project } from '@/content/profile';
 import Slot from '@/components/Slot';
-import useReveal from '@/components/useReveal';
+import useReveal, { reveal } from '@/components/useReveal';
 import NotFound from '@/pages/NotFound';
 
 const projects = profile.projects ?? [];
@@ -48,12 +48,14 @@ const Section: React.FC<{ id: string; title: string; children: React.ReactNode }
   title,
   children,
 }) => {
-  const ref = useReveal<HTMLElement>();
+  const ref = useRef<HTMLElement>(null);
   // The hash target is shown at once: a hidden section sits 12 px lower and the jump would miss its title.
+  // Becoming the target undoes a pending reveal; effect cleanups run before CaseStudy's jump, so it lands right.
   const targeted = useLocation().hash === `#${id}`;
+  useEffect(() => (ref.current && !targeted ? reveal(ref.current) : undefined), [targeted]);
   return (
     <section
-      ref={targeted ? undefined : ref}
+      ref={ref}
       id={id}
       tabIndex={-1}
       className="flex scroll-mt-28 outline-none flex-col gap-3.5 sm:scroll-mt-20"
@@ -206,6 +208,12 @@ const CaseStudy: React.FC<{ project: Project; index: number }> = ({ project, ind
                 <li key={key}>
                   <Link
                     to={{ hash: SECTION_IDS[key] }}
+                    onClick={(event) => {
+                      // Same hash: the location does not change, so the hash effect would not jump again.
+                      if (hash !== `#${SECTION_IDS[key]}`) return;
+                      event.preventDefault();
+                      scrollToHash(hash);
+                    }}
                     aria-current={hash === `#${SECTION_IDS[key]}` ? 'location' : undefined}
                     className={`flex min-h-11 items-center rounded-md px-2.5 font-medium text-muted-foreground hover:bg-secondary hover:text-foreground aria-[current]:bg-secondary aria-[current]:text-foreground ${focusRing}`}
                   >
