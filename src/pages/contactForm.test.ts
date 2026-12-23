@@ -1,5 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { CONTACT_LIMITS } from '../lib/contact';
 import {
+  clearContactDraft,
+  CONTACT_DRAFT_KEY,
   COUNTER_FROM,
   errorField,
   exclusive,
@@ -10,6 +13,8 @@ import {
   NEW_DRAFT,
   postContact,
   prepareContact,
+  saveContactDraft,
+  takeContactDraft,
   insertReply,
   revealDelta,
   revealView,
@@ -277,5 +282,71 @@ describe('insertReply', () => {
   it('appends after the last message, or when its message is gone', () => {
     expect(insertReply([{ id: 1 }], 1, reply)).toEqual([{ id: 1 }, reply]);
     expect(insertReply([{ id: 1 }], 5, reply)).toEqual([{ id: 1 }, reply]);
+  });
+});
+
+describe('contact draft', () => {
+  function storage(initial?: string) {
+    const stored = new Map<string, string>();
+    if (initial !== undefined) stored.set(CONTACT_DRAFT_KEY, initial);
+    vi.stubGlobal('sessionStorage', {
+      getItem: (k: string) => stored.get(k) ?? null,
+      setItem: (k: string, v: string) => stored.set(k, v),
+      removeItem: (k: string) => stored.delete(k),
+    });
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    return stored;
+  }
+  const full = {
+    name: 'Ada',
+    email: 'ada@example.com',
+    phone: '+33 6 12 34 56 78',
+    message: 'Bonjour',
+    subject: 'job' as const,
+  };
+
+  it('is saved, restored once, then gone', () => {
+    const stored = storage();
+    saveContactDraft(full);
+    expect(takeContactDraft()).toEqual(full);
+    expect(stored.has(CONTACT_DRAFT_KEY)).toBe(false);
+    expect(takeContactDraft()).toBeNull();
+    saveContactDraft(full);
+    clearContactDraft();
+    expect(stored.size).toBe(0);
+  });
+
+  it('ignores corrupt or mistyped data, and removes it', () => {
+    for (const raw of ['{oops', 'null', '"text"', '42', '[]', '']) {
+      const stored = storage(raw);
+      expect(takeContactDraft(), raw).toBeNull();
+      expect(stored.size).toBe(0);
+    }
+    storage(JSON.stringify({ name: 1, email: null, phone: {}, message: ['x'], subject: 'admin' }));
+    expect(takeContactDraft()).toEqual({ ...NEW_DRAFT, name: '', email: '', phone: '' });
+  });
+
+  it('cuts each field to the form limit', () => {
+    storage(JSON.stringify({ ...full, name: 'a'.repeat(500), message: 'm'.repeat(5000) }));
+    const draft = takeContactDraft();
+    expect(draft?.name.length).toBe(CONTACT_LIMITS.name);
+    expect(draft?.message.length).toBe(CONTACT_LIMITS.message);
+  });
+
+  it('does without storage that throws', () => {
+    const boom = () => {
+      throw new Error('SecurityError');
+    };
+    vi.stubGlobal('sessionStorage', { getItem: boom, setItem: boom, removeItem: boom });
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    expect(() => {
+      saveContactDraft(full);
+      clearContactDraft();
+    }).not.toThrow();
+    expect(takeContactDraft()).toBeNull();
   });
 });

@@ -1,6 +1,8 @@
 import type { DiscordUser } from '@/types/user';
 
 export const DISCORD_STATE_KEY = 'discordOAuthState';
+/** sessionStorage: where the callback sends the visitor back, checked against RETURN_PATHS. */
+export const DISCORD_RETURN_KEY = 'discordOAuthReturn';
 export const DISCORD_USER_KEY = 'discordUser';
 /**
  * sessionStorage: "Bearer <token>", scope `identify` only. Sent with a contact message so the server
@@ -30,14 +32,43 @@ export function avatarUrl(user: Pick<DiscordUser, 'id' | 'avatar'>, size = 64): 
   return `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(user.id) >> 22n) % 6n)}.png`;
 }
 
+/** The only pages a login can come back to; anything else goes home. */
+const RETURN_PATHS = ['/contact'] as const;
+export type ReturnPath = (typeof RETURN_PATHS)[number] | '/';
+
+/**
+ * Exact match against the allowlist: no prefix, query, encoding or other origin gets through,
+ * so the value can go to navigate() as is.
+ */
+export function returnPath(raw: string | null): ReturnPath {
+  return RETURN_PATHS.find((path) => path === raw) ?? '/';
+}
+
+/**
+ * Reads where the login started and removes it, so it is used once. Unreadable storage means home.
+ */
+export function takeReturnPath(): ReturnPath {
+  try {
+    const raw = sessionStorage.getItem(DISCORD_RETURN_KEY);
+    sessionStorage.removeItem(DISCORD_RETURN_KEY);
+    return returnPath(raw);
+  } catch {
+    return '/';
+  }
+}
+
 /**
  * Starts the visitor's implicit-grant login: `identify` scope only, and a fresh `state` kept in
  * sessionStorage, so the callback rejects any token whose state doesn't match (other sites can't
- * log a visitor in). `redirectUri` defaults to this origin's /auth/discord/callback.
+ * log a visitor in). `redirectUri` defaults to this origin's /auth/discord/callback. `returnTo`:
+ * the page the callback goes back to (home without it, or if it is not on the allowlist).
  */
-export function discordSignIn(clientId: string, redirectUri?: string): void {
+export function discordSignIn(clientId: string, redirectUri?: string, returnTo?: ReturnPath): void {
   const state = crypto.randomUUID();
   sessionStorage.setItem(DISCORD_STATE_KEY, state);
+  // Without one, an older login's return path (started on /contact, never finished) must not apply.
+  if (returnTo) sessionStorage.setItem(DISCORD_RETURN_KEY, returnTo);
+  else sessionStorage.removeItem(DISCORD_RETURN_KEY);
   const params = new URLSearchParams({
     response_type: 'token',
     client_id: clientId,

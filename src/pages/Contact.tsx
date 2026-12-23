@@ -24,6 +24,7 @@ import type { ContactError, ContactInput } from '@/lib/contact';
 import type { DiscordUser } from '@/types/user';
 import {
   AUTO_REPLY_DELAY,
+  clearContactDraft,
   exclusive,
   failedTwin,
   failureBox,
@@ -35,7 +36,9 @@ import {
   insertReply,
   revealDelta,
   revealView,
+  saveContactDraft,
   SUBJECTS,
+  takeContactDraft,
   TYPING_DELAY,
 } from './contactForm';
 import type { ContactField, FailureBox } from './contactForm';
@@ -186,8 +189,9 @@ const GUEST_ID = 'contact-visitor-guest';
 const VisitorPanel: React.FC<{
   user: DiscordUser | null;
   owner: string;
+  onSignIn: () => void;
   onSignOut: () => void;
-}> = ({ user, owner, onSignOut }) => {
+}> = ({ user, owner, onSignIn, onSignOut }) => {
   const { t } = useTranslation();
   const clientId = import.meta.env.VITE_DISCORD_CLIENT_ID;
   return (
@@ -247,7 +251,8 @@ const VisitorPanel: React.FC<{
                 <button
                   type="button"
                   onClick={() => {
-                    discordSignIn(clientId, import.meta.env.VITE_DISCORD_REDIRECT_URI);
+                    onSignIn();
+                    discordSignIn(clientId, import.meta.env.VITE_DISCORD_REDIRECT_URI, '/contact');
                   }}
                   className={`${quietButton} border hover:bg-secondary`}
                 >
@@ -289,6 +294,15 @@ const Contact: React.FC = () => {
 
   useEffect(() => {
     const stored = readDiscordUser();
+    // Back from a Discord sign-in started here: the form as it was, once (the draft is removed).
+    const saved = takeContactDraft();
+    if (saved) {
+      setEmail(saved.email);
+      setPhone(saved.phone);
+      setDraft({ message: saved.message, subject: saved.subject });
+      // Signed in, the Discord name replaces the typed one.
+      if (!stored) setName(saved.name);
+    }
     if (!stored) return;
     setUser(stored);
     setName(stored.globalName ?? stored.username);
@@ -401,6 +415,7 @@ const Contact: React.FC = () => {
         return;
       }
       setStatus(entry.id, 'sent');
+      clearContactDraft();
       // A retry can succeed after the visitor started a new message: keep that one.
       setDraft((d) => (d.message === entry.typed ? NEW_DRAFT : d));
       later(TYPING_DELAY, () => setTypingFor(entry.id));
@@ -936,7 +951,12 @@ const Contact: React.FC = () => {
         </form>
       </section>
 
-      <VisitorPanel user={user} owner={ownerFirstName} onSignOut={signOut} />
+      <VisitorPanel
+        user={user}
+        owner={ownerFirstName}
+        onSignIn={() => saveContactDraft({ name, email, phone, message, subject })}
+        onSignOut={signOut}
+      />
     </div>
   );
 };

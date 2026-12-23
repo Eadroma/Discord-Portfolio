@@ -14,6 +14,72 @@ export interface Draft {
 
 export const NEW_DRAFT: Draft = { message: '', subject: null };
 
+/**
+ * sessionStorage: the form kept across a Discord sign-in started from /contact (JSON). Read once on
+ * the way back, then removed; also removed after a sent message or a refused return path.
+ */
+export const CONTACT_DRAFT_KEY = 'contactDraft';
+
+/** Every field of the form, as typed. */
+export interface SavedDraft extends Draft {
+  name: string;
+  email: string;
+  phone: string;
+}
+
+// Storage can throw (disabled, quota): the draft is a convenience, losing it is fine.
+export function saveContactDraft(draft: SavedDraft): void {
+  try {
+    sessionStorage.setItem(CONTACT_DRAFT_KEY, JSON.stringify(draft));
+  } catch {
+    // ignored
+  }
+}
+
+export function clearContactDraft(): void {
+  try {
+    sessionStorage.removeItem(CONTACT_DRAFT_KEY);
+  } catch {
+    // ignored
+  }
+}
+
+/**
+ * Reads the saved draft and removes it, so it is restored once. sessionStorage is editable:
+ * anything that is not an object of strings counts as no draft, a field of the wrong type is
+ * empty, and each one is cut to the same limit as the form's.
+ */
+export function takeContactDraft(): SavedDraft | null {
+  let raw: string | null;
+  try {
+    raw = sessionStorage.getItem(CONTACT_DRAFT_KEY);
+  } catch {
+    return null;
+  }
+  clearContactDraft();
+  if (!raw) return null;
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  const record = data as Record<string, unknown>;
+  const text = (key: ContactField) => {
+    const value = record[key];
+    return typeof value === 'string' ? value.slice(0, CONTACT_LIMITS[key]) : '';
+  };
+  const subject = SUBJECTS.find((s) => s === record.subject) ?? null;
+  return {
+    name: text('name'),
+    email: text('email'),
+    phone: text('phone'),
+    message: text('message'),
+    subject,
+  };
+}
+
 const FIELDS: ContactField[] = ['name', 'email', 'phone', 'message'];
 
 /** The field an error from validateContact belongs to, so the error shows under it. */

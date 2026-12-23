@@ -7,8 +7,15 @@ import i18n from '@/i18n';
 import fr from '@/locales/fr.json';
 import { SITE_HEADER_ID } from '@/components/Navbar';
 import { profile } from '@/content/profile';
+import { discordSignIn } from '@/lib/discord';
 import Contact from './Contact';
-import { AUTO_REPLY_DELAY, TYPING_DELAY } from './contactForm';
+import { AUTO_REPLY_DELAY, CONTACT_DRAFT_KEY, TYPING_DELAY } from './contactForm';
+
+// Signing in leaves the page: the test only checks where it asks to come back.
+vi.mock('@/lib/discord', async (original) => ({
+  ...(await original<typeof import('@/lib/discord')>()),
+  discordSignIn: vi.fn(),
+}));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const container = document.createElement('div');
@@ -656,5 +663,120 @@ describe('Contact typing dots', () => {
       await vi.advanceTimersByTimeAsync(TYPING_DELAY + 100);
     });
     expect(typing()).toBe(false);
+  });
+});
+
+describe('Contact draft across a Discord sign-in', () => {
+  const draft = {
+    name: 'Ada Lovelace',
+    email: 'ada@example.com',
+    phone: '+33 6 12 34 56 78',
+    message: 'Bonjour',
+    subject: 'mission',
+  };
+  const user = { id: '1', username: 'ada_l', globalName: 'Ada', avatar: null, badge: null };
+
+  /** A sessionStorage holding `saved` as the draft, then mounts the page again. */
+  function remount(saved?: string, signedIn = false) {
+    const stored = new Map<string, string>();
+    if (saved !== undefined) stored.set(CONTACT_DRAFT_KEY, saved);
+    vi.stubGlobal('sessionStorage', {
+      getItem: (k: string) => stored.get(k) ?? null,
+      setItem: (k: string, v: string) => stored.set(k, v),
+      removeItem: (k: string) => stored.delete(k),
+    });
+    if (signedIn) {
+      vi.stubGlobal('localStorage', {
+        getItem: (key: string) => (key === 'discordUser' ? JSON.stringify(user) : null),
+        removeItem: () => {},
+      });
+    }
+    act(() => {
+      root.unmount();
+    });
+    root = createRoot(container);
+    render();
+    return stored;
+  }
+  const value = (selector: string) =>
+    container.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector)?.value;
+  const pressed = () =>
+    [...container.querySelectorAll('button[aria-pressed="true"]')].map((b) => b.textContent);
+
+  it('saves the five fields and asks to come back to /contact', async () => {
+    vi.stubEnv('VITE_DISCORD_CLIENT_ID', 'client');
+    const stored = remount();
+    act(() => {
+      type('#contact-name', draft.name);
+      type('#contact-email', draft.email);
+      type('#contact-phone', draft.phone);
+      type('#contact-message', draft.message);
+    });
+    await click(button(container, fr.contact.conversation.subject.mission.label));
+    await click(button(container, fr.header.CTA.login));
+    expect(JSON.parse(stored.get(CONTACT_DRAFT_KEY) ?? 'null')).toEqual(draft);
+    expect(vi.mocked(discordSignIn)).toHaveBeenCalledWith('client', undefined, '/contact');
+  });
+
+  it('restores the five fields once, as a visitor (failed or refused login)', () => {
+    const stored = remount(JSON.stringify(draft));
+    expect(value('#contact-name')).toBe(draft.name);
+    expect(value('#contact-email')).toBe(draft.email);
+    expect(value('#contact-phone')).toBe(draft.phone);
+    expect(value('#contact-message')).toBe(draft.message);
+    expect(pressed()).toEqual([fr.contact.conversation.subject.mission.label]);
+    expect(stored.has(CONTACT_DRAFT_KEY)).toBe(false);
+
+    // A reload finds nothing more to restore.
+    act(() => {
+      root.unmount();
+    });
+    root = createRoot(container);
+    render();
+    expect(value('#contact-name')).toBe('');
+    expect(value('#contact-message')).toBe('');
+    expect(pressed()).toEqual([]);
+  });
+
+  it('signed in, restores all but the name: the Discord one wins', async () => {
+    remount(JSON.stringify(draft), true);
+    expect(container.querySelector('#contact-name')).toBeNull();
+    expect(container.querySelector('aside h2')?.textContent).toBe('Ada');
+    expect(value('#contact-email')).toBe(draft.email);
+    expect(value('#contact-phone')).toBe(draft.phone);
+    expect(value('#contact-message')).toBe(draft.message);
+    const fetch = vi.fn(() => Promise.resolve(new Response(null, { status: 200 })));
+    vi.stubGlobal('fetch', fetch);
+    await act(async () => {
+      container.querySelector('form')?.requestSubmit();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toMatchObject({ name: 'Ada', email: draft.email });
+  });
+
+  it('ignores a corrupt draft, and does without storage that throws', () => {
+    remount('{oops');
+    expect(value('#contact-email')).toBe('');
+    vi.stubGlobal('sessionStorage', {
+      getItem: () => {
+        throw new Error('SecurityError');
+      },
+    });
+    act(() => {
+      root.unmount();
+    });
+    root = createRoot(container);
+    expect(() => {
+      render();
+    }).not.toThrow();
+    expect(value('#contact-email')).toBe('');
+  });
+
+  it('is cleared after a sent message', async () => {
+    const stored = remount();
+    stored.set(CONTACT_DRAFT_KEY, JSON.stringify(draft));
+    await send('Premier', 200);
+    expect(stored.has(CONTACT_DRAFT_KEY)).toBe(false);
   });
 });
