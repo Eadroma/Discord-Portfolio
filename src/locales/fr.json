@@ -84,6 +84,7 @@
         "missingContact": "Indique un e-mail ou un téléphone pour que je puisse te répondre.",
         "invalidEmail": "Indique un e-mail valide.",
         "missingMessage": "Écris ton message.",
+        "invalidPhone": "Ce numéro ne semble pas valide.",
         "tooLong": "Ce champ est trop long."
       },
       "phone": "Ton téléphone",

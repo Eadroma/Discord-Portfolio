@@ -107,7 +107,7 @@ export async function POST(request: Request): Promise<Response> {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        content: `**Name:** ${name}\n${discordLine}\n**Email:** ${input.email || '-'}\n**Phone:** ${oneLine(input.phone) || '-'}\n${subjectLine}\n${input.message}`,
+        content: `**Name:** ${name}\n${discordLine}\n**Email:** ${input.email || '-'}\n**Phone:** ${oneLine(input.phone.trim()) || '-'}\n${subjectLine}\n${input.message}`,
         username: 'Portfolio contact',
         // Visitor text must never ping @everyone, roles or users.
         allowed_mentions: { parse: [] },

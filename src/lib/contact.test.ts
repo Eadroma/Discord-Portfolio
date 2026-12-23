@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   isContactSubject,
+  isPhone,
   MAILTO_MAX,
   mailtoLink,
   mailtoTruncates,
@@ -27,6 +28,32 @@ describe('validateContact', () => {
   it('rejects a malformed email and over-long fields', () => {
     expect(validateContact({ ...ok, email: 'ada@' })).toBe('invalidEmail');
     expect(validateContact({ ...ok, message: 'x'.repeat(1501) })).toBe('tooLong');
+  });
+
+  it('accepts common phone formats', () => {
+    for (const phone of ['+33 6 12 34 56 78', '06.12.34.56.78', '(555) 123-4567']) {
+      expect(validateContact({ ...ok, email: '', phone })).toBeNull();
+      expect(isPhone(phone)).toBe(true);
+    }
+  });
+
+  it('accepts a pasted phone with no-break spaces between the groups', () => {
+    for (const space of ['\u00a0', '\u202f']) {
+      expect(isPhone(['06', '12', '34', '56', '78'].join(space))).toBe(true);
+    }
+  });
+
+  it('rejects a phone that is not a number, even with an email given', () => {
+    for (const phone of ['abc', '12', '+33 6 12\n34', '+33 6 <b>12</b>', '1234567890123456']) {
+      expect(validateContact({ ...ok, phone })).toBe('invalidPhone');
+      expect(validateContact({ ...ok, email: '', phone })).toBe('invalidPhone');
+    }
+  });
+
+  it('keeps tooLong for a phone over 40 characters', () => {
+    expect('1 '.repeat(20) + '1').toHaveLength(41);
+    expect(validateContact({ ...ok, phone: '1 '.repeat(20) + '1' })).toBe('tooLong');
+    expect(validateContact({ ...ok, phone: '1'.repeat(41) })).toBe('tooLong');
   });
 });
 

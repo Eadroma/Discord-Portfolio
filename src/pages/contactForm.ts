@@ -24,6 +24,8 @@ export function errorField(error: ContactError, input: ContactInput): ContactFie
     case 'missingContact':
     case 'invalidEmail':
       return 'email';
+    case 'invalidPhone':
+      return 'phone';
     case 'missingMessage':
       return 'message';
     case 'tooLong':
