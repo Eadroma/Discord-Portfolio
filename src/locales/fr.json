@@ -226,7 +226,7 @@
       "images": "Mets le fichier dans public/projects/ et écris /projects/<fichier>, ou colle un lien https. La première sert de couverture.",
       "highlight": "Une phrase, 160 caractères au plus.",
       "summary": "Affiché en entier sur les cartes épinglées : {{max}} caractères au plus par langue.",
-      "yearsOfExperience": "Nombre entier, affiché dans l’en-tête du profil. Laisser vide pour le masquer."
+      "yearsOfExperience": "Nombre entier, affiché dans le panneau À propos, sous « Membre depuis ». Laisser vide pour le masquer."
     },
     "lang": {
       "en": "Anglais",
