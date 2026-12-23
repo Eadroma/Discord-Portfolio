@@ -477,3 +477,152 @@ describe('Contact phone', () => {
     expect(container.querySelector('#contact-email-error')).toBeNull();
   });
 });
+
+describe('Contact while sending', () => {
+  const field = () => container.querySelector<HTMLTextAreaElement>('#contact-message');
+  const submit = () => container.querySelector<HTMLButtonElement>('button[type="submit"]');
+  const form = () => container.querySelector('form');
+
+  async function enter() {
+    await act(async () => {
+      field()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  }
+
+  /** Starts a send that stays pending until `answer(status)`. */
+  async function pendingSend(text: string) {
+    let answer: (status: number) => void = () => {};
+    const fetch = vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          answer = (status) => {
+            resolve(new Response(null, { status }));
+          };
+        }),
+    );
+    vi.stubGlobal('fetch', fetch);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    act(() => {
+      type('#contact-name', 'Ada');
+      type('#contact-email', 'ada@example.com');
+      type('#contact-message', text);
+    });
+    field()?.focus();
+    await enter();
+    return {
+      fetch,
+      answer: async (status: number) => {
+        await act(async () => {
+          answer(status);
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+      },
+    };
+  }
+
+  function expectIdle() {
+    expect(submit()?.getAttribute('aria-label')).toBe(fr.contact.form.submit);
+    expect(submit()?.hasAttribute('aria-disabled')).toBe(false);
+    expect(form()?.hasAttribute('aria-busy')).toBe(false);
+  }
+
+  it('says "Envoi…" on an aria-disabled button, still focusable, and marks the form busy', async () => {
+    expectIdle();
+    await pendingSend('Bonjour');
+    const b = submit();
+    expect(b?.getAttribute('aria-label')).toBe(fr.contact.delivery.sending);
+    expect(b?.getAttribute('aria-disabled')).toBe('true');
+    expect(b?.disabled).toBe(false);
+    expect(form()?.getAttribute('aria-busy')).toBe('true');
+    b?.focus();
+    expect(document.activeElement).toBe(b);
+  });
+
+  it('keeps the field focused and editable, and a second Enter or click sends nothing', async () => {
+    const { fetch } = await pendingSend('Bonjour');
+    expect(document.activeElement).toBe(field());
+    expect(field()?.disabled).toBe(false);
+    expect(field()?.readOnly).toBe(false);
+    act(() => {
+      type('#contact-message', 'Suite du message');
+    });
+    await enter();
+    await click(submit() ?? undefined);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(field()?.value).toBe('Suite du message');
+    expect(bubbles()).toHaveLength(1);
+  });
+
+  it('is back to normal after a success, and Enter then sends the field', async () => {
+    const { fetch, answer } = await pendingSend('Bonjour');
+    await answer(200);
+    expectIdle();
+    expect(document.activeElement).toBe(field());
+    act(() => {
+      type('#contact-message', 'Autre chose');
+    });
+    await enter();
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(bubbles().map((b) => b.textContent)).toEqual(['Bonjour', 'Autre chose']);
+  });
+
+  it('is back to normal after a failure, and Enter then sends the field', async () => {
+    const { fetch, answer } = await pendingSend('Bonjour');
+    await answer(500);
+    expectIdle();
+    expect(errorBox()).not.toBeNull();
+    act(() => {
+      type('#contact-message', 'Autre chose');
+    });
+    field()?.focus();
+    await enter();
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(bubbles().map((b) => b.textContent)).toEqual(['Bonjour', 'Autre chose']);
+  });
+});
+
+describe('Contact typing dots', () => {
+  const typing = () => container.textContent?.includes(fr.contact.delivery.typing);
+
+  it('show under no refused message (400) while an earlier reply is on its way', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    await send('Premier', 200);
+    await send('Second', 400);
+    expect(errorBox()).toBeNull();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(TYPING_DELAY + 100);
+    });
+    expect(typing()).toBe(false);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(AUTO_REPLY_DELAY);
+    });
+    // The reply landed after "Premier", above the refused message.
+    const items = [...container.querySelectorAll('ol > li')];
+    expect(items[2].textContent).toContain(fr.contact.conversation.auto);
+    expect(items[3].textContent).toContain('Second');
+  });
+
+  it('show under no message being sent', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    await send('Premier', 200);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => {})),
+    );
+    act(() => {
+      type('#contact-message', 'Second');
+    });
+    await act(async () => {
+      container.querySelector('form')?.requestSubmit();
+      await vi.advanceTimersByTimeAsync(TYPING_DELAY + 100);
+    });
+    expect(typing()).toBe(false);
+  });
+});
