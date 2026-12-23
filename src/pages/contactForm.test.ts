@@ -28,6 +28,7 @@ describe('errorField', () => {
   it('points tooLong at the field over its limit', () => {
     expect(errorField('tooLong', { ...valid, name: 'a'.repeat(101) })).toBe('name');
     expect(errorField('tooLong', { ...valid, email: `${'a'.repeat(200)}@b.co` })).toBe('email');
+    expect(errorField('tooLong', { ...valid, phone: '1'.repeat(41) })).toBe('phone');
     expect(errorField('tooLong', { ...valid, message: 'a'.repeat(1501) })).toBe('message');
   });
 });

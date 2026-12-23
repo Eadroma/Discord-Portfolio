@@ -48,19 +48,17 @@
       },
       "submit": "Send"
     },
-    "sender": {
-      "as": "Sending as",
-      "signIn": "Sign in with Discord to fill in your name."
-    },
     "dm": {
       "today": "Today",
       "placeholder": "Message @{{name}}",
-      "hint": "Enter to send, Shift + Enter for a new line.",
       "counter": "{{n}} / {{max}}",
-      "limitReached": "{{max}} character limit reached"
+      "limitReached": "{{max}} character limit reached",
+      "back": "Back to profile",
+      "title": "Direct messages",
+      "replies": "Usually replies within 48 h",
+      "start": "This is the start of your conversation with {{name}}. Your message goes straight to their Discord."
     },
     "conversation": {
-      "reach": "Your message lands on my Discord",
       "auto": "auto",
       "greeting": "Hi! Tell me who you are and what you are looking for. Pick a subject to go faster:",
       "subjects": "Message subject",
@@ -83,11 +81,13 @@
       "email": "Your email",
       "errors": {
         "missingName": "Enter your name.",
-        "missingContact": "Enter your email so I can reply.",
+        "missingContact": "Enter an email or a phone number so I can reply.",
         "invalidEmail": "Enter a valid email.",
         "missingMessage": "Write your message.",
         "tooLong": "This field is too long."
-      }
+      },
+      "phone": "Your phone",
+      "required": "An email or a phone number is required to get a reply."
     },
     "delivery": {
       "sending": "Sending…",
@@ -96,7 +96,8 @@
       "retry": "Retry",
       "copy": "Copy",
       "typing": "Auto reply…",
-      "autoReply": "Thanks {{name}}, your message has arrived. I will reply to {{email}}."
+      "autoReply": "Thanks {{name}}, your message has arrived. I will reply to {{email}}.",
+      "autoReplyPhone": "Thanks {{name}}, your message has arrived. I will get back to you at {{phone}}."
     },
     "fallback": {
       "title": "The message did not go through",
@@ -110,6 +111,12 @@
       "copiedNote": "The full message is in your clipboard.",
       "copyFailed": "Select the message and copy it by hand.",
       "subject": "Portfolio contact: {{name}}"
+    },
+    "visitor": {
+      "label": "Your profile",
+      "guest": "Visitor",
+      "verified": "Discord identity verified by the server. {{name}} sees your real username, not a typed-in name.",
+      "signIn": "Sign in with Discord so {{name}} sees your real username. The form works without it too."
     }
   },
   "experience": {
