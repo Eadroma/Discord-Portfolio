@@ -308,4 +308,62 @@ describe('ProjectPage', () => {
     });
     container.remove();
   });
+
+  it('keeps a section visible once it was the target, when another link is followed', async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    // Motion allowed, an observer that never fires, and every section below the screen.
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const below = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue({ top: 10_000 } as DOMRect);
+    data.projects.splice(0, data.projects.length, full);
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={['/projets/complet']}>
+          <Routes>
+            <Route path="/projets/:slug" element={<ProjectPage />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      await Promise.resolve();
+    });
+    const section = (id: string) => container.querySelector<HTMLElement>(`#${id}`);
+    const follow = async (id: string) => {
+      await act(async () => {
+        container
+          .querySelector<HTMLAnchorElement>(
+            `nav[aria-label="${fr.projectPage.toc}"] a[href$="#${id}"]`,
+          )
+          ?.click();
+        await Promise.resolve();
+      });
+    };
+    expect(section('resultat')?.dataset.reveal).toBe('hidden');
+
+    await follow('resultat');
+    expect(section('resultat')?.style.opacity).toBe('');
+    await follow('probleme');
+    // Still below the screen, but already seen: no second fade.
+    expect(section('resultat')?.dataset.reveal).toBeUndefined();
+    expect(section('resultat')?.style.opacity).toBe('');
+    // A section never reached still waits for its reveal.
+    expect(section('retenu')?.dataset.reveal).toBe('hidden');
+
+    act(() => {
+      root.unmount();
+    });
+    container.remove();
+    below.mockRestore();
+  });
 });

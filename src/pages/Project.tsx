@@ -52,7 +52,14 @@ const Section: React.FC<{ id: string; title: string; children: React.ReactNode }
   // The hash target is shown at once: a hidden section sits 12 px lower and the jump would miss its title.
   // Becoming the target undoes a pending reveal; effect cleanups run before CaseStudy's jump, so it lands right.
   const targeted = useLocation().hash === `#${id}`;
-  useEffect(() => (ref.current && !targeted ? reveal(ref.current) : undefined), [targeted]);
+  // Once seen (scrolled to or targeted), a section that stops being the target stays visible.
+  const seen = useRef(false);
+  useEffect(() => {
+    if (targeted) seen.current = true;
+    if (!ref.current || seen.current) return;
+    // Becoming the target runs this cleanup, which shows the section at once.
+    return reveal(ref.current);
+  }, [targeted]);
   return (
     <section
       ref={ref}
