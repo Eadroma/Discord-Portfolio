@@ -1,9 +1,23 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckCheck, CircleAlert, SendHorizontal } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import {
+  CheckCheck,
+  ChevronLeft,
+  CircleAlert,
+  LogOut,
+  SendHorizontal,
+  UserRound,
+} from 'lucide-react';
 import { SITE_HEADER_ID } from '@/components/Navbar';
 import { profile } from '@/content/profile';
-import { avatarUrl, DISCORD_TOKEN_KEY, readDiscordUser } from '@/lib/discord';
+import {
+  avatarUrl,
+  discordSignIn,
+  DISCORD_TOKEN_KEY,
+  DISCORD_USER_KEY,
+  readDiscordUser,
+} from '@/lib/discord';
 import { copyText } from '@/lib/clipboard';
 import { CONTACT_LIMITS, mailtoLink, mailtoTruncates } from '@/lib/contact';
 import type { ContactError, ContactInput } from '@/lib/contact';
@@ -44,7 +58,7 @@ type Entry =
       /** Failed because of the server, not the fields: the error box offers email and copy. */
       box?: FailureBox | null;
     }
-  | { id: number; kind: 'auto'; name: string; email: string };
+  | { id: number; kind: 'auto'; name: string; email: string; phone: string };
 
 // A new message (visitor or auto reply) rises 8px into place; reduced motion keeps a short fade.
 const enter =
@@ -162,12 +176,99 @@ function scrollPage(top: number) {
   window.scrollBy({ top, behavior: reduce ? 'auto' : 'smooth' });
 }
 
+// Same quiet look as the navbar's sign-in: the send button stays the only primary one.
+const quietButton =
+  'flex min-h-11 items-center justify-center gap-2 rounded-md px-3.5 font-semibold outline-none transition-[background-color] duration-(--dur-fast) ease-(--ease-out) focus-visible:ring-2 focus-visible:ring-ring';
+
+const GUEST_ID = 'contact-visitor-guest';
+
+/** Who is writing: the Discord account the server will check, or a visitor without one. */
+const VisitorPanel: React.FC<{
+  user: DiscordUser | null;
+  owner: string;
+  onSignOut: () => void;
+}> = ({ user, owner, onSignOut }) => {
+  const { t } = useTranslation();
+  const clientId = import.meta.env.VITE_DISCORD_CLIENT_ID;
+  return (
+    <aside
+      aria-label={t('contact.visitor.label')}
+      className="overflow-clip rounded-2xl border bg-card max-lg:mt-3 lg:rounded-l-none lg:border-l-0 lg:bg-background dark:border-transparent"
+    >
+      <div
+        aria-hidden="true"
+        className="h-20 bg-linear-to-br from-profile-primary to-profile-accent"
+      />
+      <div className="flex flex-col gap-3 px-4 pb-5">
+        {user ? (
+          <img
+            src={avatarUrl(user, 160)}
+            alt=""
+            className="-mt-9 size-18 rounded-full border-6 border-card bg-muted lg:border-background"
+          />
+        ) : (
+          <span className="-mt-9 flex size-18 items-center justify-center rounded-full border-6 border-card bg-accent text-muted-foreground lg:border-background">
+            <UserRound aria-hidden="true" className="size-7" />
+          </span>
+        )}
+        {user ? (
+          <>
+            <div className="min-w-0">
+              <h2 className="truncate text-lg font-bold">{user.globalName ?? user.username}</h2>
+              {user.globalName && (
+                <p className="truncate text-body text-muted-foreground">@{user.username}</p>
+              )}
+            </div>
+            <p className="rounded-lg bg-secondary p-3 text-body">
+              {t('contact.visitor.verified', { name: owner })}
+            </p>
+            <button
+              type="button"
+              onClick={onSignOut}
+              className={`${quietButton} self-start px-3 text-destructive-text hover:bg-secondary`}
+            >
+              <LogOut aria-hidden="true" className="size-4" />
+              {t('header.CTA.logout')}
+            </button>
+          </>
+        ) : (
+          <>
+            {/* Takes focus after signing out here: the button that had it is gone. */}
+            <h2
+              id={GUEST_ID}
+              tabIndex={-1}
+              className="rounded text-lg font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {t('contact.visitor.guest')}
+            </h2>
+            {clientId && (
+              <>
+                <p className="text-body">{t('contact.visitor.signIn', { name: owner })}</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    discordSignIn(clientId, import.meta.env.VITE_DISCORD_REDIRECT_URI);
+                  }}
+                  className={`${quietButton} border hover:bg-secondary`}
+                >
+                  {t('header.CTA.login')}
+                </button>
+              </>
+            )}
+          </>
+        )}
+      </div>
+    </aside>
+  );
+};
+
 const Contact: React.FC = () => {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage;
   const [user, setUser] = useState<DiscordUser | null>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [draft, setDraft] = useState(NEW_DRAFT);
   const { message, subject } = draft;
   const [error, setError] = useState<{ field: ContactField; code: ContactError } | null>(null);
@@ -191,6 +292,22 @@ const Contact: React.FC = () => {
     setUser(stored);
     setName(stored.globalName ?? stored.username);
   }, []);
+
+  const signedOut = useRef(false);
+  useEffect(() => {
+    if (!user && signedOut.current) document.getElementById(GUEST_ID)?.focus();
+    signedOut.current = false;
+  }, [user]);
+
+  // The same sign-out as the navbar's menu, without leaving the page: the draft stays.
+  const signOut = () => {
+    localStorage.removeItem(DISCORD_USER_KEY);
+    sessionStorage.removeItem(DISCORD_TOKEN_KEY);
+    signedOut.current = true;
+    setUser(null);
+    setName('');
+    window.dispatchEvent(new Event('discord-auth-change'));
+  };
 
   // Keep the newest message in view, like a chat. Scrolls only as far as needed: the end of the
   // thread just above the composer (pinned under sm when 700px tall), and the composer on screen.
@@ -294,6 +411,7 @@ const Contact: React.FC = () => {
             kind: 'auto',
             name: entry.name.trim().split(/\s+/)[0],
             email: entry.body.email,
+            phone: entry.body.phone,
           }),
         );
       });
@@ -317,11 +435,10 @@ const Contact: React.FC = () => {
             subject: t(`contact.conversation.subject.${subject}.subject`),
           })
         : '';
-      // The phone field is gone; the server still takes the key, empty.
       const checked = prepareContact({
         name,
         email,
-        phone: '',
+        phone,
         message,
         ...(subject && { subject }),
       });
@@ -409,23 +526,55 @@ const Contact: React.FC = () => {
       />
     );
 
+  // Phone: one column, the back link on its own line and the visitor's profile under the form.
+  // From lg, three columns as in Discord. The page itself scrolls, never a column: see revealBand.
   return (
-    <div className="mx-auto max-w-[760px] px-3 py-4 sm:px-4 lg:py-6">
+    <div className="mx-auto max-w-[760px] px-3 py-4 sm:px-4 lg:grid lg:max-w-[1440px] lg:grid-cols-[240px_minmax(0,1fr)_300px] lg:py-6">
+      <nav
+        aria-label={t('contact.dm.title')}
+        className="mb-2 lg:mb-0 lg:flex lg:flex-col lg:gap-1 lg:rounded-l-2xl lg:border lg:border-r-0 lg:bg-background lg:px-2 lg:py-3 lg:dark:border-transparent"
+      >
+        <Link
+          to="/"
+          className="inline-flex min-h-11 items-center gap-2 rounded-md px-2.5 font-semibold text-muted-foreground outline-none transition-[background-color,color] duration-(--dur-fast) ease-(--ease-out) hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <ChevronLeft aria-hidden="true" className="size-4" />
+          {t('contact.dm.back')}
+        </Link>
+        <p className="hidden px-2.5 pt-3.5 pb-1 text-xs font-bold tracking-wide text-muted-foreground uppercase lg:block">
+          {t('contact.dm.title')}
+        </p>
+        {/* The only conversation, open: no link. */}
+        <p className="hidden min-h-11 items-center gap-2.5 rounded-md bg-accent px-2.5 font-semibold lg:flex">
+          <OwnerAvatar className="size-8 shrink-0" />
+          {ownerFirstName}
+        </p>
+      </nav>
+
       <section
         aria-labelledby="dm-title"
-        className="grid min-h-[min(760px,calc(100dvh-104px))] grid-rows-[auto_minmax(0,1fr)_auto] overflow-clip rounded-2xl border bg-card dark:border-transparent"
+        className="grid min-h-[min(760px,calc(100dvh-104px))] grid-rows-[auto_minmax(0,1fr)_auto] overflow-clip rounded-2xl border bg-card lg:rounded-none dark:border-transparent"
       >
-        <header className="flex items-center gap-3 border-b px-4 py-3">
-          <OwnerAvatar className="size-10 shrink-0" />
-          <div className="min-w-0">
-            <h1 id="dm-title" className="text-lg leading-tight font-bold">
-              {profile.name}
-            </h1>
-            <p className="text-sm text-muted-foreground">{t('contact.conversation.reach')}</p>
-          </div>
+        <header className="flex min-h-13 flex-wrap items-center gap-x-2.5 gap-y-1 border-b px-4 py-2">
+          <p className="font-bold">
+            <span aria-hidden="true" className="text-muted-foreground">
+              @{' '}
+            </span>
+            {ownerFirstName}
+          </p>
+          <p className="text-sm text-muted-foreground">{t('contact.dm.replies')}</p>
         </header>
 
         <div className="min-h-0 py-4">
+          <div className="mx-4 mb-4 flex flex-col gap-1.5 border-b pb-4">
+            <OwnerAvatar className="size-18" />
+            <h1 id="dm-title" className="text-2xl font-extrabold">
+              {profile.name}
+            </h1>
+            <p className="text-body text-muted-foreground">
+              {t('contact.dm.start', { name: ownerFirstName })}
+            </p>
+          </div>
           {/* The live log holds the bubbles only: the error box below must not be read as an addition. */}
           <div role="log" aria-live="polite" aria-relevant="additions">
             <div className="mx-4 mb-3 flex items-center gap-3" role="separator">
@@ -483,7 +632,9 @@ const Contact: React.FC = () => {
                       </p>
                       {/* Fixed text: it confirms delivery, never that the message was read. */}
                       <p className="text-body break-words">
-                        {t('contact.delivery.autoReply', { name: m.name, email: m.email })}
+                        {m.email
+                          ? t('contact.delivery.autoReply', { name: m.name, email: m.email })
+                          : t('contact.delivery.autoReplyPhone', { name: m.name, phone: m.phone })}
                       </p>
                     </div>
                   </li>
@@ -655,35 +806,28 @@ const Contact: React.FC = () => {
             className="hidden"
           />
 
+          {/* Signed in, the name is the Discord account's, shown in the visitor panel. */}
+          {!user && (
+            <div className="grid content-start gap-1">
+              <label htmlFor="contact-name" className={label}>
+                {t('contact.conversation.name')}
+              </label>
+              <input
+                id="contact-name"
+                name="name"
+                autoComplete="name"
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  clear('name');
+                }}
+                className={field}
+                {...invalid('name')}
+              />
+              {errorText('name')}
+            </div>
+          )}
           <div className="grid gap-2.5 sm:grid-cols-2">
-            {user ? (
-              <div className="grid content-start gap-1">
-                <p className={label}>{t('contact.sender.as')}</p>
-                <p className="flex min-h-11 min-w-0 items-center gap-2">
-                  <img src={avatarUrl(user, 48)} alt="" className="size-6 rounded-full" />
-                  <span className="truncate font-semibold">{name}</span>
-                </p>
-              </div>
-            ) : (
-              <div className="grid content-start gap-1">
-                <label htmlFor="contact-name" className={label}>
-                  {t('contact.conversation.name')}
-                </label>
-                <input
-                  id="contact-name"
-                  name="name"
-                  autoComplete="name"
-                  value={name}
-                  onChange={(e) => {
-                    setName(e.target.value);
-                    clear('name');
-                  }}
-                  className={field}
-                  {...invalid('name')}
-                />
-                {errorText('name')}
-              </div>
-            )}
             <div className="grid content-start gap-1">
               <label htmlFor="contact-email" className={label}>
                 {t('contact.conversation.email')}
@@ -702,6 +846,28 @@ const Contact: React.FC = () => {
                 {...invalid('email')}
               />
               {errorText('email')}
+            </div>
+            <div className="grid content-start gap-1">
+              <label htmlFor="contact-phone" className={label}>
+                {t('contact.conversation.phone')}
+              </label>
+              <input
+                id="contact-phone"
+                type="tel"
+                name="phone"
+                autoComplete="tel"
+                value={phone}
+                maxLength={CONTACT_LIMITS.phone}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  clear('phone');
+                  // Either one answers "missing contact": a phone clears that email error too.
+                  if (error?.code === 'missingContact') setError(null);
+                }}
+                className={field}
+                {...invalid('phone')}
+              />
+              {errorText('phone')}
             </div>
           </div>
 
@@ -746,11 +912,7 @@ const Contact: React.FC = () => {
             {errorText('message')}
           </div>
           <div className="flex items-start justify-between gap-3 text-sm text-muted-foreground">
-            <p className="min-w-0">
-              {user || !import.meta.env.VITE_DISCORD_CLIENT_ID
-                ? t('contact.dm.hint')
-                : `${t('contact.dm.hint')} ${t('contact.sender.signIn')}`}
-            </p>
+            <p className="min-w-0">{t('contact.conversation.required')}</p>
             {counter.show && (
               <p id="contact-message-counter" className="shrink-0 tabular-nums">
                 {t('contact.dm.counter', {
@@ -769,6 +931,8 @@ const Contact: React.FC = () => {
           </p>
         </form>
       </section>
+
+      <VisitorPanel user={user} owner={ownerFirstName} onSignOut={signOut} />
     </div>
   );
 };

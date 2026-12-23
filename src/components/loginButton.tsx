@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { LogOut, ShieldCheck } from 'lucide-react';
 import {
   avatarUrl,
-  DISCORD_STATE_KEY,
+  discordSignIn,
   DISCORD_TOKEN_KEY,
   DISCORD_USER_KEY,
   readDiscordUser,
@@ -57,18 +57,7 @@ const DiscordLogin: React.FC<DiscordLoginProps> = ({ clientId, redirectUri }) =>
   }, []);
 
   const login = () => {
-    // The callback rejects any token whose state doesn't match, so other sites can't log a visitor in.
-    const state = crypto.randomUUID();
-    sessionStorage.setItem(DISCORD_STATE_KEY, state);
-    const params = new URLSearchParams({
-      response_type: 'token',
-      client_id: clientId,
-      scope: 'identify',
-      // `||`: an empty VITE_DISCORD_REDIRECT_URI= line in .env counts as unset.
-      redirect_uri: redirectUri || `${window.location.origin}/auth/discord/callback`,
-      state,
-    });
-    window.location.href = `https://discord.com/api/oauth2/authorize?${params.toString()}`;
+    discordSignIn(clientId, redirectUri);
   };
 
   const logout = () => {

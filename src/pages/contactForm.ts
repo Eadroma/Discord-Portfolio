@@ -1,7 +1,7 @@
 import { CONTACT_LIMITS, validateContact } from '../lib/contact';
 import type { ContactError, ContactInput, ContactSubject } from '../lib/contact';
 
-export type ContactField = 'name' | 'email' | 'message';
+export type ContactField = 'name' | 'email' | 'phone' | 'message';
 
 /** The subject buttons, in display order. */
 export const SUBJECTS = ['job', 'mission', 'hello'] as const satisfies readonly ContactSubject[];
@@ -14,7 +14,7 @@ export interface Draft {
 
 export const NEW_DRAFT: Draft = { message: '', subject: null };
 
-const FIELDS: ContactField[] = ['name', 'email', 'message'];
+const FIELDS: ContactField[] = ['name', 'email', 'phone', 'message'];
 
 /** The field an error from validateContact belongs to, so the error shows under it. */
 export function errorField(error: ContactError, input: ContactInput): ContactField {

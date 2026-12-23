@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import i18n from '@/i18n';
 import fr from '@/locales/fr.json';
 import { SITE_HEADER_ID } from '@/components/Navbar';
+import { profile } from '@/content/profile';
 import Contact from './Contact';
 import { AUTO_REPLY_DELAY, TYPING_DELAY } from './contactForm';
 
@@ -18,16 +20,25 @@ beforeEach(async () => {
   // Node's own localStorage shadows happy-dom's: a visitor who never signed in.
   vi.stubGlobal('localStorage', { getItem: () => null, removeItem: () => {} });
   root = createRoot(container);
-  act(() => {
-    root.render(<Contact />);
-  });
+  render();
 });
+
+function render() {
+  act(() => {
+    root.render(
+      <MemoryRouter>
+        <Contact />
+      </MemoryRouter>,
+    );
+  });
+}
 
 afterEach(() => {
   act(() => {
     root.unmount();
   });
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
@@ -127,7 +138,7 @@ describe('Contact error box', () => {
       fr.contact.fallback.copy,
       fr.contact.delivery.retry,
     ]);
-    // Then the form, in order, with nothing outside it in between: name, email, message.
+    // Then the form, in order, with nothing outside it in between: name, email, phone, message.
     const message = after.findIndex((el) => el.id === 'contact-message');
     expect(message).toBeGreaterThan(2);
     const between = after.slice(3, message + 1);
@@ -135,6 +146,7 @@ describe('Contact error box', () => {
     expect(between.map((el) => el.id)).toEqual([
       'contact-name',
       'contact-email',
+      'contact-phone',
       'contact-message',
     ]);
   });
@@ -368,4 +380,100 @@ describe('Contact short line', () => {
       expect(scrollBy).toHaveBeenLastCalledWith({ top: expected, behavior: 'smooth' });
     },
   );
+});
+
+describe('Contact visitor panel', () => {
+  const panel = () => container.querySelector(`aside[aria-label="${fr.contact.visitor.label}"]`);
+  const owner = profile.name.split(' ')[0];
+
+  it('shows a visitor, with a quiet sign-in, and the form asks for a name', () => {
+    vi.stubEnv('VITE_DISCORD_CLIENT_ID', 'client');
+    render();
+    const aside = panel();
+    expect(aside?.querySelector('h2')?.textContent).toBe(fr.contact.visitor.guest);
+    expect(aside?.textContent).toContain(fr.contact.visitor.signIn.replace('{{name}}', owner));
+    const signIn = aside && button(aside, fr.header.CTA.login);
+    expect(signIn).toBeDefined();
+    expect(signIn?.className).not.toContain('bg-primary');
+    expect(container.querySelector('#contact-name')).not.toBeNull();
+    // The send button is the only primary one.
+    expect(container.querySelectorAll('button.bg-primary')).toHaveLength(1);
+  });
+
+  it('shows the signed-in account, verified by the server, and signs out on the spot', async () => {
+    const user = { id: '1', username: 'ada_l', globalName: 'Ada', avatar: null, badge: null };
+    const removed: string[] = [];
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => (key === 'discordUser' ? JSON.stringify(user) : null),
+      removeItem: (key: string) => removed.push(key),
+    });
+    act(() => {
+      root.unmount();
+    });
+    root = createRoot(container);
+    render();
+    const aside = panel();
+    expect(aside?.querySelector('h2')?.textContent).toBe('Ada');
+    expect(aside?.textContent).toContain('@ada_l');
+    expect(aside?.textContent).toContain(fr.contact.visitor.verified.replace('{{name}}', owner));
+    // The name is the account's: no field for it.
+    expect(container.querySelector('#contact-name')).toBeNull();
+
+    const changed = vi.fn();
+    window.addEventListener('discord-auth-change', changed);
+    onTestFinished(() => {
+      window.removeEventListener('discord-auth-change', changed);
+    });
+    await click(aside ? button(aside, fr.header.CTA.logout) : undefined);
+    expect(removed).toContain('discordUser');
+    expect(changed).toHaveBeenCalled();
+    expect(panel()?.querySelector('h2')?.textContent).toBe(fr.contact.visitor.guest);
+    expect(document.activeElement).toBe(panel()?.querySelector('h2'));
+    expect(container.querySelector('#contact-name')).not.toBeNull();
+  });
+});
+
+describe('Contact phone', () => {
+  it('sends with a phone and no email, and the auto reply names the phone', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const fetch = vi.fn(() => Promise.resolve(new Response(null, { status: 200 })));
+    vi.stubGlobal('fetch', fetch);
+    act(() => {
+      type('#contact-name', 'Ada');
+      type('#contact-phone', '06 12 34 56 78');
+      type('#contact-message', 'Bonjour');
+    });
+    await act(async () => {
+      container.querySelector('form')?.requestSubmit();
+      await vi.advanceTimersByTimeAsync(AUTO_REPLY_DELAY + 100);
+    });
+    const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toMatchObject({ email: '', phone: '06 12 34 56 78' });
+    expect(container.textContent).toContain(
+      fr.contact.delivery.autoReplyPhone
+        .replace('{{name}}', 'Ada')
+        .replace('{{phone}}', '06 12 34 56 78'),
+    );
+  });
+
+  it('asks for an email or a phone when both are empty', async () => {
+    act(() => {
+      type('#contact-name', 'Ada');
+      type('#contact-message', 'Bonjour');
+    });
+    await act(async () => {
+      container.querySelector('form')?.requestSubmit();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(container.querySelector('#contact-email-error')?.textContent).toBe(
+      fr.contact.conversation.errors.missingContact,
+    );
+    act(() => {
+      type('#contact-phone', '0612345678');
+    });
+    expect(container.querySelector('#contact-email-error')).toBeNull();
+  });
 });
