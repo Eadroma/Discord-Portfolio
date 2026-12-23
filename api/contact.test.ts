@@ -70,6 +70,21 @@ describe('POST /api/contact', () => {
     expect(lines[lines.indexOf('**Phone:** 0612345678') + 1]).toBe('');
   });
 
+  it('trims a valid email so a line break or tab cannot add a line', async () => {
+    for (const email of ['a@b.co\n', '\ta@b.co']) {
+      fetchMock.mockClear();
+      expect((await post({ ...valid, email })).status).toBe(204);
+      const lines = sentContent().split('\n');
+      expect(lines.filter((l) => l.includes('Email'))).toEqual(['**Email:** a@b.co']);
+      expect(lines[lines.indexOf('**Email:** a@b.co') + 1]).toBe('**Phone:** -');
+    }
+  });
+
+  it('shows a dash for an empty email', async () => {
+    expect((await post({ ...valid, email: '', phone: '0612345678' })).status).toBe(204);
+    expect(sentContent().split('\n')).toContain('**Email:** -');
+  });
+
   it('forwards a valid phone as typed', async () => {
     expect((await post({ ...valid, email: '', phone: '(555) 123-4567' })).status).toBe(204);
     expect(sentContent()).toContain('**Phone:** (555) 123-4567');
