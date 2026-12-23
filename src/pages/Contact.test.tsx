@@ -476,6 +476,34 @@ describe('Contact phone', () => {
     });
     expect(container.querySelector('#contact-email-error')).toBeNull();
   });
+
+  it('marks an invalid phone, focuses it, and clears the error as the visitor types', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    act(() => {
+      type('#contact-name', 'Ada');
+      type('#contact-phone', 'abc');
+      type('#contact-message', 'Bonjour');
+    });
+    await act(async () => {
+      container.querySelector('form')?.requestSubmit();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    const phone = container.querySelector('#contact-phone');
+    expect(phone?.getAttribute('aria-invalid')).toBe('true');
+    expect(phone?.getAttribute('aria-describedby')).toBe('contact-phone-error');
+    expect(document.activeElement).toBe(phone);
+    expect(container.querySelector('#contact-phone-error')?.textContent).toBe(
+      fr.contact.conversation.errors.invalidPhone,
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+    act(() => {
+      type('#contact-phone', '06 12 34 56 78');
+    });
+    expect(container.querySelector('#contact-phone-error')).toBeNull();
+    expect(phone?.hasAttribute('aria-invalid')).toBe(false);
+    expect(phone?.hasAttribute('aria-describedby')).toBe(false);
+  });
 });
 
 describe('Contact while sending', () => {

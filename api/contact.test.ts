@@ -63,6 +63,13 @@ describe('POST /api/contact', () => {
     expect(webhookCalls()).toHaveLength(0);
   });
 
+  it('trims a valid phone so a trailing line break cannot add a line', async () => {
+    expect((await post({ ...valid, phone: '0612345678\n' })).status).toBe(204);
+    const lines = sentContent().split('\n');
+    expect(lines.filter((l) => l.includes('Phone'))).toEqual(['**Phone:** 0612345678']);
+    expect(lines[lines.indexOf('**Phone:** 0612345678') + 1]).toBe('');
+  });
+
   it('forwards a valid phone as typed', async () => {
     expect((await post({ ...valid, email: '', phone: '(555) 123-4567' })).status).toBe(204);
     expect(sentContent()).toContain('**Phone:** (555) 123-4567');

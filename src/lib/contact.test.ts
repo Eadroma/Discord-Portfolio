@@ -37,6 +37,12 @@ describe('validateContact', () => {
     }
   });
 
+  it('accepts a pasted phone with no-break spaces between the groups', () => {
+    for (const space of ['\u00a0', '\u202f']) {
+      expect(isPhone(['06', '12', '34', '56', '78'].join(space))).toBe(true);
+    }
+  });
+
   it('rejects a phone that is not a number, even with an email given', () => {
     for (const phone of ['abc', '12', '+33 6 12\n34', '+33 6 <b>12</b>', '1234567890123456']) {
       expect(validateContact({ ...ok, phone })).toBe('invalidPhone');
