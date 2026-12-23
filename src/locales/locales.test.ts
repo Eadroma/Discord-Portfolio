@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import i18next from 'i18next';
 import en from './en.json';
 import fr from './fr.json';
+import { CONTACT_ERRORS } from '@/lib/contact';
+import { ISSUE_CODES } from '@/lib/profileSchema';
 
 const keys = (o: object, p = ''): string[] =>
   Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' ? keys(v, `${p}${k}.`) : [p + k]));
@@ -48,21 +50,7 @@ const DYNAMIC: Record<string, string[]> = {
     'unsupportedMediaType',
   ],
   // Admin.tsx: IssueCode from src/lib/profileSchema.ts
-  'admin.issues.': [
-    'required',
-    'tooLong',
-    'tooMany',
-    'invalidEmail',
-    'invalidUrl',
-    'invalidDate',
-    'dateOrder',
-    'invalidColor',
-    'invalidUsername',
-    'invalidRepoName',
-    'duplicate',
-    'invalidType',
-    'invalidSlug',
-  ],
+  'admin.issues.': [...ISSUE_CODES],
   // Contact.tsx: SUBJECTS, as a chip label and as the message subject
   'contact.conversation.subject.': [
     'job.label',
@@ -73,13 +61,7 @@ const DYNAMIC: Record<string, string[]> = {
     'hello.subject',
   ],
   // Contact.tsx: ContactError from src/lib/contact.ts
-  'contact.conversation.errors.': [
-    'missingName',
-    'missingContact',
-    'invalidEmail',
-    'missingMessage',
-    'tooLong',
-  ],
+  'contact.conversation.errors.': [...CONTACT_ERRORS],
   // Project.tsx: Project.projectStatus values
   'projects.projectStatus.': ['none', 'ongoing', 'done'],
   // Project.tsx: table of contents, one name per written section

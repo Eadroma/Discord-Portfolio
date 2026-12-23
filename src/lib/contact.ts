@@ -24,8 +24,14 @@ export interface ContactInput {
 export const CONTACT_LIMITS = { name: 100, email: 200, phone: 40, message: 1500 } as const;
 type LimitedField = keyof typeof CONTACT_LIMITS;
 
-export type ContactError =
-  'missingName' | 'missingContact' | 'missingMessage' | 'invalidEmail' | 'tooLong';
+export const CONTACT_ERRORS = [
+  'missingName',
+  'missingContact',
+  'missingMessage',
+  'invalidEmail',
+  'tooLong',
+] as const;
+export type ContactError = (typeof CONTACT_ERRORS)[number];
 
 export function validateContact(input: ContactInput): ContactError | null {
   if (!input.name.trim()) return 'missingName';
