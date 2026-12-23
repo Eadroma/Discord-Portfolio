@@ -790,6 +790,21 @@ describe('Contact draft across a Discord sign-in', () => {
     expect(message?.selectionEnd).toBe(draft.message.length);
   });
 
+  it('focuses the empty name first, when a draft comes back without one', () => {
+    remount(JSON.stringify({ ...draft, name: '' }));
+    expect(document.activeElement).toBe(container.querySelector('#contact-name'));
+  });
+
+  it('focuses the email when a draft comes back with neither email nor phone', () => {
+    remount(JSON.stringify({ ...draft, email: '', phone: '' }));
+    expect(document.activeElement).toBe(container.querySelector('#contact-email'));
+  });
+
+  it('signed in, skips the name (Discord gives it) and focuses the message', () => {
+    remount(JSON.stringify({ ...draft, name: '' }), true);
+    expect(document.activeElement).toBe(container.querySelector('#contact-message'));
+  });
+
   it('takes no focus on a plain visit', () => {
     remount();
     expect(document.activeElement).not.toBe(container.querySelector('#contact-message'));

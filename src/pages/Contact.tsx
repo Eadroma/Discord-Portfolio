@@ -311,11 +311,23 @@ const Contact: React.FC = () => {
     setName(stored.globalName ?? stored.username);
   }, []);
 
-  // Back from Discord, pick up where the visitor left off: in the message, caret at the end.
-  // A plain visit takes no focus.
+  // Back from Discord, pick up at the first field still to fill, as rendered (signed in, the name
+  // field is gone): the name, else an email when there is no phone either, else the message,
+  // caret at the end. A plain visit takes no focus.
   useEffect(() => {
+    if (!restored) return;
+    const value = (id: string) =>
+      document.querySelector<HTMLInputElement>(`#${id}`)?.value.trim() ?? null;
+    if (value('contact-name') === '') {
+      document.getElementById('contact-name')?.focus();
+      return;
+    }
+    if (!value('contact-email') && !value('contact-phone')) {
+      document.getElementById('contact-email')?.focus();
+      return;
+    }
     const el = messageRef.current;
-    if (!restored || !el) return;
+    if (!el) return;
     el.focus();
     el.setSelectionRange(el.value.length, el.value.length);
   }, [restored]);
