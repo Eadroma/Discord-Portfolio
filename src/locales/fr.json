@@ -313,17 +313,6 @@
       "summary": "Résumé du projet"
     }
   },
-  "accounts": {
-    "title": "Comptes connectés",
-    "email": "E-mail",
-    "phone": "Téléphone",
-    "copyEmail": "Copier l’adresse e-mail, {{value}}",
-    "copyPhone": "Copier le numéro de téléphone, {{value}}",
-    "emailCopied": "Adresse copiée",
-    "phoneCopied": "Numéro copié",
-    "copyFailed": "Copie impossible, à copier à la main :",
-    "newTab": "(s’ouvre dans un nouvel onglet)"
-  },
   "pageTitle": {
     "home": "{{name}} · {{job}}",
     "page": "{{page}} · {{name}}",

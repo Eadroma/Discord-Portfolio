@@ -12,7 +12,6 @@ import AboutPanel from './AboutPanel';
 
 // --------------------- COMPONENTS ----------------------
 import { Button } from './ui/button';
-import { Badge } from './ui/badge';
 import { Input } from './ui/input';
 
 export {
@@ -29,6 +28,5 @@ export {
   AboutPanel,
   // --------------------- COMPONENTS ----------------------
   Button,
-  Badge,
   Input,
 };

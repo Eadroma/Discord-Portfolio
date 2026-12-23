@@ -313,17 +313,6 @@
       "summary": "Project summary"
     }
   },
-  "accounts": {
-    "title": "Connected accounts",
-    "email": "Email",
-    "phone": "Phone",
-    "copyEmail": "Copy email address, {{value}}",
-    "copyPhone": "Copy phone number, {{value}}",
-    "emailCopied": "Address copied",
-    "phoneCopied": "Number copied",
-    "copyFailed": "Copy failed, copy it by hand:",
-    "newTab": "(opens in a new tab)"
-  },
   "pageTitle": {
     "home": "{{name}} · {{job}}",
     "page": "{{page}} · {{name}}",
