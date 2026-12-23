@@ -1,4 +1,7 @@
 {
+  "functions": {
+    "api/contact.ts": { "maxDuration": 15 }
+  },
   "rewrites": [
     {
       "source": "/((?!api/).*)",
