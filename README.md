@@ -91,9 +91,9 @@ Setup:
    (Reset Secret shows it once). Under **OAuth2 → Redirects**, also add the admin callback for each
    place the site runs: `http://localhost:5173/api/auth/callback` and
    `https://<your-domain>/api/auth/callback`.
-3. `SESSION_SECRET`: any long random string, different per environment:
-   `node -e "console.log(crypto.randomBytes(32).toString('base64url'))"`. Changing it signs
-   everyone out.
+3. `SESSION_SECRET`: at least 32 random bytes, different per environment. This command prints
+   32 random bytes as text: `node -e "console.log(crypto.randomBytes(32).toString('base64url'))"`.
+   Changing it signs everyone out.
 4. `GITHUB_TOKEN`: GitHub → Settings → Developer settings → Fine-grained tokens. Repository access:
    this repository only. Permissions: **Contents: Read and write**, nothing else.
 5. `GITHUB_REPO` (`owner/name`) and `GITHUB_BRANCH`. The branch must already exist on GitHub. To
@@ -103,6 +103,26 @@ Setup:
 Edits made in `/admin` land on GitHub, not in your local copy: `git pull` before editing
 `profile.json` by hand. If two tabs publish from the same starting point, the second one is
 refused and asked to reload instead of overwriting the first.
+
+#### If a secret leaks
+
+Act on the secret that leaked; the others can stay. Vercel only applies a changed variable to new
+deployments, so redeploy after each change.
+
+- **`SESSION_SECRET`**: set a new value (see step 3) in Vercel for Production and Preview, then
+  redeploy. Every existing admin session cookie stops working, including an intruder's, because
+  each request checks the cookie's signature against the current secret. Sign in again afterwards.
+- **`GITHUB_TOKEN`**: revoke it in GitHub (Settings → Developer settings → Fine-grained tokens),
+  create a new one with the same rights (this repository only, **Contents: Read and write**,
+  nothing else), put it in Vercel, then redeploy. Then read the commit history of
+  `src/content/profile.json` on `GITHUB_BRANCH` and revert anything you did not write.
+- **`DISCORD_CLIENT_SECRET`**: Developer Portal → your application → OAuth2 → Reset Secret, put the
+  new one in Vercel, then redeploy.
+- **`DISCORD_WEBHOOK_URL`**: in the Discord channel settings → Integrations → Webhooks, delete the
+  webhook, create a new one, put its URL in Vercel, then redeploy.
+
+Changing `GITHUB_TOKEN` or a Discord secret does not end admin sessions already open. If someone
+may have signed in as the admin, change `SESSION_SECRET` as well.
 
 ### Your profile
 
