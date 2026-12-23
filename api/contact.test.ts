@@ -45,11 +45,27 @@ describe('POST /api/contact', () => {
     expect(sent.content).toContain('name not verified');
   });
 
-  it('keeps name and phone on one line so they cannot fake other fields', async () => {
-    await post({ ...valid, name: 'Bob\n**Email:** boss@corp.com', phone: '1\r\n**Phone:** 2' });
+  it('keeps the name on one line so it cannot fake other fields', async () => {
+    await post({ ...valid, name: 'Bob\n**Email:** boss@corp.com', phone: '06 12 34 56 78' });
     const lines = sentContent().split('\n');
     expect(lines.filter((l) => l.startsWith('**Email:**'))).toEqual(['**Email:** ada@example.com']);
-    expect(lines.filter((l) => l.startsWith('**Phone:**'))).toEqual(['**Phone:** 1 **Phone:** 2']);
+    expect(lines.filter((l) => l.startsWith('**Phone:**'))).toEqual(['**Phone:** 06 12 34 56 78']);
+  });
+
+  it('refuses a phone that is not a number, line breaks included, without calling Discord', async () => {
+    for (const phone of ['abc', '12', '+33 6 12\n34', '1\r\n**Phone:** 2', '1 '.repeat(20) + '1']) {
+      const res = await post({ ...valid, phone });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({
+        error: phone.length > 40 ? 'tooLong' : 'invalidPhone',
+      });
+    }
+    expect(webhookCalls()).toHaveLength(0);
+  });
+
+  it('forwards a valid phone as typed', async () => {
+    expect((await post({ ...valid, email: '', phone: '(555) 123-4567' })).status).toBe(204);
+    expect(sentContent()).toContain('**Phone:** (555) 123-4567');
   });
 
   it('signs a message with the Discord account that owns the token, not the typed name', async () => {
@@ -150,7 +166,8 @@ describe('POST /api/contact', () => {
     const longest = {
       name: 'n'.repeat(100),
       email: `${'e'.repeat(190)}@email.com`,
-      phone: 'p'.repeat(40),
+      // 40 characters, the longest phone allowed, still a valid number (13 digits).
+      phone: `${'(1) '.repeat(9)}1234`,
       message: 'm'.repeat(1500),
       subject: 'mission',
     };

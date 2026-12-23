@@ -22,6 +22,7 @@ describe('errorField', () => {
     expect(errorField('missingName', valid)).toBe('name');
     expect(errorField('missingContact', valid)).toBe('email');
     expect(errorField('invalidEmail', valid)).toBe('email');
+    expect(errorField('invalidPhone', valid)).toBe('phone');
     expect(errorField('missingMessage', valid)).toBe('message');
   });
 

@@ -29,9 +29,19 @@ export const CONTACT_ERRORS = [
   'missingContact',
   'missingMessage',
   'invalidEmail',
+  'invalidPhone',
   'tooLong',
 ] as const;
 export type ContactError = (typeof CONTACT_ERRORS)[number];
+
+/**
+ * A phone number: once spaces, dots, hyphens and parentheses are removed, an optional
+ * leading "+" then 6 to 15 digits (a tolerant E.164). So a valid value holds only digits,
+ * "+", spaces, ".", "-", "(" and ")": no letters, no line break, no markup.
+ */
+export function isPhone(value: string): boolean {
+  return /^\+?\d{6,15}$/.test(value.trim().replace(/[ .()-]/g, ''));
+}
 
 export function validateContact(input: ContactInput): ContactError | null {
   if (!input.name.trim()) return 'missingName';
@@ -42,6 +52,7 @@ export function validateContact(input: ContactInput): ContactError | null {
   for (const key of Object.keys(CONTACT_LIMITS) as LimitedField[]) {
     if (input[key].length > CONTACT_LIMITS[key]) return 'tooLong';
   }
+  if (input.phone.trim() && !isPhone(input.phone)) return 'invalidPhone';
   return null;
 }
 
