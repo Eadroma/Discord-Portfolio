@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 const linkButton =
-  'inline-flex min-h-11 items-center rounded-lg px-[18px] text-body font-bold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring';
+  'inline-flex min-h-11 items-center rounded-lg px-[18px] text-body font-bold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
 const NotFound: React.FC = () => {
   const { t } = useTranslation();

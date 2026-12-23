@@ -46,7 +46,12 @@ describe('NotFound', () => {
     ]);
     expect(links[0]?.className).toMatch(/\bbg-primary\b/);
     expect(links[1]?.className).toMatch(/\bbg-secondary\b/);
-    for (const link of links) expect(link.className).toMatch(/\bmin-h-11\b/);
+    for (const link of links) {
+      expect(link.className).toMatch(/\bmin-h-11\b/);
+      // The ring sits off the button so it stays visible on bg-primary.
+      expect(link.className).toMatch(/\bfocus-visible:ring-offset-2\b/);
+      expect(link.className).toMatch(/\bfocus-visible:ring-offset-background\b/);
+    }
   });
 
   it('has English texts', () => {
