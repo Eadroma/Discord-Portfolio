@@ -133,16 +133,36 @@ describe('AboutPanel', () => {
       'button[aria-controls="about-roles"]',
     );
     expect(button?.textContent).toBe('+3');
-    expect(button?.getAttribute('aria-label')).toBe('Voir les 3 autres rôles');
+    // WCAG 2.5.3: the name starts with the visible text.
+    expect(button?.getAttribute('aria-label')).toBe('+3 : voir les 3 autres rôles');
     expect(button?.getAttribute('aria-expanded')).toBe('false');
     expect(button?.className).toContain('min-h-11');
+    button?.focus();
     act(() => {
       button?.click();
     });
+    // The button stays (as "Show less"), so the focus stays on it.
+    expect(document.activeElement).toBe(button);
     expect(items()).toHaveLength(VISIBLE_ROLES + 3);
     expect(button?.getAttribute('aria-expanded')).toBe('true');
     expect(button?.textContent).toBe('Voir moins');
     expect(button?.hasAttribute('aria-label')).toBe(false);
+  });
+
+  it('names the button with its visible text first, in English too', async () => {
+    await i18n.changeLanguage('en');
+    profile.skills = Array.from({ length: VISIBLE_ROLES + 1 }, (_, i) => ({
+      name: `Role ${String(i)}`,
+    }));
+    render();
+    const button = container.querySelector('button[aria-controls="about-roles"]');
+    expect(button?.textContent).toBe('+1');
+    expect(button?.getAttribute('aria-label')).toBe('+1: show 1 more role');
+    profile.skills = Array.from({ length: VISIBLE_ROLES + 3 }, (_, i) => ({
+      name: `Role ${String(i)}`,
+    }));
+    render();
+    expect(button?.getAttribute('aria-label')).toBe('+3: show 3 more roles');
   });
 
   it('has no button with up to 8 roles', () => {
