@@ -83,3 +83,27 @@ describe('headers rules', () => {
     ]);
   });
 });
+
+describe('SPA rewrite', () => {
+  const rewrites = (
+    JSON.parse(read('vercel.json')) as { rewrites: { source: string; destination: string }[] }
+  ).rewrites;
+  // The sources here are plain regex groups, so anchoring them reads them like Vercel does.
+  const rewritten = (path: string) =>
+    rewrites.some(
+      (rule) => rule.destination === '/index.html' && new RegExp(`^${rule.source}$`).test(path),
+    );
+
+  it('sends SPA routes to index.html', () => {
+    for (const path of ['/', '/contact', '/projets/x', '/admin']) {
+      expect(rewritten(path)).toBe(true);
+    }
+  });
+
+  it('leaves /api/ and /assets/ alone', () => {
+    // An old hashed file asked for after a deploy must 404, not get index.html cached immutable for a year.
+    for (const path of ['/api/contact', '/assets/index-old.js', '/assets/x.css']) {
+      expect(rewritten(path)).toBe(false);
+    }
+  });
+});
