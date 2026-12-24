@@ -1,7 +1,7 @@
 # Discord Portfolio
 
 Personal portfolio styled like a Discord profile. Static React SPA on Vercel plus serverless functions in `api/`.
-Production domain will be `eadroma.dev` (not bought yet).
+Production: https://portfolio.eadroma.dev (`eadroma.dev` and `discord-portfolio-cyan.vercel.app` redirect to it).
 v2 rebuild in progress on branch `v2`: design + kanban at https://claude.ai/artifact/SxJdqAMNRqqMVoQ3H3y2tV
 Admin area: spec https://claude.ai/artifact/TZqZRThvQEUmbDN1s9TCj7 (written for a token approach; the build uses the cookie approach below), mockups https://claude.ai/artifact/69roQdXzh9ZXPLXoEdzbTf
 v3 proposals (theming audit, features, order): https://claude.ai/artifact/Lu8xNokeny3e4iuZaXrPpk, mockups at https://claude.ai/artifact/SW81mqAuq9gh9TrSEMLggR

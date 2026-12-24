@@ -4,6 +4,8 @@ A personal portfolio styled like a Discord profile: profile card, skills, public
 work timeline, and a contact form that lands in a Discord channel. English and French, dark mode
 by default.
 
+Live at https://portfolio.eadroma.dev.
+
 Built with React 19, TypeScript, Vite and Tailwind CSS 4. Hosted on Vercel as a static site plus
 one serverless function for the contact form.
 
