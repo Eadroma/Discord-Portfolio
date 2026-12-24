@@ -80,6 +80,55 @@ describe('POST /api/contact', () => {
     }
   });
 
+  it('keeps an email with U+0085 on one line; U+2028 and U+2029 are refused (#157)', async () => {
+    expect((await post({ ...valid, email: `a@b.co\u0085**Phone:**07` })).status).toBe(204);
+    // Split on every break Discord may render, not only \n.
+    let lines = sentContent().split(/[\n\u0085\u2028\u2029]/);
+    expect(lines.filter((l) => l.startsWith('**Email:**'))).toEqual([
+      '**Email:** a@b.co \\*\\*Phone:\\*\\*07',
+    ]);
+    expect(lines.filter((l) => l.startsWith('**Phone:**'))).toEqual(['**Phone:** -']);
+    // \s already holds U+2028 and U+2029: the email check refuses them, and oneLine would join them.
+    for (const sep of ['\u2028', '\u2029']) {
+      const res = await post({ ...valid, email: `a@b.co${sep}x` });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: 'invalidEmail' });
+    }
+    expect(webhookCalls()).toHaveLength(1);
+    // Same oneLine for the typed name, where the email check does not apply.
+    for (const sep of ['\u0085', '\u2028', '\u2029']) {
+      fetchMock.mockClear();
+      expect((await post({ ...valid, name: `Bob${sep}**Email:** boss@corp.com` })).status).toBe(
+        204,
+      );
+      lines = sentContent().split(/[\n\u0085\u2028\u2029]/);
+      expect(lines.filter((l) => l.startsWith('**Name:**'))).toEqual([
+        '**Name:** Bob **Email:** boss@corp.com',
+      ]);
+      expect(lines.filter((l) => l.startsWith('**Email:**'))).toEqual([
+        '**Email:** ada@example.com',
+      ]);
+    }
+  });
+
+  it('escapes Markdown in the email but leaves a plain address as typed (#157)', async () => {
+    expect((await post({ ...valid, email: 'a*b_c@x.co' })).status).toBe(204);
+    expect(sentContent().split('\n')).toContain('**Email:** a\\*b\\_c@x.co');
+    fetchMock.mockClear();
+    expect((await post({ ...valid, email: '\\~`|>[]()#@x.co' })).status).toBe(204);
+    expect(sentContent().split('\n')).toContain('**Email:** \\\\\\~\\`\\|\\>\\[\\]\\(\\)\\#@x.co');
+    fetchMock.mockClear();
+    expect((await post({ ...valid, email: 'zoe.test@exemple.fr' })).status).toBe(204);
+    expect(sentContent().split('\n')).toContain('**Email:** zoe.test@exemple.fr');
+  });
+
+  it('refuses a phone with U+0085 as invalidPhone (#157)', async () => {
+    const res = await post({ ...valid, phone: '0612\u0085345678' });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'invalidPhone' });
+    expect(webhookCalls()).toHaveLength(0);
+  });
+
   it('shows a dash for an empty email', async () => {
     expect((await post({ ...valid, email: '', phone: '0612345678' })).status).toBe(204);
     expect(sentContent().split('\n')).toContain('**Email:** -');

@@ -8,7 +8,11 @@ import { allow, clientIp } from './_lib/rateLimit.js';
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 // A newline in a one-line field would let a visitor fake an extra "**Email:**" line in the message.
-const oneLine = (s: string) => s.replace(/\s+/g, ' ');
+// \s misses U+0085 (NEL), which Discord can render as a line break (#157).
+const oneLine = (s: string) => s.replace(/[\s\u0085]+/g, ' ');
+// The email check accepts Markdown characters: escape them so an address can't add formatting.
+// "." and "@" stay as they are, so the address can still be copied as is.
+const escapeMarkdown = (s: string) => s.replace(/[\\*_~`|>[\]()#]/g, '\\$&');
 
 /** 5 messages per 10 minutes and per IP: plenty for a person, a wall for a script. */
 export const CONTACT_RATE = { limit: 5, windowSeconds: 600 };
@@ -107,7 +111,7 @@ export async function POST(request: Request): Promise<Response> {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        content: `**Name:** ${name}\n${discordLine}\n**Email:** ${oneLine(input.email.trim()) || '-'}\n**Phone:** ${oneLine(input.phone.trim()) || '-'}\n${subjectLine}\n${input.message}`,
+        content: `**Name:** ${name}\n${discordLine}\n**Email:** ${escapeMarkdown(oneLine(input.email.trim())) || '-'}\n**Phone:** ${oneLine(input.phone.trim()) || '-'}\n${subjectLine}\n${input.message}`,
         username: 'Portfolio contact',
         // Visitor text must never ping @everyone, roles or users.
         allowed_mentions: { parse: [] },
