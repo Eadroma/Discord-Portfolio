@@ -111,6 +111,13 @@ describe('POST /api/contact', () => {
     }
   });
 
+  it('drops a U+0085 at either end of the email (#157)', async () => {
+    expect((await post({ ...valid, email: '\u0085a@b.co\u0085' })).status).toBe(204);
+    const lines = sentContent().split(/[\n\u0085\u2028\u2029]/);
+    expect(lines.filter((l) => l.includes('Email'))).toEqual(['**Email:** a@b.co']);
+    expect(lines[lines.indexOf('**Email:** a@b.co') + 1]).toBe('**Phone:** -');
+  });
+
   it('escapes Markdown in the email but leaves a plain address as typed (#157)', async () => {
     expect((await post({ ...valid, email: 'a*b_c@x.co' })).status).toBe(204);
     expect(sentContent().split('\n')).toContain('**Email:** a\\*b\\_c@x.co');
@@ -264,6 +271,41 @@ describe('POST /api/contact', () => {
     expect((await post(longest)).status).toBe(204);
     expect(sentContent().length).toBeLessThanOrEqual(2000);
     expect((await post({ ...longest, message: 'm'.repeat(1501) })).status).toBe(400);
+  });
+
+  it('refuses with tooLong, before allow() and Discord, a message escaping pushes past 2000 (#157)', async () => {
+    const worst = {
+      name: '*'.repeat(100),
+      email: `${'*'.repeat(195)}@x.co`,
+      phone: `${'(1) '.repeat(9)}1234`,
+      message: 'm'.repeat(1500),
+      subject: 'mission',
+    };
+    for (let i = 0; i <= CONTACT_RATE.limit; i++) {
+      const res = await post(worst);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: 'tooLong' });
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+    // The quota is untouched.
+    expect((await post(valid)).status).toBe(204);
+  });
+
+  it('refuses with tooLong a verified Discord name that pushes past 2000 (#157)', async () => {
+    fetchMock.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === 'https://discord.com/api/users/@me'
+          ? Response.json({ id: '42', username: 'ada', global_name: '*'.repeat(300) })
+          : new Response(null, { status: 204 }),
+      ),
+    );
+    const res = await post(
+      { ...valid, message: 'm'.repeat(1500) },
+      { authorization: 'Bearer real-token' },
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'tooLong' });
+    expect(webhookCalls()).toHaveLength(0);
   });
 
   it('rejects a body that is not a JSON object', async () => {

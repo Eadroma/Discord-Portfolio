@@ -17,6 +17,9 @@ const escapeMarkdown = (s: string) => s.replace(/[\\*_~`|>[\]()#]/g, '\\$&');
 /** 5 messages per 10 minutes and per IP: plenty for a person, a wall for a script. */
 export const CONTACT_RATE = { limit: 5, windowSeconds: 600 };
 
+/** Discord refuses webhook content longer than this. */
+const DISCORD_CONTENT_MAX = 2000;
+
 interface DiscordIdentity {
   id: string;
   username: string;
@@ -82,6 +85,28 @@ export async function POST(request: Request): Promise<Response> {
   const error = validateContact(input);
   if (error) return Response.json({ error }, { status: 400 });
 
+  // From the server's own labels: the visitor only picks a key.
+  const subjectLine = input.subject ? `**Subject:** ${CONTACT_SUBJECTS[input.subject]}\n` : '';
+  // trim after oneLine too: trim() keeps a U+0085 at either end, oneLine turns it into a space.
+  const email = escapeMarkdown(oneLine(input.email.trim()).trim()) || '-';
+  const phone = oneLine(input.phone.trim()) || '-';
+  const contentFor = (identity: DiscordIdentity | null) => {
+    // A verified sender's name comes from Discord, not from the form. Either may hold Markdown (* or _).
+    const name = escapeMarkdown(
+      oneLine(identity ? (identity.globalName ?? identity.username) : input.name),
+    );
+    // <@id> renders as a clickable member in Discord (to answer by DM); allowed_mentions stops the ping.
+    const discordLine = identity
+      ? `**Discord:** <@${identity.id}> (@${identity.username}, verified)`
+      : '**Discord:** not signed in, name not verified';
+    return `**Name:** ${name}\n${discordLine}\n**Email:** ${email}\n**Phone:** ${phone}\n${subjectLine}\n${input.message}`;
+  };
+  // Escaping can double a field: past Discord's 2000 the webhook would refuse it and the message
+  // would be lost. Checked before allow(), so it costs no send, with the form's name.
+  if (contentFor(null).length > DISCORD_CONTENT_MAX) {
+    return Response.json({ error: 'tooLong' }, { status: 400 });
+  }
+
   // Counted only here: a refused request posts nothing to Discord, so it costs no send (#33).
   // Before the identity lookup too, so a flood of valid requests can't hammer Discord's /users/@me.
   if (
@@ -93,18 +118,11 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  const identity = await verifiedIdentity(request);
-  // A verified sender's name comes from Discord, not from the form. Either may hold Markdown (* or _).
-  const name = escapeMarkdown(
-    oneLine(identity ? (identity.globalName ?? identity.username) : input.name),
-  );
-  // <@id> renders as a clickable member in Discord (to answer by DM); allowed_mentions stops the ping.
-  const discordLine = identity
-    ? `**Discord:** <@${identity.id}> (@${identity.username}, verified)`
-    : '**Discord:** not signed in, name not verified';
-
-  // From the server's own labels: the visitor only picks a key.
-  const subjectLine = input.subject ? `**Subject:** ${CONTACT_SUBJECTS[input.subject]}\n` : '';
+  // The Discord name and line can be longer than the typed ones: check again, still before the webhook.
+  const content = contentFor(await verifiedIdentity(request));
+  if (content.length > DISCORD_CONTENT_MAX) {
+    return Response.json({ error: 'tooLong' }, { status: 400 });
+  }
 
   // Shorter than the browser's 15 s, so a slow webhook can't post after the visitor saw a failure and retried.
   let response: Response;
@@ -113,7 +131,7 @@ export async function POST(request: Request): Promise<Response> {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        content: `**Name:** ${name}\n${discordLine}\n**Email:** ${escapeMarkdown(oneLine(input.email.trim())) || '-'}\n**Phone:** ${oneLine(input.phone.trim()) || '-'}\n${subjectLine}\n${input.message}`,
+        content,
         username: 'Portfolio contact',
         // Visitor text must never ping @everyone, roles or users.
         allowed_mentions: { parse: [] },
