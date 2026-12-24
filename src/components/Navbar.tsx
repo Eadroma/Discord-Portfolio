@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useSyncExternalStore } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ModeToggle } from '@/components/mode-toggle';
@@ -7,6 +7,7 @@ import LocaleSwitcher from '@/components/LocaleSwitcher.tsx';
 import Slot from '@/components/Slot';
 import { PAGE_CONTENT_ID } from '@/components/PageTransition';
 import { profile } from '@/content/profile';
+import { DISCORD_USER_KEY, readDiscordUser } from '@/lib/discord';
 
 // The fixed header: Contact measures it to scroll a focused element clear of it.
 export const SITE_HEADER_ID = 'site-header';
@@ -36,6 +37,24 @@ const currentPage = (pathname: string) =>
 const linkClass =
   'relative flex min-h-11 items-center rounded-md px-3 text-body font-semibold text-muted-foreground transition-colors duration-(--dur-fast) hover:text-foreground aria-[current=page]:text-foreground after:absolute after:inset-x-3 after:bottom-1.5 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-current after:transition-transform after:duration-(--dur-base) after:ease-(--ease-out) aria-[current=page]:after:scale-x-100 motion-reduce:after:transition-none';
 
+// Contact has its own login button, which keeps the draft and comes back to /contact (#137): there the
+// navbar drops its button for a signed-out visitor (#161), the account menu stays. Read during render,
+// so the button never shows for a frame; same sources as DiscordLogin (this tab and other tabs).
+const subscribeToDiscordUser = (onChange: () => void) => {
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === DISCORD_USER_KEY) onChange();
+  };
+  window.addEventListener('storage', onStorage);
+  window.addEventListener('discord-auth-change', onChange);
+  return () => {
+    window.removeEventListener('storage', onStorage);
+    window.removeEventListener('discord-auth-change', onChange);
+  };
+};
+const isSignedIn = () => readDiscordUser() !== null;
+// The site is not rendered on a server: this only serves renderToStaticMarkup in tests.
+const isSignedInOnServer = () => false;
+
 const initials = profile.name
   .split(/\s+/)
   .map((word) => word.charAt(0))
@@ -46,8 +65,12 @@ const Navbar: React.FC = () => {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const current = currentPage(pathname);
-  const { VITE_DISCORD_CLIENT_ID: clientId, VITE_DISCORD_REDIRECT_URI: redirectUri } = import.meta
-    .env;
+  const signedIn = useSyncExternalStore(subscribeToDiscordUser, isSignedIn, isSignedInOnServer);
+  // Exact match: /contact/… keeps the button. No placeholder: the controls stay against the edge.
+  const showLogin = pathname !== '/contact' || signedIn;
+  // One `import.meta.env.X` per line: Vitest's vi.stubEnv does not reach `import.meta\n.env`.
+  const clientId = import.meta.env.VITE_DISCORD_CLIENT_ID;
+  const redirectUri = import.meta.env.VITE_DISCORD_REDIRECT_URI;
 
   const links = pageLinks.map(({ id, to, key, onClick }) => (
     <Link
@@ -97,7 +120,9 @@ const Navbar: React.FC = () => {
           <div className="ml-auto flex items-center gap-2">
             <ModeToggle />
             <LocaleSwitcher />
-            {clientId && <DiscordLoginButton clientId={clientId} redirectUri={redirectUri} />}
+            {clientId && showLogin && (
+              <DiscordLoginButton clientId={clientId} redirectUri={redirectUri} />
+            )}
           </div>
         </div>
         {/* Below sm the top row is full (logo, theme, language, login), so the links get their own row. */}
