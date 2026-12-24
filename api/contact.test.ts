@@ -103,7 +103,7 @@ describe('POST /api/contact', () => {
       );
       lines = sentContent().split(/[\n\u0085\u2028\u2029]/);
       expect(lines.filter((l) => l.startsWith('**Name:**'))).toEqual([
-        '**Name:** Bob **Email:** boss@corp.com',
+        '**Name:** Bob \\*\\*Email:\\*\\* boss@corp.com',
       ]);
       expect(lines.filter((l) => l.startsWith('**Email:**'))).toEqual([
         '**Email:** ada@example.com',
@@ -152,6 +152,25 @@ describe('POST /api/contact', () => {
     expect(content).toContain('**Name:** Ada Lovelace');
     expect(content).toContain('<@42> (@ada, verified)');
     expect(content).not.toContain('Someone Else');
+  });
+
+  it('escapes Markdown in a verified Discord name (#157)', async () => {
+    for (const [globalName, username, shown] of [
+      ['*Ada* _L_', 'ada', '\\*Ada\\* \\_L\\_'],
+      [null, '__ada__', '\\_\\_ada\\_\\_'],
+    ] as const) {
+      fetchMock
+        .mockReset()
+        .mockImplementation((url: string) =>
+          Promise.resolve(
+            url === 'https://discord.com/api/users/@me'
+              ? Response.json({ id: '42', username, global_name: globalName })
+              : new Response(null, { status: 204 }),
+          ),
+        );
+      await post(valid, { authorization: 'Bearer real-token' });
+      expect(sentContent().split('\n')).toContain(`**Name:** ${shown}`);
+    }
   });
 
   it('treats a token Discord refuses as not signed in', async () => {

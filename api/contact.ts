@@ -10,7 +10,7 @@ const str = (v: unknown) => (typeof v === 'string' ? v : '');
 // A newline in a one-line field would let a visitor fake an extra "**Email:**" line in the message.
 // \s misses U+0085 (NEL), which Discord can render as a line break (#157).
 const oneLine = (s: string) => s.replace(/[\s\u0085]+/g, ' ');
-// The email check accepts Markdown characters: escape them so an address can't add formatting.
+// Names and the email can hold Markdown characters: escape them so they can't add formatting.
 // "." and "@" stay as they are, so the address can still be copied as is.
 const escapeMarkdown = (s: string) => s.replace(/[\\*_~`|>[\]()#]/g, '\\$&');
 
@@ -94,8 +94,10 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const identity = await verifiedIdentity(request);
-  // A verified sender's name comes from Discord, not from the form.
-  const name = identity ? (identity.globalName ?? identity.username) : oneLine(input.name);
+  // A verified sender's name comes from Discord, not from the form. Either may hold Markdown (* or _).
+  const name = escapeMarkdown(
+    oneLine(identity ? (identity.globalName ?? identity.username) : input.name),
+  );
   // <@id> renders as a clickable member in Discord (to answer by DM); allowed_mentions stops the ping.
   const discordLine = identity
     ? `**Discord:** <@${identity.id}> (@${identity.username}, verified)`
