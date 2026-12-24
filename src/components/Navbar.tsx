@@ -1,5 +1,5 @@
 import React, { useSyncExternalStore } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useMatch } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ModeToggle } from '@/components/mode-toggle';
 import DiscordLoginButton from '@/components/loginButton';
@@ -66,8 +66,10 @@ const Navbar: React.FC = () => {
   const { pathname } = useLocation();
   const current = currentPage(pathname);
   const signedIn = useSyncExternalStore(subscribeToDiscordUser, isSignedIn, isSignedInOnServer);
-  // Exact match: /contact/… keeps the button. No placeholder: the controls stay against the edge.
-  const showLogin = pathname !== '/contact' || signedIn;
+  // The router's own match (case and trailing slash ignored, like the Contact route): /contact/… keeps
+  // the button. No placeholder: the controls stay against the edge.
+  const onContact = useMatch('/contact') !== null;
+  const showLogin = !onContact || signedIn;
   // One `import.meta.env.X` per line: Vitest's vi.stubEnv does not reach `import.meta\n.env`.
   const clientId = import.meta.env.VITE_DISCORD_CLIENT_ID;
   const redirectUri = import.meta.env.VITE_DISCORD_REDIRECT_URI;

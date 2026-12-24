@@ -105,12 +105,16 @@ describe('Navbar login button', () => {
     );
   };
 
-  it('is not rendered on /contact for a signed-out visitor, nor kept in place', () => {
-    mount('/contact');
-    expect(loginButton()).toBeNull();
-    // No placeholder: theme and language stay the last controls, against the edge.
-    expect(container.querySelector('.ml-auto')?.childElementCount).toBe(2);
-  });
+  // The same addresses the router sends to Contact: case and trailing slash do not count.
+  it.each(['/contact', '/contact/', '/Contact'])(
+    'is not rendered on %s for a signed-out visitor, nor kept in place',
+    (path) => {
+      mount(path);
+      expect(loginButton()).toBeNull();
+      // No placeholder: theme and language stay the last controls, against the edge.
+      expect(container.querySelector('.ml-auto')?.childElementCount).toBe(2);
+    },
+  );
 
   it.each(['/', '/contact/x', '/projets/arkan', '/nope'])('stays on %s', (path) => {
     mount(path);
