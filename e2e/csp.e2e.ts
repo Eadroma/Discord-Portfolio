@@ -26,7 +26,8 @@ const pages: { path: string; ready: (page: Page) => Locator }[] = [
   {
     path: `/projets/${firstProject?.slug ?? ''}`,
     // Its title, not any h1: the 404 page has one too.
-    ready: (page) => page.getByRole('heading', { level: 1, name: firstProject?.title ?? '' }),
+    ready: (page) =>
+      page.getByRole('heading', { level: 1, name: firstProject?.title ?? '', exact: true }),
   },
   { path: '/admin', ready: (page) => page.locator('a[href="/api/auth/login"]') },
   { path: '/page-qui-n-existe-pas', ready: (page) => page.locator('h1') },
