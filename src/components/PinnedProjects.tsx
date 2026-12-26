@@ -68,38 +68,60 @@ const PinnedCard: React.FC<{ project: Project; frame: boolean }> = ({ project, f
               </li>
             ))}
           </ul>
-          {study ? (
-            <Link to={`/projets/${project.slug}`} className={linkClass}>
-              <span>
-                {t('pinnedProjects.caseStudy')}
-                <span className="sr-only">
-                  {t('pinnedProjects.about', { title: project.title })}
+          {/* Each action is its own link: the card itself is not clickable, so nothing nests. */}
+          <div className="flex flex-wrap gap-x-4">
+            {study ? (
+              <Link to={`/projets/${project.slug}`} className={linkClass}>
+                <span>
+                  {t('pinnedProjects.caseStudy')}
+                  <span className="sr-only">
+                    {t('pinnedProjects.about', { title: project.title })}
+                  </span>
                 </span>
-              </span>
-              <ArrowRight
-                className="size-4 transition-transform duration-(--dur-fast) ease-out motion-safe:group-hover:translate-x-[3px]"
-                aria-hidden="true"
-              />
-            </Link>
-          ) : (
-            <a
-              href={`https://github.com/${profile.socials.github}/${project.repo}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={linkClass}
-            >
-              <span>
-                {t('pinnedProjects.github')}
-                <span className="sr-only">
-                  {t('pinnedProjects.aboutNewTab', { title: project.title })}
+                <ArrowRight
+                  className="size-4 transition-transform duration-(--dur-fast) ease-out motion-safe:group-hover:translate-x-[3px]"
+                  aria-hidden="true"
+                />
+              </Link>
+            ) : (
+              <a
+                href={`https://github.com/${profile.socials.github}/${project.repo}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={linkClass}
+              >
+                <span>
+                  {t('pinnedProjects.github')}
+                  <span className="sr-only">
+                    {t('pinnedProjects.aboutNewTab', { title: project.title })}
+                  </span>
                 </span>
-              </span>
-              <ArrowUpRight
-                className="size-4 transition-transform duration-(--dur-fast) ease-out motion-safe:group-hover:translate-x-[2px] motion-safe:group-hover:-translate-y-[2px]"
-                aria-hidden="true"
-              />
-            </a>
-          )}
+                <ArrowUpRight
+                  className="size-4 transition-transform duration-(--dur-fast) ease-out motion-safe:group-hover:translate-x-[2px] motion-safe:group-hover:-translate-y-[2px]"
+                  aria-hidden="true"
+                />
+              </a>
+            )}
+            {project.demo && (
+              <a
+                href={project.demo}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={linkClass}
+              >
+                <span>
+                  {t('projects.demo')}
+                  <span className="sr-only">
+                    {t('pinnedProjects.aboutNewTab', { title: project.title })}
+                  </span>
+                </span>
+                <ArrowUpRight
+                  className="size-4 transition-transform duration-(--dur-fast) ease-out motion-safe:group-hover:translate-x-[2px] motion-safe:group-hover:-translate-y-[2px]"
+                  aria-hidden="true"
+                />
+              </a>
+            )}
+          </div>
         </div>
       </article>
     </li>
