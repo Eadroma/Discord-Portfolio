@@ -10,6 +10,8 @@ const NotFound: React.FC = () => {
 
   return (
     <div className="flex min-h-[70vh] flex-col items-center justify-center gap-3.5 px-4 py-16 text-center">
+      {/* The SPA rewrite answers 200, so ask search engines to skip this page. React 19 hoists it into <head>. */}
+      <meta name="robots" content="noindex" />
       <p className="font-mono text-sm text-muted-foreground">{t('notFound.label')}</p>
       <h1 className="text-3xl font-extrabold leading-tight sm:text-[2.5rem]">
         {t('notFound.title')}
