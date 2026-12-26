@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import type { IncomingMessage } from 'node:http';
 import path from 'node:path';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
@@ -90,6 +90,60 @@ function apiRoutes(): Plugin {
   };
 }
 
+interface VercelHeaderRule {
+  source: string;
+  headers: { key: string; value: string }[];
+}
+
+/**
+ * The response headers vercel.json gives a path: every rule whose source matches, in file order,
+ * a later rule overriding an earlier one for the same key, as on Vercel. Only literal paths and
+ * `(.*)` groups are read (what path-to-regexp means by them, a `.` staying a dot); any other
+ * syntax (`:param`, `*`, other groups) throws so it cannot be silently misread.
+ */
+export function vercelHeaders(rules: readonly VercelHeaderRule[], pathname: string) {
+  const headers: Record<string, string> = {};
+  for (const rule of rules) {
+    const literals = rule.source.split('(.*)');
+    if (!rule.source.startsWith('/') || literals.some((part) => !/^[\w./-]*$/.test(part)))
+      throw new Error(`vercel.json: unsupported header source ${rule.source}`);
+    const pattern = literals.map((part) => part.replaceAll('.', '\\.')).join('(.*)');
+    if (!new RegExp(`^${pattern}$`).test(pathname)) continue;
+    for (const { key, value } of rule.headers) headers[key] = value;
+  }
+  return headers;
+}
+
+/**
+ * `vite preview` sends the headers of vercel.json (CSP, cache), so the e2e tests run the build
+ * under the production policy. Set just before the response is written, so they win over sirv's.
+ */
+function vercelPreviewHeaders(): Plugin {
+  return {
+    name: 'vercel-preview-headers',
+    configurePreviewServer(server) {
+      const { headers: rules = [] } = JSON.parse(
+        readFileSync(path.join(import.meta.dirname, 'vercel.json'), 'utf8'),
+      ) as { headers?: VercelHeaderRule[] };
+      server.middlewares.use((req, res, next) => {
+        const headers = vercelHeaders(rules, new URL(req.url ?? '/', 'http://localhost').pathname);
+        const writeHead = res.writeHead.bind(res) as (...args: unknown[]) => typeof res;
+        res.writeHead = (...args: unknown[]) => {
+          // sirv passes its own headers (Cache-Control: no-cache) here; those would win over setHeader.
+          const passed = args.find((arg) => typeof arg === 'object' && arg !== null) ?? {};
+          for (const [key, value] of Object.entries(headers)) {
+            for (const name of Object.keys(passed))
+              if (name.toLowerCase() === key.toLowerCase()) Reflect.deleteProperty(passed, name);
+            res.setHeader(key, value);
+          }
+          return writeHead(...args);
+        };
+        next();
+      });
+    },
+  };
+}
+
 /**
  * Never inline fonts as data: URLs: the CSP has font-src 'self', so a small subset (JetBrains Mono
  * extended Cyrillic is under 4 KB) would be blocked. Other assets keep Vite's default (undefined).
@@ -100,7 +154,7 @@ export const assetsInlineLimit = (filePath: string) =>
 // https://vite.dev/config/
 export default defineConfig({
   build: { assetsInlineLimit },
-  plugins: [react(), tailwindcss(), apiRoutes()],
+  plugins: [react(), tailwindcss(), apiRoutes(), vercelPreviewHeaders()],
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
