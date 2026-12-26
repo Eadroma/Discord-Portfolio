@@ -12,17 +12,22 @@ const vercel = readJson('vercel.json') as {
 const csp = vercel.headers
   .flatMap((rule) => rule.headers)
   .find((header) => header.key === 'Content-Security-Policy')?.value;
-const firstSlug = (
-  readJson('src/content/profile.json') as { projects: { slug: string }[] }
-).projects.at(0)?.slug;
+const firstProject = (
+  readJson('src/content/profile.json') as { projects: { slug: string; title: string }[] }
+).projects.at(0);
 
 // Each page with what shows it really rendered (a crash before the fetch would also mean no violation).
 const pages: { path: string; ready: (page: Page) => Locator }[] = [
-  { path: '/', ready: (page) => page.getByRole('tabpanel') },
-  { path: '/#parcours', ready: (page) => page.getByRole('tabpanel') },
+  { path: '/', ready: (page) => page.locator('#projets-panel') },
+  // Tab ids, not labels: the browser language picks en or fr.
+  { path: '/#parcours', ready: (page) => page.locator('#parcours-panel') },
   { path: '/#depots', ready: (page) => page.getByText('demo-repo-1') },
   { path: '/contact', ready: (page) => page.locator('form') },
-  { path: `/projets/${firstSlug ?? ''}`, ready: (page) => page.locator('h1') },
+  {
+    path: `/projets/${firstProject?.slug ?? ''}`,
+    // Its title, not any h1: the 404 page has one too.
+    ready: (page) => page.getByRole('heading', { level: 1, name: firstProject?.title ?? '' }),
+  },
   { path: '/admin', ready: (page) => page.locator('a[href="/api/auth/login"]') },
   { path: '/page-qui-n-existe-pas', ready: (page) => page.locator('h1') },
 ];
@@ -69,7 +74,7 @@ async function mockNetwork(page: Page, baseURL: string) {
 
 test.beforeAll(() => {
   expect(csp, 'vercel.json has no Content-Security-Policy').toBeTruthy();
-  expect(firstSlug, 'src/content/profile.json has no project').toBeTruthy();
+  expect(firstProject, 'src/content/profile.json has no project').toBeTruthy();
 });
 
 for (const { path: pagePath, ready } of pages) {

@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const port = 4173;
+// Not vite preview's default (4173): no other server there to be reused by mistake.
+const port = 4917;
 
 // The production build under vercel.json's headers (vite.config.ts copies them into `vite preview`),
 // never `vite dev`: its HMR client injects scripts the CSP would block.
@@ -19,7 +20,8 @@ export default defineConfig({
     command: `npx vite build && npx vite preview --port ${port} --strictPort`,
     cwd: '..',
     port,
-    reuseExistingServer: !process.env.CI,
+    // Always this run's build: a server left on the port makes the start fail (--strictPort).
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });

@@ -97,16 +97,18 @@ interface VercelHeaderRule {
 
 /**
  * The response headers vercel.json gives a path: every rule whose source matches, in file order,
- * a later rule overriding an earlier one for the same key, as on Vercel. Sources are read as
- * regular expressions, which matches path-to-regexp for literal paths and `(.*)` groups; any
- * other syntax (`:param`, `*`) throws so it cannot be silently misread.
+ * a later rule overriding an earlier one for the same key, as on Vercel. Only literal paths and
+ * `(.*)` groups are read (what path-to-regexp means by them, a `.` staying a dot); any other
+ * syntax (`:param`, `*`, other groups) throws so it cannot be silently misread.
  */
-function vercelHeaders(rules: readonly VercelHeaderRule[], pathname: string) {
+export function vercelHeaders(rules: readonly VercelHeaderRule[], pathname: string) {
   const headers: Record<string, string> = {};
   for (const rule of rules) {
-    if (!/^(\/[\w.-]*|\(\.\*\))+$/.test(rule.source))
+    const literals = rule.source.split('(.*)');
+    if (!rule.source.startsWith('/') || literals.some((part) => !/^[\w./-]*$/.test(part)))
       throw new Error(`vercel.json: unsupported header source ${rule.source}`);
-    if (!new RegExp(`^${rule.source}$`).test(pathname)) continue;
+    const pattern = literals.map((part) => part.replaceAll('.', '\\.')).join('(.*)');
+    if (!new RegExp(`^${pattern}$`).test(pathname)) continue;
     for (const { key, value } of rule.headers) headers[key] = value;
   }
   return headers;
