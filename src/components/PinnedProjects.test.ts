@@ -23,12 +23,19 @@ vi.mock('@/content/profile', async (importOriginal) => {
           title: 'With study',
           images: [{ src: '/projects/missing.png', alt: { en: 'Cover', fr: 'Capture' } }],
         },
-        { ...base, slug: 'no-study', repo: 'NoStudy', title: 'No study' },
+        {
+          ...base,
+          slug: 'no-study',
+          repo: 'NoStudy',
+          title: 'No study',
+          demo: 'https://no-study.example',
+        },
         {
           ...base,
           slug: 'alt-is-title',
           repo: 'AltIsTitle',
           title: 'Alt is title',
+          demo: 'https://alt-is-title.example',
           images: [{ src: '/projects/a.png', alt: { en: 'Alt is title', fr: 'alt is title' } }],
         },
         { ...base, slug: 'fourth', repo: 'Fourth', title: 'Fourth' },
@@ -182,6 +189,51 @@ it('sends a card without a case study to GitHub in a new tab', () => {
   expect(a.getAttribute('href')).toBe(`https://github.com/${profile.socials.github}/NoStudy`);
   expect(a.target).toBe('_blank');
   expect(a.rel).toBe('noopener noreferrer');
+});
+
+const links = (title: string) => [...card(title).querySelectorAll('a')];
+
+it('adds the demo link next to the main one, in a new tab and named with the project', () => {
+  const [code, demo] = links('No study');
+  expect(code.getAttribute('href')).toBe(`https://github.com/${profile.socials.github}/NoStudy`);
+  expect(demo.getAttribute('href')).toBe('https://no-study.example');
+  expect(demo.target).toBe('_blank');
+  expect(demo.rel).toBe('noopener noreferrer');
+  expect(visible(demo)).toBe('Voir la démo');
+  expect(demo.textContent).toBe('Voir la démo : No study (nouvel onglet)');
+  expect(demo.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+  // Same look and 44 px target as the GitHub link, and no link inside another.
+  expect(demo.className).toBe(code.className);
+  expect(demo.classList.contains('min-h-11')).toBe(true);
+  expect(demo.classList.contains('focus-visible:ring-2')).toBe(true);
+  expect(card('No study').querySelector('a a')).toBeNull();
+});
+
+it('shows no demo link on a card without a demo', () => {
+  const found = links('With study');
+  expect(found).toHaveLength(1);
+  expect(found[0].textContent).not.toContain('démo');
+});
+
+it('puts the demo link after the case study link on a card with both, with nothing nested', () => {
+  const article = card('Alt is title');
+  const [study, demo] = links('Alt is title');
+  expect(links('Alt is title')).toHaveLength(2);
+  expect(study.getAttribute('href')).toBe('/projets/alt-is-title');
+  expect(study.target).toBe('');
+  expect(study.textContent).toBe('Étude de cas : Alt is title');
+  expect(demo.getAttribute('href')).toBe('https://alt-is-title.example');
+  expect(demo.target).toBe('_blank');
+  expect(demo.rel).toBe('noopener noreferrer');
+  expect(demo.textContent).toBe('Voir la démo : Alt is title (nouvel onglet)');
+  expect(article.querySelector('a a')).toBeNull();
+});
+
+it('labels the demo link in English too', async () => {
+  await act(async () => {
+    await i18n.changeLanguage('en');
+  });
+  expect(links('No study')[1].textContent).toBe('View demo: No study (new tab)');
 });
 
 it('hides a cover that fails to load, leaving the neutral background', () => {
