@@ -17,11 +17,7 @@ let root: ReturnType<typeof createRoot> | null = null;
 /** The answer to the next PUT; `null` for a network failure. */
 let put: Response | null = null;
 
-beforeAll(async () => {
-  await i18n.use(initReactI18next).init({ lng: 'fr', resources: { fr: { translation: fr } } });
-});
-
-beforeEach(async () => {
+async function mount() {
   vi.stubGlobal(
     'fetch',
     vi.fn((_url: string, init?: RequestInit) => {
@@ -40,15 +36,27 @@ beforeEach(async () => {
     );
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
-});
+}
 
-afterEach(() => {
+function unmount() {
   act(() => {
     root?.unmount();
   });
   root = null;
   vi.unstubAllGlobals();
+}
+
+beforeAll(async () => {
+  await i18n.use(initReactI18next).init({ lng: 'fr', resources: { fr: { translation: fr } } });
+  // Warm-up: the first render of the page costs 2.5 times the later ones (258 ms CPU against 101,
+  // code not yet compiled). Pay it here, not in the first test's beforeEach and reported time.
+  await mount();
+  unmount();
 });
+
+beforeEach(mount);
+
+afterEach(unmount);
 
 const publishButton = () => {
   const button = container.querySelector('button[type="submit"]');
@@ -143,6 +151,8 @@ describe('Admin publish after a server refusal', () => {
     expect(badges()).toBe(0);
   });
 
+  // A 15 s timeout: 18 full-page renders, 490 ms CPU at rest, twice any other test here. On a
+  // loaded machine (one core shared with npm test) wall time reached 11 times the CPU time (7.4 s).
   it('keeps server errors gone after a keyboard return to the saved profile, then a new edit', async () => {
     const badges = () => container.querySelectorAll('nav a span').length;
     const invalid = () => container.querySelectorAll('[aria-invalid="true"]').length;
@@ -160,7 +170,7 @@ describe('Admin publish after a server refusal', () => {
     expect(barTitle()).toBe('Modifications non publiées');
     expect(badges()).toBe(0);
     expect(invalid()).toBe(0);
-  });
+  }, 15_000);
 
   it('is up to date again after adding then removing a skill', async () => {
     const skills = () => container.querySelector('#admin-skills')?.closest('section');
