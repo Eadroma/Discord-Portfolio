@@ -17,6 +17,17 @@ let root: ReturnType<typeof createRoot> | null = null;
 /** The answer to the next PUT; `null` for a network failure. */
 let put: Response | null = null;
 
+/**
+ * One per test, bumped in beforeEach. A test that Vitest abandons at its timeout keeps running,
+ * and its next steps would land in the page the following test just rendered. `type()` and
+ * `publish()` keep the value they started with and throw once it changed, so the abandoned
+ * test stops there instead.
+ */
+let run = 0;
+function stillRunning(mine: number) {
+  if (run !== mine) throw new Error('test abandonné');
+}
+
 async function mount() {
   vi.stubGlobal(
     'fetch',
@@ -54,7 +65,10 @@ beforeAll(async () => {
   unmount();
 });
 
-beforeEach(mount);
+beforeEach(async () => {
+  run++;
+  await mount();
+});
 
 afterEach(unmount);
 
@@ -67,6 +81,7 @@ const blocked = () => publishButton().getAttribute('aria-disabled') === 'true';
 const barTitle = () => container.querySelector('form p')?.textContent;
 
 async function type(id: string, value: string) {
+  const mine = run;
   const input = container.querySelector<HTMLInputElement>(`#${id}`);
   if (!input) throw new Error(`no #${id}`);
   await act(async () => {
@@ -74,14 +89,17 @@ async function type(id: string, value: string) {
     input.dispatchEvent(new Event('input', { bubbles: true }));
     await Promise.resolve();
   });
+  stillRunning(mine);
 }
 
 async function publish(response: Response | null) {
+  const mine = run;
   put = response;
   await act(async () => {
     container.querySelector('form')?.requestSubmit();
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
+  stillRunning(mine);
 }
 
 const refused = () =>
@@ -205,6 +223,20 @@ describe('Admin publish after a server refusal', () => {
     await publish(response());
     expect(blocked()).toBe(false);
     expect(publishButton().hasAttribute('disabled')).toBe(false);
+  });
+});
+
+describe('Admin test helpers after a timeout', () => {
+  it('stop the abandoned test before its next step touches the page', async () => {
+    const input = () => container.querySelector<HTMLInputElement>('#name');
+    // A test cut off in the middle of type(), then the next test starts.
+    const abandoned = (async () => {
+      await type('name', 'Saif B.');
+      await type('name', 'Saif C.');
+    })();
+    run++;
+    await expect(abandoned).rejects.toThrow('test abandonné');
+    expect(input()?.value).toBe('Saif B.');
   });
 });
 
