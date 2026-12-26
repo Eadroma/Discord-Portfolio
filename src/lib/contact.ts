@@ -20,7 +20,8 @@ export interface ContactInput {
   subject?: ContactSubject;
 }
 
-// Discord rejects webhook content over 2000 chars; these keep the formatted message under it.
+// Discord rejects webhook content over 2000 chars. These keep a normal message under it; escaping can
+// lengthen the name and email, so the server checks the final length too (api/contact.ts).
 export const CONTACT_LIMITS = { name: 100, email: 200, phone: 40, message: 1500 } as const;
 type LimitedField = keyof typeof CONTACT_LIMITS;
 
