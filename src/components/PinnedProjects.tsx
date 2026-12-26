@@ -110,7 +110,7 @@ const PinnedCard: React.FC<{ project: Project; frame: boolean }> = ({ project, f
                 className={linkClass}
               >
                 <span>
-                  {t('projects.demo')}
+                  {t('pinnedProjects.demo')}
                   <span className="sr-only">
                     {t('pinnedProjects.aboutNewTab', { title: project.title })}
                   </span>

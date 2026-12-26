@@ -363,6 +363,7 @@
     "title": "Projects",
     "caseStudy": "Case study",
     "github": "View on GitHub",
+    "demo": "View demo",
     "about": ": {{title}}",
     "aboutNewTab": ": {{title}} (new tab)"
   },
