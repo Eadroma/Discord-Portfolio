@@ -167,19 +167,20 @@
   ],
   "projects": [
     {
-      "slug": "arkan",
-      "repo": "Arkan",
-      "title": "Arkan",
+      "slug": "pokemmo-box",
+      "repo": "pokemmo-box",
+      "title": "pokemmo-box",
       "summary": {
-        "en": "Rust/Tauri League of Legends companion app for Riot ID lookup, local match-history cache, champion statistics, and progression insights.",
-        "fr": "Compagnon League of Legends en Rust et Tauri : recherche de Riot ID, historique local des parties, statistiques de champions et progression."
+        "en": "Trilingual Nuxt 4 toolkit for PokeMMO: Pokédex, collection import, team builder, breeding simulator and live alpha alerts.",
+        "fr": "Boîte à outils PokeMMO en Nuxt 4, en trois langues : Pokédex, import de collection, team builder, simulateur d’élevage, alertes en direct."
       },
       "stack": [
-        "Rust",
-        "Tauri",
+        "Nuxt 4",
+        "Vue",
         "TypeScript",
-        "SCSS"
-      ]
+        "i18n"
+      ],
+      "demo": "https://pokemmo-box.pages.dev"
     },
     {
       "slug": "riot-account-manager",
@@ -192,22 +193,6 @@
       "stack": [
         "Python"
       ]
-    },
-    {
-      "slug": "budget-planner",
-      "repo": "BudgetPlanner",
-      "title": "BudgetPlanner",
-      "summary": {
-        "en": "Ledger and budget tracker built with Next.js 15, Supabase, and custom Recharts visualizations.",
-        "fr": "Registre et suivi de budget en Next.js 15 et Supabase, avec des graphiques Recharts sur mesure."
-      },
-      "stack": [
-        "Next.js",
-        "Supabase",
-        "TypeScript",
-        "Recharts"
-      ],
-      "demo": "https://budget-planner-six-rho.vercel.app"
     }
   ]
 }
