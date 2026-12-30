@@ -21,9 +21,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Script de la base, pas de la PR : une PR ne peut pas l'affaiblir pour passer.
-          # Seule exception, la PR 181 qui ajoute ce script : la base ne l'a pas encore. À retirer après sa fusion.
-          # Script absent ailleurs : `bash` échoue, donc le contrôle aussi.
-          ref: ${{ github.event.pull_request.number == 181 && github.event.pull_request.head.sha || github.event.pull_request.base.sha }}
+          # Script absent de la base : `bash` échoue, donc le contrôle aussi.
+          ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
           sparse-checkout: .github/scripts/changelog-check.sh
           sparse-checkout-cone-mode: false
