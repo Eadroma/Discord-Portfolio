@@ -202,8 +202,8 @@ After the merge, `changelog-update.yml` adds that sentence to [CHANGELOG.md](CHA
 « Ajouté » (`feat`), « Corrigé » (`fix`) or « Modifié » (any other title type). « Aucun changement
 visible » writes nothing. Never edit that file in a pull request. The workflow pushes a
 `[skip ci]` commit to `main`, so pull before working on `main`; `ignoreCommand` in `vercel.json` stops
-Vercel from building a commit that only touches `CHANGELOG.md`. Its tests run with `npm test` and
-need `bash`, `git` and `jq`.
+Vercel from building when only `CHANGELOG.md` changed since the last successful deployment (it builds
+when in doubt). The workflow's tests run with `npm test` and need `bash`, `git` and `jq`.
 
 CI also runs shellcheck on every `*.sh` file and actionlint on the workflows. actionlint is updated
 by hand (Dependabot does not see it): change `VERSION` and `SHA256` together in
