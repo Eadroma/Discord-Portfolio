@@ -16,6 +16,7 @@ v3 proposals (theming audit, features, order): https://claude.ai/artifact/Lu8xNo
 - CI (`.github/workflows/ci.yml`) runs format:check, lint, test, build on every push and PR
 - Every PR description needs a filled `## Changelog` section (French, 300 characters at most, or « Aucun changement visible »):
   `.github/workflows/changelog.yml` checks it with the base branch's `changelog-check.sh` (README "Contributing"; Dependabot's PRs are exempt)
+- `CHANGELOG.md` is written by `.github/workflows/changelog-update.yml` after each merge to `main`: never edit it in a PR
 
 ## Stack
 

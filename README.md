@@ -198,6 +198,12 @@ is judged by the old one. The workflow file itself is still read from the pull r
 change to `changelog.yml` closely. Pull requests opened by Dependabot are exempt: the job passes
 without checking their description.
 
+After the merge, `changelog-update.yml` adds that sentence to [CHANGELOG.md](CHANGELOG.md), under
+« Ajouté » (`feat`), « Corrigé » (`fix`) or « Modifié » (any other title type). « Aucun changement
+visible » writes nothing. Never edit that file in a pull request. The workflow pushes a
+`[skip ci]` commit to `main`, so pull before working on `main`. Its tests run with `npm test` and
+need `bash`, `git` and `jq`.
+
 CI also runs shellcheck on every `*.sh` file and actionlint on the workflows. actionlint is updated
 by hand (Dependabot does not see it): change `VERSION` and `SHA256` together in
 `.github/workflows/ci.yml`, with the `linux_amd64` checksum published in the actionlint release.
