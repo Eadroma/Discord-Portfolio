@@ -195,7 +195,8 @@ Every pull request needs a `## Changelog` section in its description: one or two
 `changelog` job fails without it, and runs again when the description is edited. It runs
 `.github/scripts/changelog-check.sh` from the base branch, so a pull request that changes the rule
 is judged by the old one. The workflow file itself is still read from the pull request: review any
-change to `changelog.yml` closely.
+change to `changelog.yml` closely. Pull requests opened by Dependabot are exempt: the job passes
+without checking their description.
 
 CI also runs shellcheck on every `*.sh` file and actionlint on the workflows. actionlint is updated
 by hand (Dependabot does not see it): change `VERSION` and `SHA256` together in
