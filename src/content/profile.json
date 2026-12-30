@@ -167,6 +167,31 @@
   ],
   "projects": [
     {
+      "slug": "brumegarde",
+      "repo": "Brumegarde",
+      "title": "Brumegarde",
+      "summary": {
+        "en": "Sans Foi ni Roi: an online board game for 3 to 6 players, played solo against adjustable AIs or online.",
+        "fr": "Sans Foi ni Roi : jeu de plateau en ligne pour 3 à 6 joueurs, en solo contre des IA réglables ou en réseau."
+      },
+      "stack": [
+        "TypeScript",
+        "React",
+        "Node.js"
+      ],
+      "projectStatus": "ongoing",
+      "demo": "https://brumegarde.eadroma.dev",
+      "images": [
+        {
+          "src": "/projects/brumegarde.webp",
+          "alt": {
+            "en": "Brumegarde home screen: the six characters to pick from and the solo game button",
+            "fr": "Accueil de Brumegarde : les six personnages à choisir et le bouton de partie solo"
+          }
+        }
+      ]
+    },
+    {
       "slug": "pokemmo-box",
       "repo": "pokemmo-box",
       "title": "pokemmo-box",
