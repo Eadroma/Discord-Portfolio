@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { localize, profile } from '@/content/profile';
 import type { Project } from '@/content/types';
-import { hasCaseStudy } from '@/lib/projects';
+import { hasCaseStudy, hasWrittenStudy } from '@/lib/projects';
 import Slot from './Slot';
 import useReveal from './useReveal';
 
@@ -19,8 +19,9 @@ const PinnedCard: React.FC<{ project: Project; frame: boolean }> = ({ project, f
   const { t, i18n } = useTranslation();
   const ref = useReveal<HTMLLIElement>();
   const lang = i18n.resolvedLanguage;
-  // Without a written case study, the page would be empty: send the visitor to the code.
-  const study = hasCaseStudy(project);
+  // A page with nothing to show gets no link; one with only a cover is a project page, not a case study.
+  const page = hasCaseStudy(project);
+  const written = hasWrittenStudy(project);
   const cover = project.images?.[0];
   // The alt describes the shot; one that only repeats the title next to it is noise for a screen reader.
   const coverAlt = cover ? localize(cover.alt, lang).trim() : '';
@@ -70,10 +71,10 @@ const PinnedCard: React.FC<{ project: Project; frame: boolean }> = ({ project, f
           </ul>
           {/* Each action is its own link: the card itself is not clickable, so nothing nests. */}
           <div className="flex flex-wrap gap-x-4">
-            {study ? (
+            {page && (
               <Link to={`/projets/${project.slug}`} className={linkClass}>
                 <span>
-                  {t('pinnedProjects.caseStudy')}
+                  {t(written ? 'pinnedProjects.caseStudy' : 'pinnedProjects.viewProject')}
                   <span className="sr-only">
                     {t('pinnedProjects.about', { title: project.title })}
                   </span>
@@ -83,25 +84,25 @@ const PinnedCard: React.FC<{ project: Project; frame: boolean }> = ({ project, f
                   aria-hidden="true"
                 />
               </Link>
-            ) : (
-              <a
-                href={`https://github.com/${profile.socials.github}/${project.repo}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={linkClass}
-              >
-                <span>
-                  {t('pinnedProjects.github')}
-                  <span className="sr-only">
-                    {t('pinnedProjects.aboutNewTab', { title: project.title })}
-                  </span>
-                </span>
-                <ArrowUpRight
-                  className="size-4 transition-transform duration-(--dur-fast) ease-out motion-safe:group-hover:translate-x-[2px] motion-safe:group-hover:-translate-y-[2px]"
-                  aria-hidden="true"
-                />
-              </a>
             )}
+            {/* Every pinned project has a public repo: the code is always one click away. */}
+            <a
+              href={`https://github.com/${profile.socials.github}/${project.repo}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={linkClass}
+            >
+              <span>
+                {t('pinnedProjects.github')}
+                <span className="sr-only">
+                  {t('pinnedProjects.aboutNewTab', { title: project.title })}
+                </span>
+              </span>
+              <ArrowUpRight
+                className="size-4 transition-transform duration-(--dur-fast) ease-out motion-safe:group-hover:translate-x-[2px] motion-safe:group-hover:-translate-y-[2px]"
+                aria-hidden="true"
+              />
+            </a>
             {project.demo && (
               <a
                 href={project.demo}

@@ -362,6 +362,7 @@
   "pinnedProjects": {
     "title": "Projects",
     "caseStudy": "Case study",
+    "viewProject": "View project",
     "github": "View on GitHub",
     "demo": "View demo",
     "about": ": {{title}}",

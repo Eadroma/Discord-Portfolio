@@ -15,12 +15,13 @@ vi.mock('@/content/profile', async (importOriginal) => {
     profile: {
       ...original.profile,
       projects: [
-        // Any image counts as a written case study (hasCaseStudy).
+        // A written section makes it a case study (hasWrittenStudy); the image alone would not.
         {
           ...base,
           slug: 'with-study',
           repo: 'WithStudy',
           title: 'With study',
+          problem: { en: 'Why', fr: 'Pourquoi' },
           images: [{ src: '/projects/missing.png', alt: { en: 'Cover', fr: 'Capture' } }],
         },
         {
@@ -211,17 +212,37 @@ it('adds the demo link next to the main one, in a new tab and named with the pro
 
 it('shows no demo link on a card without a demo', () => {
   const found = links('With study');
-  expect(found).toHaveLength(1);
-  expect(found[0].textContent).not.toContain('démo');
+  expect(found).toHaveLength(2);
+  for (const a of found) expect(a.textContent).not.toContain('démo');
 });
 
-it('puts the demo link after the case study link on a card with both, with nothing nested', () => {
+it('shows the GitHub link on every card, with or without an image', () => {
+  for (const [title, repo] of [
+    ['With study', 'WithStudy'],
+    ['No study', 'NoStudy'],
+    ['Alt is title', 'AltIsTitle'],
+  ]) {
+    const github = links(title).find((a) => a.textContent?.startsWith('Voir sur GitHub'));
+    expect(github?.getAttribute('href')).toBe(
+      `https://github.com/${profile.socials.github}/${repo}`,
+    );
+    expect(github?.target).toBe('_blank');
+  }
+});
+
+it('says « Voir le projet » for a page with only a cover, « Étude de cas » once a section is written', () => {
+  expect(visible(links('Alt is title')[0])).toBe('Voir le projet');
+  expect(visible(links('With study')[0])).toBe('Étude de cas');
+});
+
+it('orders project page, GitHub, then demo on a card with all three, with nothing nested', () => {
   const article = card('Alt is title');
-  const [study, demo] = links('Alt is title');
-  expect(links('Alt is title')).toHaveLength(2);
+  const [study, github, demo] = links('Alt is title');
+  expect(links('Alt is title')).toHaveLength(3);
   expect(study.getAttribute('href')).toBe('/projets/alt-is-title');
   expect(study.target).toBe('');
-  expect(study.textContent).toBe('Étude de cas : Alt is title');
+  expect(study.textContent).toBe('Voir le projet : Alt is title');
+  expect(github.textContent).toBe('Voir sur GitHub : Alt is title (nouvel onglet)');
   expect(demo.getAttribute('href')).toBe('https://alt-is-title.example');
   expect(demo.target).toBe('_blank');
   expect(demo.rel).toBe('noopener noreferrer');
