@@ -6,3 +6,5 @@ package-lock.json
 # Written by the admin with JSON.stringify(…, null, 2); Prettier would fold short arrays and fight it.
 src/content/profile.json
 src/content/profile.example.json
+# Written by changelog-update.yml after each merge; Prettier would reformat its lines and fail CI.
+CHANGELOG.md
