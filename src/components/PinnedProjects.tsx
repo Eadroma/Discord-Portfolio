@@ -14,6 +14,10 @@ const pinned = (profile.projects ?? []).slice(0, 3);
 const linkClass =
   'group -mx-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-sm px-1 font-bold text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring';
 
+// Secondary actions: muted until hovered or focused, same 44 px target as the main link.
+const secondaryClass =
+  '-mx-1 inline-flex min-h-11 items-center gap-1 rounded-sm px-1 text-sm font-semibold text-muted-foreground outline-none hover:text-link hover:underline focus-visible:text-link focus-visible:ring-2 focus-visible:ring-ring';
+
 // frame: whether the card opens with the 16:9 block, decided for the whole list so titles of a row line up.
 const PinnedCard: React.FC<{ project: Project; frame: boolean }> = ({ project, frame }) => {
   const { t, i18n } = useTranslation();
@@ -70,56 +74,43 @@ const PinnedCard: React.FC<{ project: Project; frame: boolean }> = ({ project, f
             ))}
           </ul>
           {/* Each action is its own link: the card itself is not clickable, so nothing nests. */}
-          <div className="flex flex-wrap gap-x-4">
-            {page && (
-              <Link to={`/projets/${project.slug}`} className={linkClass}>
-                <span>
-                  {t(written ? 'pinnedProjects.caseStudy' : 'pinnedProjects.viewProject')}
-                  <span className="sr-only">
-                    {t('pinnedProjects.about', { title: project.title })}
-                  </span>
+          {/* One main action (the project page), then the code and the demo as quieter links on one line. */}
+          {page && (
+            <Link to={`/projets/${project.slug}`} className={linkClass}>
+              <span>
+                {t(written ? 'pinnedProjects.caseStudy' : 'pinnedProjects.viewProject')}
+                <span className="sr-only">
+                  {t('pinnedProjects.about', { title: project.title })}
                 </span>
-                <ArrowRight
-                  className="size-4 transition-transform duration-(--dur-fast) ease-out motion-safe:group-hover:translate-x-[3px]"
-                  aria-hidden="true"
-                />
-              </Link>
-            )}
+              </span>
+              <ArrowRight
+                className="size-4 transition-transform duration-(--dur-fast) ease-out motion-safe:group-hover:translate-x-[3px]"
+                aria-hidden="true"
+              />
+            </Link>
+          )}
+          <div className="flex flex-wrap gap-x-4">
             {/* Every pinned project has a public repo: the code is always one click away. */}
             <a
               href={`https://github.com/${profile.socials.github}/${project.repo}`}
               target="_blank"
               rel="noopener noreferrer"
-              className={linkClass}
+              aria-label={t('pinnedProjects.githubLabel', { title: project.title })}
+              className={secondaryClass}
             >
-              <span>
-                {t('pinnedProjects.github')}
-                <span className="sr-only">
-                  {t('pinnedProjects.aboutNewTab', { title: project.title })}
-                </span>
-              </span>
-              <ArrowUpRight
-                className="size-4 transition-transform duration-(--dur-fast) ease-out motion-safe:group-hover:translate-x-[2px] motion-safe:group-hover:-translate-y-[2px]"
-                aria-hidden="true"
-              />
+              {t('pinnedProjects.githubShort')}
+              <ArrowUpRight className="size-3.5" aria-hidden="true" />
             </a>
             {project.demo && (
               <a
                 href={project.demo}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={linkClass}
+                aria-label={t('pinnedProjects.demoLabel', { title: project.title })}
+                className={secondaryClass}
               >
-                <span>
-                  {t('pinnedProjects.demo')}
-                  <span className="sr-only">
-                    {t('pinnedProjects.aboutNewTab', { title: project.title })}
-                  </span>
-                </span>
-                <ArrowUpRight
-                  className="size-4 transition-transform duration-(--dur-fast) ease-out motion-safe:group-hover:translate-x-[2px] motion-safe:group-hover:-translate-y-[2px]"
-                  aria-hidden="true"
-                />
+                {t('pinnedProjects.demoShort')}
+                <ArrowUpRight className="size-3.5" aria-hidden="true" />
               </a>
             )}
           </div>

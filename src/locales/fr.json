@@ -363,10 +363,11 @@
     "title": "Projets",
     "caseStudy": "Étude de cas",
     "viewProject": "Voir le projet",
-    "github": "Voir sur GitHub",
-    "demo": "Voir la démo",
-    "about": " : {{title}}",
-    "aboutNewTab": " : {{title}} (nouvel onglet)"
+    "githubShort": "GitHub",
+    "githubLabel": "Voir {{title}} sur GitHub (nouvel onglet)",
+    "demoShort": "Démo",
+    "demoLabel": "Voir la démo de {{title}} (nouvel onglet)",
+    "about": " : {{title}}"
   },
   "adminStatus": {
     "count": "{{count}} / {{max}}",

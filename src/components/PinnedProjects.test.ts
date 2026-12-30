@@ -105,10 +105,10 @@ it('says where each link leads and names it with the project title', () => {
   expect(study.textContent).toBe('Étude de cas : With study');
   expect(study.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
 
+  // Secondary links: a short visible label, the full name in aria-label.
   const code = link('No study');
-  expect(visible(code)).toBe('Voir sur GitHub');
-  expect(code.textContent).toBe('Voir sur GitHub : No study (nouvel onglet)');
-  expect(code.querySelector('.sr-only')?.textContent).toBe(' : No study (nouvel onglet)');
+  expect(code.textContent).toBe('GitHub');
+  expect(code.getAttribute('aria-label')).toBe('Voir No study sur GitHub (nouvel onglet)');
   expect(code.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
 });
 
@@ -200,8 +200,8 @@ it('adds the demo link next to the main one, in a new tab and named with the pro
   expect(demo.getAttribute('href')).toBe('https://no-study.example');
   expect(demo.target).toBe('_blank');
   expect(demo.rel).toBe('noopener noreferrer');
-  expect(visible(demo)).toBe('Voir la démo');
-  expect(demo.textContent).toBe('Voir la démo : No study (nouvel onglet)');
+  expect(demo.textContent).toBe('Démo');
+  expect(demo.getAttribute('aria-label')).toBe('Voir la démo de No study (nouvel onglet)');
   expect(demo.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
   // Same look and 44 px target as the GitHub link, and no link inside another.
   expect(demo.className).toBe(code.className);
@@ -213,7 +213,7 @@ it('adds the demo link next to the main one, in a new tab and named with the pro
 it('shows no demo link on a card without a demo', () => {
   const found = links('With study');
   expect(found).toHaveLength(2);
-  for (const a of found) expect(a.textContent).not.toContain('démo');
+  for (const a of found) expect(a.textContent).not.toContain('Démo');
 });
 
 it('shows the GitHub link on every card, with or without an image', () => {
@@ -222,7 +222,7 @@ it('shows the GitHub link on every card, with or without an image', () => {
     ['No study', 'NoStudy'],
     ['Alt is title', 'AltIsTitle'],
   ]) {
-    const github = links(title).find((a) => a.textContent?.startsWith('Voir sur GitHub'));
+    const github = links(title).find((a) => a.textContent === 'GitHub');
     expect(github?.getAttribute('href')).toBe(
       `https://github.com/${profile.socials.github}/${repo}`,
     );
@@ -242,11 +242,11 @@ it('orders project page, GitHub, then demo on a card with all three, with nothin
   expect(study.getAttribute('href')).toBe('/projets/alt-is-title');
   expect(study.target).toBe('');
   expect(study.textContent).toBe('Voir le projet : Alt is title');
-  expect(github.textContent).toBe('Voir sur GitHub : Alt is title (nouvel onglet)');
+  expect(github.getAttribute('aria-label')).toBe('Voir Alt is title sur GitHub (nouvel onglet)');
   expect(demo.getAttribute('href')).toBe('https://alt-is-title.example');
   expect(demo.target).toBe('_blank');
   expect(demo.rel).toBe('noopener noreferrer');
-  expect(demo.textContent).toBe('Voir la démo : Alt is title (nouvel onglet)');
+  expect(demo.getAttribute('aria-label')).toBe('Voir la démo de Alt is title (nouvel onglet)');
   expect(article.querySelector('a a')).toBeNull();
 });
 
@@ -254,7 +254,8 @@ it('labels the demo link in English too', async () => {
   await act(async () => {
     await i18n.changeLanguage('en');
   });
-  expect(links('No study')[1].textContent).toBe('View demo: No study (new tab)');
+  expect(links('No study')[1].textContent).toBe('Demo');
+  expect(links('No study')[1].getAttribute('aria-label')).toBe('View the No study demo (new tab)');
 });
 
 it('hides a cover that fails to load, leaving the neutral background', () => {
