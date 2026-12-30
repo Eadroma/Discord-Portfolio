@@ -1,4 +1,5 @@
 {
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':!CHANGELOG.md'",
   "functions": {
     "api/contact.ts": { "maxDuration": 15 }
   },
