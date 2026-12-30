@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { localize, profile } from '@/content/profile';
 import type { Project } from '@/content/types';
-import { hasCaseStudy } from '@/lib/projects';
+import { hasCaseStudy, hasWrittenStudy } from '@/lib/projects';
 import Slot from './Slot';
 import useReveal from './useReveal';
 
@@ -14,13 +14,18 @@ const pinned = (profile.projects ?? []).slice(0, 3);
 const linkClass =
   'group -mx-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-sm px-1 font-bold text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring';
 
+// Secondary actions: muted until hovered or focused, same 44 px target as the main link.
+const secondaryClass =
+  '-mx-1 inline-flex min-h-11 items-center gap-1 rounded-sm px-1 text-sm font-semibold text-muted-foreground outline-none hover:text-link hover:underline focus-visible:text-link focus-visible:ring-2 focus-visible:ring-ring';
+
 // frame: whether the card opens with the 16:9 block, decided for the whole list so titles of a row line up.
 const PinnedCard: React.FC<{ project: Project; frame: boolean }> = ({ project, frame }) => {
   const { t, i18n } = useTranslation();
   const ref = useReveal<HTMLLIElement>();
   const lang = i18n.resolvedLanguage;
-  // Without a written case study, the page would be empty: send the visitor to the code.
-  const study = hasCaseStudy(project);
+  // A page with nothing to show gets no link; one with only a cover is a project page, not a case study.
+  const page = hasCaseStudy(project);
+  const written = hasWrittenStudy(project);
   const cover = project.images?.[0];
   // The alt describes the shot; one that only repeats the title next to it is noise for a screen reader.
   const coverAlt = cover ? localize(cover.alt, lang).trim() : '';
@@ -69,56 +74,43 @@ const PinnedCard: React.FC<{ project: Project; frame: boolean }> = ({ project, f
             ))}
           </ul>
           {/* Each action is its own link: the card itself is not clickable, so nothing nests. */}
+          {/* One main action (the project page), then the code and the demo as quieter links on one line. */}
+          {page && (
+            <Link to={`/projets/${project.slug}`} className={linkClass}>
+              <span>
+                {t(written ? 'pinnedProjects.caseStudy' : 'pinnedProjects.viewProject')}
+                <span className="sr-only">
+                  {t('pinnedProjects.about', { title: project.title })}
+                </span>
+              </span>
+              <ArrowRight
+                className="size-4 transition-transform duration-(--dur-fast) ease-out motion-safe:group-hover:translate-x-[3px]"
+                aria-hidden="true"
+              />
+            </Link>
+          )}
           <div className="flex flex-wrap gap-x-4">
-            {study ? (
-              <Link to={`/projets/${project.slug}`} className={linkClass}>
-                <span>
-                  {t('pinnedProjects.caseStudy')}
-                  <span className="sr-only">
-                    {t('pinnedProjects.about', { title: project.title })}
-                  </span>
-                </span>
-                <ArrowRight
-                  className="size-4 transition-transform duration-(--dur-fast) ease-out motion-safe:group-hover:translate-x-[3px]"
-                  aria-hidden="true"
-                />
-              </Link>
-            ) : (
-              <a
-                href={`https://github.com/${profile.socials.github}/${project.repo}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={linkClass}
-              >
-                <span>
-                  {t('pinnedProjects.github')}
-                  <span className="sr-only">
-                    {t('pinnedProjects.aboutNewTab', { title: project.title })}
-                  </span>
-                </span>
-                <ArrowUpRight
-                  className="size-4 transition-transform duration-(--dur-fast) ease-out motion-safe:group-hover:translate-x-[2px] motion-safe:group-hover:-translate-y-[2px]"
-                  aria-hidden="true"
-                />
-              </a>
-            )}
+            {/* Every pinned project has a public repo: the code is always one click away. */}
+            <a
+              href={`https://github.com/${profile.socials.github}/${project.repo}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t('pinnedProjects.githubLabel', { title: project.title })}
+              className={secondaryClass}
+            >
+              {t('pinnedProjects.githubShort')}
+              <ArrowUpRight className="size-3.5" aria-hidden="true" />
+            </a>
             {project.demo && (
               <a
                 href={project.demo}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={linkClass}
+                aria-label={t('pinnedProjects.demoLabel', { title: project.title })}
+                className={secondaryClass}
               >
-                <span>
-                  {t('pinnedProjects.demo')}
-                  <span className="sr-only">
-                    {t('pinnedProjects.aboutNewTab', { title: project.title })}
-                  </span>
-                </span>
-                <ArrowUpRight
-                  className="size-4 transition-transform duration-(--dur-fast) ease-out motion-safe:group-hover:translate-x-[2px] motion-safe:group-hover:-translate-y-[2px]"
-                  aria-hidden="true"
-                />
+                {t('pinnedProjects.demoShort')}
+                <ArrowUpRight className="size-3.5" aria-hidden="true" />
               </a>
             )}
           </div>

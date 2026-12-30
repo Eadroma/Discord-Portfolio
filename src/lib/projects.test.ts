@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Project } from '../content/types';
-import { hasCaseStudy } from './projects';
+import { hasCaseStudy, hasWrittenStudy } from './projects';
 
 const bare: Project = {
   slug: 'demo',
@@ -31,6 +31,27 @@ describe('hasCaseStudy', () => {
       { images: [{ src: '/projects/demo.webp', alt: text }] },
     ]) {
       expect(hasCaseStudy({ ...bare, ...extra })).toBe(true);
+    }
+  });
+});
+
+describe('hasWrittenStudy', () => {
+  const image = { src: '/projects/demo.webp', alt: text };
+
+  it('is false for the facts alone or a single cover image', () => {
+    expect(hasWrittenStudy(bare)).toBe(false);
+    expect(hasWrittenStudy({ ...bare, images: [image] })).toBe(false);
+  });
+
+  it('is true for a written section or a gallery beyond the cover', () => {
+    for (const extra of [
+      { problem: text },
+      { result: text },
+      { lessons: text },
+      { choices: [{ title: text, text }] },
+      { images: [image, image] },
+    ]) {
+      expect(hasWrittenStudy({ ...bare, ...extra })).toBe(true);
     }
   });
 });
