@@ -8,4 +8,6 @@ Ce qui change sur le portfolio, au format [Keep a Changelog](https://keepachange
 
 ### Modifié
 
+- Le fichier CHANGELOG.md liste maintenant ce qui change sur le portfolio. Il se remplit tout seul après chaque fusion, avec la phrase écrite dans la PR. ([#185](https://github.com/Eadroma/Discord-Portfolio/pull/185))
+
 ### Corrigé
