@@ -188,6 +188,19 @@ src/
 vercel.json           Sends every non-API path to index.html
 ```
 
+## Contributing
+
+Every pull request needs a `## Changelog` section in its description: one or two sentences in French
+(300 characters at most) on what changes for the owner, or « Aucun changement visible ». The
+`changelog` job fails without it, and runs again when the description is edited. It runs
+`.github/scripts/changelog-check.sh` from the base branch, so a pull request that changes the rule
+is judged by the old one. The workflow file itself is still read from the pull request: review any
+change to `changelog.yml` closely.
+
+CI also runs shellcheck on every `*.sh` file and actionlint on the workflows. actionlint is updated
+by hand (Dependabot does not see it): change `VERSION` and `SHA256` together in
+`.github/workflows/ci.yml`, with the `linux_amd64` checksum published in the actionlint release.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
