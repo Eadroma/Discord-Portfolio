@@ -177,8 +177,18 @@
       "stack": [
         "TypeScript",
         "React",
-        "Node.js"
+        "Node.js",
+        "Vercel",
+        "Upstash Redis"
       ],
+      "role": {
+        "en": "Development of the digital adaptation. Game, rules and balancing: Margaux Rg.",
+        "fr": "Développement de l'adaptation numérique. Jeu, règles et équilibrage : Margaux Rg"
+      },
+      "period": {
+        "en": "December 2026 – ongoing",
+        "fr": "Décembre 2026 – en cours"
+      },
       "projectStatus": "ongoing",
       "demo": "https://brumegarde.eadroma.dev",
       "images": [
@@ -188,8 +198,96 @@
             "en": "Brumegarde home screen: the six characters to pick from and the solo game button",
             "fr": "Accueil de Brumegarde : les six personnages à choisir et le bouton de partie solo"
           }
+        },
+        {
+          "src": "/projects/brumegarde-plateau.webp",
+          "alt": {
+            "en": "Brumegarde board in a solo game: five territories, the market, the player sheet and hand, during a bot's turn",
+            "fr": "Plateau de Brumegarde en partie solo : cinq territoires, le marché, la fiche et la main du joueur, pendant le tour d'un robot"
+          }
+        },
+        {
+          "src": "/projects/brumegarde-laboratoire.webp",
+          "alt": {
+            "en": "Balancing lab: results of 300 games simulated between bots, with wins per character",
+            "fr": "Laboratoire d'équilibrage : résultats de 300 parties simulées entre robots, avec les victoires par personnage"
+          }
         }
-      ]
+      ],
+      "problem": {
+        "en": "Sans Foi ni Roi is a board game for 3 to 6 players, with 134 cards. The digital adaptation had to work in three ways: solo against bots, on a local network and online, always with the same rules (version V18).\n\nPlayers hold private hands. Online, each browser must therefore receive only what its player is allowed to see.",
+        "fr": "Sans Foi ni Roi est un jeu de plateau pour 3 à 6 joueurs, avec 134 cartes. L'adaptation numérique devait fonctionner de trois façons : en solo contre des robots, en réseau local et en ligne, toujours avec les mêmes règles (version V18).\n\nLes joueurs ont des mains privées. En ligne, chaque navigateur ne doit donc recevoir que ce que son joueur a le droit de voir."
+      },
+      "choices": [
+        {
+          "title": {
+            "en": "One rules engine for every server",
+            "fr": "Un seul moteur de règles pour tous les serveurs"
+          },
+          "text": {
+            "en": "The rules live in a TypeScript engine that does not depend on the browser. The local server and the online function share it. It applies a decision, works out the legal choices and filters private hands: each player only receives their own view.",
+            "fr": "Les règles sont dans un moteur TypeScript qui ne dépend pas du navigateur. Le serveur local et la fonction en ligne le partagent. Il applique une décision, calcule les choix légaux et filtre les mains privées : chaque joueur ne reçoit que sa vue."
+          }
+        },
+        {
+          "title": {
+            "en": "Draws that can be replayed",
+            "fr": "Des tirages que l'on peut rejouer"
+          },
+          "text": {
+            "en": "The engine's random draws start from a seed, a number that sets the whole sequence. With the same seed and the same settings, a solo game can be replayed with the same draws.",
+            "fr": "Les tirages du moteur partent d'une graine, un nombre qui fixe toute la suite. Avec la même graine et les mêmes réglages, une partie solo se rejoue avec les mêmes tirages."
+          }
+        },
+        {
+          "title": {
+            "en": "Bots that remember",
+            "fr": "Des robots qui ont de la mémoire"
+          },
+          "text": {
+            "en": "Bots have three levels and several plans, such as alliance or bluff. Each bot remembers the pacts and trades it took part in.",
+            "fr": "Les robots ont trois niveaux et plusieurs plans, comme l'alliance ou le bluff. Chaque robot se souvient des pactes et des échanges auxquels il a participé."
+          }
+        },
+        {
+          "title": {
+            "en": "A simulation lab in the browser",
+            "fr": "Un laboratoire de simulation dans le navigateur"
+          },
+          "text": {
+            "en": "To help with balancing, a lab simulates series of 300 games per table size. It runs in a Web Worker, separate from the display, so it does not block the board.",
+            "fr": "Pour aider à l'équilibrage, un laboratoire simule des séries de 300 parties par taille de table. Il tourne dans un Web Worker, à part de l'affichage : le plateau n'est pas bloqué."
+          }
+        },
+        {
+          "title": {
+            "en": "Online play without conflicting writes",
+            "fr": "Le jeu en ligne sans écritures en conflit"
+          },
+          "text": {
+            "en": "A Vercel function checks the origin and the cookies of each request. The state of the table is stored in Upstash Redis: a Lua script checks its version and writes it in one step. The seat cookie is Secure, HttpOnly and SameSite Strict, and quotas apply per address and per table.",
+            "fr": "Une fonction Vercel vérifie l'origine et les cookies de chaque requête. L'état de la table est dans Upstash Redis : un script Lua contrôle sa version et l'écrit en une seule opération. Le cookie de siège est Secure, HttpOnly et SameSite Strict, et des quotas s'appliquent par adresse et par table."
+          }
+        },
+        {
+          "title": {
+            "en": "Strict types and full games in CI",
+            "fr": "Des types stricts et des parties complètes en CI"
+          },
+          "text": {
+            "en": "Strict TypeScript is split into five projects: engine, browser, worker, Node and tools. CI plays 720 bot games, runs through the game in Chrome, then checks the files that go public.",
+            "fr": "Le TypeScript strict est réparti en cinq projets : moteur, navigateur, worker, Node et outils. La CI joue 720 parties de robots, déroule des parcours dans Chrome, puis vérifie les fichiers rendus publics."
+          }
+        }
+      ],
+      "result": {
+        "en": "The game is online at brumegarde.eadroma.dev, played by our friends and ourselves.\n\nThe move to strict TypeScript and the isolation of the public files were merged on 30 December 2026. CI checks the bot games, the Chrome runs and the public files. On 31 December 2026, the live site responded normally and the game server refused a request without a valid origin (403).",
+        "fr": "Le jeu est en ligne sur brumegarde.eadroma.dev : y jouent nos amis et nous-mêmes.\n\nLe passage au TypeScript strict et l'isolement des fichiers publics ont été fusionnés le 30 décembre 2026. La CI contrôle les parties de robots, les parcours dans Chrome et les fichiers publics. Le 31 décembre 2026, le site en ligne répondait normalement et le serveur de jeu refusait une requête sans origine valide (403)."
+      },
+      "lessons": {
+        "en": "The game comes down to three words: betrayal, adventure, decision.",
+        "fr": "Ce jeu se résume en trois mots : trahison, aventure, décision."
+      }
     },
     {
       "slug": "pokemmo-box",
