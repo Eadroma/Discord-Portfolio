@@ -183,7 +183,7 @@
       ],
       "role": {
         "en": "Development of the digital adaptation. Game, rules and balancing: Margaux Rg.",
-        "fr": "Développement de l'adaptation numérique. Jeu, règles et équilibrage : Margaux Rg"
+        "fr": "Développement de l'adaptation numérique. Jeu, règles, équilibrage : Margaux Rg."
       },
       "period": {
         "en": "December 2026 – ongoing",
@@ -202,21 +202,21 @@
         {
           "src": "/projects/brumegarde-plateau.webp",
           "alt": {
-            "en": "Brumegarde board in a solo game: five territories, the market, the player sheet and hand, during a bot's turn",
+            "en": "Brumegarde board in a solo game: five territories, the market, the player sheet and hand, during a bot's turn (French interface)",
             "fr": "Plateau de Brumegarde en partie solo : cinq territoires, le marché, la fiche et la main du joueur, pendant le tour d'un robot"
           }
         },
         {
           "src": "/projects/brumegarde-laboratoire.webp",
           "alt": {
-            "en": "Balancing lab: results of 300 games simulated between bots, with wins per character",
+            "en": "Balancing lab: results of 300 games simulated between bots, with wins per character (French interface)",
             "fr": "Laboratoire d'équilibrage : résultats de 300 parties simulées entre robots, avec les victoires par personnage"
           }
         }
       ],
       "problem": {
-        "en": "Sans Foi ni Roi is a board game for 3 to 6 players, with 134 cards. The digital adaptation had to work in three ways: solo against bots, on a local network and online, always with the same rules (version V18).\n\nPlayers hold private hands. Online, each browser must therefore receive only what its player is allowed to see.",
-        "fr": "Sans Foi ni Roi est un jeu de plateau pour 3 à 6 joueurs, avec 134 cartes. L'adaptation numérique devait fonctionner de trois façons : en solo contre des robots, en réseau local et en ligne, toujours avec les mêmes règles (version V18).\n\nLes joueurs ont des mains privées. En ligne, chaque navigateur ne doit donc recevoir que ce que son joueur a le droit de voir."
+        "en": "The game comes down to three words: betrayal, adventure, decision.\n\nSans Foi ni Roi is a board game for 3 to 6 players, with 134 cards. The digital adaptation had to work in three ways: solo against bots, on a local network and online, always with the same rules (version V18).\n\nPlayers hold private hands. Online, each browser must therefore receive only what its player is allowed to see.",
+        "fr": "Ce jeu se résume en trois mots : trahison, aventure, décision.\n\nSans Foi ni Roi est un jeu de plateau pour 3 à 6 joueurs, avec 134 cartes. L'adaptation numérique devait fonctionner de trois façons : en solo contre des robots, en réseau local et en ligne, toujours avec les mêmes règles (version V18).\n\nLes joueurs ont des mains privées. En ligne, chaque navigateur ne doit donc recevoir que ce que son joueur a le droit de voir."
       },
       "choices": [
         {
@@ -265,8 +265,8 @@
             "fr": "Le jeu en ligne sans écritures en conflit"
           },
           "text": {
-            "en": "A Vercel function checks the origin and the cookies of each request. The state of the table is stored in Upstash Redis: a Lua script checks its version and writes it in one step. The seat cookie is Secure, HttpOnly and SameSite Strict, and quotas apply per address and per table.",
-            "fr": "Une fonction Vercel vérifie l'origine et les cookies de chaque requête. L'état de la table est dans Upstash Redis : un script Lua contrôle sa version et l'écrit en une seule opération. Le cookie de siège est Secure, HttpOnly et SameSite Strict, et des quotas s'appliquent par adresse et par table."
+            "en": "A Vercel function checks the origin and the cookies of each request; without a valid origin, the request is refused. The state of the table is stored in Upstash Redis: a Lua script checks its version and writes it in one step. The seat cookie is Secure, HttpOnly and SameSite Strict, and quotas apply per address and per table.",
+            "fr": "Une fonction Vercel vérifie l'origine et les cookies de chaque requête ; sans origine valide, la requête est refusée. L'état de la table est dans Upstash Redis : un script Lua contrôle sa version et l'écrit en une seule opération. Le cookie de siège est Secure, HttpOnly et SameSite Strict, et des quotas s'appliquent par adresse et par table."
           }
         },
         {
@@ -281,12 +281,8 @@
         }
       ],
       "result": {
-        "en": "The game is online at brumegarde.eadroma.dev, played by our friends and ourselves.\n\nThe move to strict TypeScript and the isolation of the public files were merged on 30 December 2026. CI checks the bot games, the Chrome runs and the public files. On 31 December 2026, the live site responded normally and the game server refused a request without a valid origin (403).",
-        "fr": "Le jeu est en ligne sur brumegarde.eadroma.dev : y jouent nos amis et nous-mêmes.\n\nLe passage au TypeScript strict et l'isolement des fichiers publics ont été fusionnés le 30 décembre 2026. La CI contrôle les parties de robots, les parcours dans Chrome et les fichiers publics. Le 31 décembre 2026, le site en ligne répondait normalement et le serveur de jeu refusait une requête sans origine valide (403)."
-      },
-      "lessons": {
-        "en": "The game comes down to three words: betrayal, adventure, decision.",
-        "fr": "Ce jeu se résume en trois mots : trahison, aventure, décision."
+        "en": "The game is online at brumegarde.eadroma.dev, played by our friends and ourselves.\n\nThe move to strict TypeScript and the isolation of the public files were merged on 30 December 2026. CI checks the bot games, the Chrome runs and the public files.",
+        "fr": "Le jeu est en ligne sur brumegarde.eadroma.dev : y jouent nos amis et nous-mêmes.\n\nLe passage au TypeScript strict et l'isolement des fichiers publics ont été fusionnés le 30 décembre 2026. La CI contrôle les parties de robots, les parcours dans Chrome et les fichiers publics."
       }
     },
     {
